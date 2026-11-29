@@ -28,6 +28,6 @@ export function setupUpdates(config,fetcher,app,plugin=LiveUpdate) {
     // This channel comes from native configuration, never from the downloaded bundle.
     const {channel}=await plugin.getChannel();
     if(channel!==config.compatibility){state.status='Incompatible update; restoring bundled version';await plugin.reset();await plugin.reload();return;}
-    await plugin.ready();ready=true;state.status='Checking for updates';void check();
+    await plugin.ready();ready=true;state.status='Checking for updates';await check();
   }};
 }

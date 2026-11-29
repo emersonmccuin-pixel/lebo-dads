@@ -13,15 +13,26 @@ Temporary stay-awake setting restored to its original value (off).
 
 SOURCE AND BUILD
 Private repo: https://github.com/emersonmccuin-pixel/lebo-dads
-Branch: codex/capacitor-mobile
+Release branch: codex/android-map-parity-design
 Physical-device build checkout: E:\Claude Code Projects\Personal\lebo-dads-phone-build
 APK: android/app/build/outputs/apk/debug/app-debug.apk within that checkout.
-The phone package includes the current working frontend and directly referenced public
-map assets at build time. Concurrent map work remains outside mobile implementation
-commits; hosted builds use committed source. Mobile files are bundled, so later website
-changes require rebuilding/reinstalling the APK. Live account/social data uses Railway.
-Five mobile tests pass. Hosted Android/iOS validation passed for commit 90b3d6e:
-https://github.com/emersonmccuin-pixel/lebo-dads/actions/runs/46314860550
+COORDINATED RELEASES
+Push reviewed changes to codex/android-map-parity-design. GitHub Actions runs mobile
+integration tests, Android builds, and iOS simulator compilation on a hosted Mac, then
+uses the project-scoped RAILWAY_TOKEN secret to deploy web and signed mobile assets
+from the same commit. Other branches validate but do not publish production.
+Do not deploy the older mt-lebanon-map checkout directly; move intended changes into
+the release branch first. Preserve its unrelated uncommitted work.
+
+Mobile JavaScript, styling and map assets update through signed self-hosted bundles.
+The app checks on startup and periodically on resume, downloads in the background,
+and activates on the next cold start. It does not interrupt an active conversation.
+Offline devices keep the saved version. Failed startup rolls back to a working bundle.
+Native/plugin/permission changes require a new store binary; the compatibility hash
+prevents a web bundle intended for different native code from being applied.
+Live account/social data continues to use Railway. Places refresh from the backend.
+The private update signing key stays in Railway LEBO_UPDATE_PRIVATE_KEY. Only its
+public verification key is committed. Never publish private environment variables.
 
 CONFIGURATION
 Google/Firebase project: vigilant-list-516122-c0 (383089311841), Analytics disabled.
@@ -39,7 +50,7 @@ Never commit private keys, service-account JSON, uploads, or session/device toke
 
 REMAINING RELEASE WORK
 This is an Android development beta, not a Play Store release. Production signing,
-permanent application identifier, branded launcher/splash, store privacy declarations,
+permanent application identifier, store privacy declarations,
 moderation/deletion review, Apple grant revocation on deletion, and broader device testing
 remain release tasks. Apple account access is blocked by owner-reported lockout/recovery
 503; iOS simulator compilation passed, but no signed iPhone beta exists yet.
