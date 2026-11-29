@@ -16,7 +16,7 @@ google-services.json
 GoogleService-Info.plist
 tools/ux-backup/
 tools/ux-local-data/
-src/
+/src/
 android/.gradle/
 android/local.properties
 android/**/build/
@@ -25,3 +25,4 @@ ios/App/build/
 ios/**/xcuserdata/
 test-results/
 artifacts/
+build/

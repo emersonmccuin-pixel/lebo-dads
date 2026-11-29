@@ -1,5 +1,7 @@
 // Lebo, on foot: serves the guide and its data, plus the dad-network API (Google sign-in, households, friends, pins, invites).
 import webpush from 'web-push';
+import { createNative, nativeEnabled, nativeRequest, nativeCors, bearer } from './server/native.mjs';
+import { nativeRoutes } from './server/native-routes.mjs';
 import { buildPlaces, pullOverture, latestRelease } from './places-build.mjs';
 import { aiEnabled, extractEvents, tagEvents, THEMES } from './ai-events.mjs';
 import { unzipSync, Unzip, UnzipInflate, strFromU8 } from 'fflate';
@@ -212,6 +214,23 @@ function onAHouse(x, y, margin = 8) {
     if (inside) return true; for (let a = 0; a < g.length; a++) if (segD(g[a], g[(a + 1) % g.length]) < margin) return true; }
   return false;
 }
+const native = await createNative(q, canSendNative);
+if (nativeEnabled) setInterval(() => native.drain().catch(() => console.error('native delivery worker failed')), 2000).unref();
+async function canSendNative(uid, n) {
+  const r = (await q('SELECT x.*,h.hood AS home_hood FROM users x LEFT JOIN households h ON h.id=x.household_id WHERE x.id=$1 AND NOT x.banned',[uid]))[0];
+  if (!r) return false;
+  if (n.test) return true;
+  if (n.actor && (n.actor === uid || (await blockedEither(n.actor)).has(uid))) return false;
+  if (n.actor && !(await q('SELECT id FROM users WHERE id=$1 AND NOT banned',[n.actor])).length) return false;
+  if (n.link?.post && !await visiblePost(+n.link.post,uid)) return false;
+  if (n.link?.thread && !await visibleThread(+n.link.thread,uid)) return false;
+  const prefs=prefsOf(r.notif_prefs), want=prefs[n.pref];
+  if (prefs.quiet && quietNow()) return false;
+  if (typeof PREF_DEFAULTS[n.pref] !== 'string') return want === true;
+  const lv=SCOPES.indexOf(want), friends=n.actor ? (await friendIds(n.actor)).includes(uid) : false;
+  const hood=n.hood !== undefined ? n.hood : (await q('SELECT h.hood FROM users x JOIN households h ON h.id=x.household_id WHERE x.id=$1',[n.actor || 0]))[0]?.hood;
+  return lv>=3 || (lv>=2 && !!hood && (r.home_hood===hood || arr(r.also_hoods).includes(hood))) || (lv>=1 && friends);
+}
 // ---------- notifications: in-app list + phone push ----------
 // push keys: from env if set, otherwise generated once and kept in the database so subscriptions survive restarts
 let VAPID_PUBLIC = process.env.VAPID_PUBLIC || '', VAPID_PRIVATE = process.env.VAPID_PRIVATE || '';
@@ -260,6 +279,7 @@ async function notify(uids, n) {
       const upd = n.group ? await q(`UPDATE notifications SET title = $1, body = $2, actor_id = $3, created_at = now() WHERE user_id = $4 AND group_key = $5 AND NOT read RETURNING id`, [n.title, n.body || '', n.actor || null, r.id, n.group]) : [];
       if (!upd.length) await q(`INSERT INTO notifications (user_id, kind, title, body, link, actor_id, group_key) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.id, n.pref, n.title, n.body || '', link, n.actor || null, n.group || null]);
     }
+    if (nativeEnabled && !(p.quiet && quiet)) await native.enqueue(r.id, n);
     if (!(p.quiet && quiet)) pushTo(r.id, { title: n.title, body: (n.body || '').slice(0, 160), tag: n.group || undefined, url: '/#go=' + encodeURIComponent(link) }).catch(() => {});
   }
 }
@@ -500,8 +520,10 @@ function townEvents() {
   }
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
-setTimeout(() => refreshTown().catch(() => {}), 2000);
-setInterval(() => refreshTown().catch(() => {}), 3 * 3600e3).unref();
+if (process.env.BACKGROUND_JOBS !== '0') {
+  setTimeout(() => refreshTown().catch(() => {}), 2000);
+  setInterval(() => refreshTown().catch(() => {}), 3 * 3600e3).unref();
+}
 
 // transit: stop names, routes and the schedule come from PRT's daily file; live predictions from their public feed
 const GTFS_URL = 'https://rideprt.org/developerresources/gtfs.zip', RT_URLS = ['https://truetime.rideprt.org/gtfsrt-bus/trips', 'https://truetime.rideprt.org/gtfsrt-train/trips'];
@@ -529,7 +551,7 @@ async function loadGtfs() {
   console.log('transit schedule loaded:', stops.length, 'stops near Mt. Lebanon,', [...sched.values()].reduce((n, a) => n + a.length, 0), 'stop times');
 }
 const loadGtfsSoon = (ms) => setTimeout(() => loadGtfs().then(() => setTimeout(() => loadGtfsSoon(0), 24 * 3600e3).unref()).catch(e => { console.error('transit schedule', e.message); loadGtfsSoon(30 * 60e3); }), ms).unref();
-loadGtfsSoon(4000);
+if (process.env.BACKGROUND_JOBS !== '0') loadGtfsSoon(4000);
 let rtLoading = null;
 function refreshRt() {
   if (Date.now() - TR.rt.at < 25e3) return Promise.resolve(); if (rtLoading) return rtLoading;
@@ -603,8 +625,10 @@ async function refreshPlaces() {
   gzCache.delete('data/places.json'); gzCache.delete('data\\places.json');
   console.log('places refreshed from Overture', rel + ':', out.length, 'places in', Math.round((Date.now() - t0) / 1000) + 's');
 }
-setTimeout(() => refreshPlaces().catch(e => console.error('places refresh', e.message)), 90e3).unref();
-setInterval(() => refreshPlaces().catch(e => console.error('places refresh', e.message)), 24 * 3600e3).unref();
+if (process.env.BACKGROUND_JOBS !== '0') {
+  setTimeout(() => refreshPlaces().catch(e => console.error('places refresh', e.message)), 90e3).unref();
+  setInterval(() => refreshPlaces().catch(e => console.error('places refresh', e.message)), 24 * 3600e3).unref();
+}
 // township park pages: each park's amenities and location, re-read daily
 const PARKS_FILE = join(UPLOAD_DIR, 'parks-live.json');
 let PARKS = { parks: {}, at: null };
@@ -635,8 +659,10 @@ async function refreshParks() {
   PARKS = { parks, at: new Date().toISOString() }; await writeFile(PARKS_FILE, JSON.stringify(PARKS));
   console.log('parks refreshed:', Object.keys(parks).length, 'township park pages');
 }
-setTimeout(() => refreshParks().catch(e => console.error('parks refresh', e.message)), 40e3).unref();
-setInterval(() => refreshParks().catch(e => console.error('parks refresh', e.message)), 24 * 3600e3).unref();
+if (process.env.BACKGROUND_JOBS !== '0') {
+  setTimeout(() => refreshParks().catch(e => console.error('parks refresh', e.message)), 40e3).unref();
+  setInterval(() => refreshParks().catch(e => console.error('parks refresh', e.message)), 24 * 3600e3).unref();
+}
 // playground checklist: what dads have seen at each playground (one answer per dad per item)
 const PLAY_ITEMS = ['swings', 'baby_swings', 'slides', 'climbing', 'toddler', 'fenced', 'shade', 'benches', 'restroom', 'water', 'splash', 'accessible'];
 await q(`CREATE TABLE IF NOT EXISTS play_facts (spot TEXT NOT NULL, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item TEXT NOT NULL, has BOOLEAN NOT NULL,
@@ -657,8 +683,8 @@ async function body(req) { let b = ''; for await (const ch of req) { b += ch; if
 const str = (v, max) => String(v ?? '').replace(/[\u0000-\u001f​-‏‪-‮]/g, ' ').trim().slice(0, max);
 const pair = (u, v) => u < v ? [u, v] : [v, u];
 async function currentUser(req) {
-  const t = cookies(req).sid; if (!t) return null;
-  const r = await q(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > now() AND NOT u.banned`, [sha(t)]);
+  const mobile = nativeRequest(req), t = mobile ? bearer(req) : cookies(req).sid; if (!t) return null;
+  const r = await q(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > now() AND NOT u.banned AND s.kind=$2`, [sha(t), mobile ? 'native' : 'web']);
   return r[0] || null;
 }
 const household = async id => id ? (await q(`SELECT * FROM households WHERE id = $1`, [id]))[0] || null : null;
@@ -770,17 +796,21 @@ async function joinHousehold(u, inv) {
   for (const m of await q(`SELECT id FROM users WHERE household_id = $1 AND id <> $2`, [inv.household_id, u.id])) await befriend(u.id, m.id, u.id);
 }
 
-async function signIn(req, res, { sub, email, name, avatar }, inviteCode) {
+async function signIn(req, res, { sub, email, name, avatar }, inviteCode, mobile = false, provider = 'google') {
   email = String(email || '').trim().toLowerCase();
-  let u = sub ? (await q(`SELECT * FROM users WHERE google_sub = $1`, [sub]))[0] : null;
-  if (!u) { u = (await q(`SELECT * FROM users WHERE lower(email) = $1`, [email]))[0]; if (u && sub && !u.google_sub) { await q(`UPDATE users SET google_sub = $1, avatar = coalesce(avatar, $2) WHERE id = $3`, [sub, avatar || null, u.id]); u.google_sub = sub; } }
+  let u = provider === 'apple' ? (await q(`SELECT u.* FROM native_identities i JOIN users u ON u.id=i.user_id WHERE i.provider='apple' AND i.subject=$1`,[sub]))[0] : sub ? (await q(`SELECT * FROM users WHERE google_sub = $1`, [sub]))[0] : null;
+  if (provider === 'apple' && !u) {
+    if (!email) return fail(res,400,'Apple did not return an email. Please retry sign-in.');
+    if ((await q('SELECT id FROM users WHERE lower(email)=$1',[email])).length) return fail(res,409,'Sign in with your existing method, then link Apple from your account settings.');
+  }
+  if (!u && provider === 'google') { u = (await q(`SELECT * FROM users WHERE lower(email) = $1`, [email]))[0]; if (u && sub && !u.google_sub) { await q(`UPDATE users SET google_sub = $1, avatar = coalesce(avatar, $2) WHERE id = $3`, [sub, avatar || null, u.id]); u.google_sub = sub; } }
   if (u && u.banned) return fail(res, 403, 'This account has been removed.');
   if (!u) {
     const claim = process.env.ADMIN_CLAIM_CODE && inviteCode === process.env.ADMIN_CLAIM_CODE && !(await q(`SELECT 1 FROM users WHERE is_admin LIMIT 1`)).length;
     const isAdmin = ADMIN_EMAILS.includes(String(email).toLowerCase()) || (DEV_LOGIN && sub === 'dev:admin') || !!claim;
     const inv = isAdmin ? null : (await findInvite(inviteCode)) || (await q(`SELECT i.*, x.display_name AS from_name FROM invites i LEFT JOIN users x ON x.id = i.created_by WHERE lower(i.email) = $1 AND i.expires_at > now() AND i.uses < i.max_uses ORDER BY i.created_at DESC LIMIT 1`, [email]))[0];
     if (!isAdmin && !inv) return fail(res, 403, 'You need an invite from a dad who is already a member.');
-    u = (await q(`INSERT INTO users (google_sub, email, display_name, avatar, is_admin, invited_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`, [sub || null, email, str(name, 60) || email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40) || 'Dad', avatar || null, isAdmin, inv?.created_by || null]))[0];
+    u = (await q(`INSERT INTO users (google_sub, email, display_name, avatar, is_admin, invited_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`, [provider === 'google' ? sub || null : null, email, str(name, 60) || email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40) || 'Dad', avatar || null, isAdmin, inv?.created_by || null]))[0];
     if (inv) {
       if (inv.household_id) await joinHousehold(u, inv); else await q(`UPDATE invites SET uses = uses + 1 WHERE code = $1`, [inv.code]);
       if (inv.created_by) await befriend(inv.created_by, u.id, inv.created_by);
@@ -788,9 +818,10 @@ async function signIn(req, res, { sub, email, name, avatar }, inviteCode) {
     }
   }
   const token = randomBytes(32).toString('hex');
-  await q(`INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, now() + interval '30 days')`, [sha(token), u.id]);
-  setSession(req, res, token, 30 * 86400);
-  send(res, 200, { me: await meOut(u), isNew: !u.onboarded });
+  if (provider === 'apple') await q("INSERT INTO native_identities(provider,subject,user_id) VALUES('apple',$1,$2) ON CONFLICT DO NOTHING",[sub,u.id]);
+  await q(`INSERT INTO sessions (token, user_id, expires_at, kind) VALUES ($1, $2, now() + interval '30 days', $3)`, [sha(token), u.id, mobile ? 'native' : 'web']);
+  if (!mobile) setSession(req, res, token, 30 * 86400);
+  send(res, 200, { me: await meOut(u), isNew: !u.onboarded, ...(mobile ? { sessionToken: token } : {}) });
 }
 
 // ---------- API ----------
@@ -800,8 +831,9 @@ function sameOrigin(req) {
 }
 async function api(req, res, url) {
   const m = req.method;
-  if (m !== 'GET' && (req.headers['x-lebo'] !== '1' || !sameOrigin(req))) return fail(res, 403, 'Request refused.');
+  if (m !== 'GET' && (req.headers['x-lebo'] !== '1' || !(nativeRequest(req) || sameOrigin(req)))) return fail(res, 403, 'Request refused.');
   if (limited(req, 'all', 240) || (m !== 'GET' && limited(req, 'write', 60))) return fail(res, 429, 'Slow down a little and try again.');
+  if (url.startsWith('/api/native/')) return nativeRoutes(req,res,url,{q,native,currentUser,body,send,fail,limited,signIn});
   if (url === '/api/town' && m === 'GET') {
     const ev = townEvents().map(withAi);
     res.setHeader('Cache-Control', 'private, max-age=300'); return send(res, 200, { events: ev, sources: TOWN.ok, sourceStatus: TOWN.sourceStatus, at: TOWN.at });
@@ -847,7 +879,7 @@ async function api(req, res, url) {
     return signIn(req, res, { sub: null, email, name: null, avatar: null }, row.invite || '');
   }
   if (url === '/api/dev/outbox' && m === 'GET' && DEV_LOGIN) return send(res, 200, { outbox });
-  if (url === '/api/auth/dev' && m === 'POST' && DEV_LOGIN) { const b = await body(req), n = str(b.name, 30) || 'dad'; return signIn(req, res, { sub: 'dev:' + n.toLowerCase(), email: n + '@dev.test', name: n, avatar: null }, str(b.invite, 40)); }
+  if (url === '/api/auth/dev' && m === 'POST' && DEV_LOGIN) { const b = await body(req), n = str(b.name, 30) || 'dad'; return signIn(req, res, { sub: 'dev:' + n.toLowerCase(), email: n + '@dev.test', name: n, avatar: null }, str(b.invite, 40), nativeRequest(req)); }
   if (url.startsWith('/api/invite-info') && m === 'GET') {
     if (limited(req, 'invinfo', 20)) return fail(res, 429, 'Slow down.');
     const inv = await findInvite(str(new URL('http://x' + req.url).searchParams.get('code'), 40));
@@ -868,7 +900,7 @@ async function api(req, res, url) {
   if (url === '/api/me' && m === 'GET') return u ? send(res, 200, { me: await meOut(u) }) : fail(res, 401, 'Not signed in.');
   if (!u) return fail(res, 401, 'Please sign in.');
 
-  if (url === '/api/logout' && m === 'POST') { await q(`DELETE FROM sessions WHERE token = $1`, [sha(cookies(req).sid)]); setSession(req, res, '', 0); return send(res, 200, { ok: true }); }
+  if (url === '/api/logout' && m === 'POST') { await q(`DELETE FROM sessions WHERE token = $1`, [sha(nativeRequest(req) ? bearer(req) : cookies(req).sid)]); setSession(req, res, '', 0); return send(res, 200, { ok: true }); }
   if (url === '/api/logout-everywhere' && m === 'POST') { await q(`DELETE FROM sessions WHERE user_id = $1`, [u.id]); await q(`DELETE FROM push_subs WHERE user_id = $1`, [u.id]); setSession(req, res, '', 0); return send(res, 200, { ok: true }); }
   if (url === '/api/me' && m === 'PATCH') {
     const b = await body(req), f = {};
@@ -1512,6 +1544,7 @@ const head = nonce => `<!doctype html><html lang="en"><head><meta charset="utf-8
 const server = createServer(async (req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   try {
+    if ((url.startsWith('/api/') || url.startsWith('/img/')) && nativeCors(req,res)) return;
     if (url.startsWith('/api/')) return await api(req, res, url);
     if (url.startsWith('/img/')) return await serveImage(req, res, url.slice(5));
     if (!ON_RAILWAY) {
@@ -1542,7 +1575,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found');
   }
 });
-server.listen(process.env.PORT || 5178, process.env.HOST || undefined, () => console.log('listening on', process.env.PORT || 5178));
+server.listen(process.env.PORT || 5178, process.env.HOST || undefined, () => console.log('listening on', server.address().port));
 // Railway stops the old copy with SIGTERM when a new deploy goes live: finish in-flight requests, then exit cleanly
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   console.log(sig, 'received, shutting down');

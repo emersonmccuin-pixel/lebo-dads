@@ -1,0 +1,86 @@
+workflows:
+  ios-simulator:
+    name: iOS preview compilation
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Install and test
+        script: |
+          npm ci
+          npm run test:mobile
+      - name: Package app
+        script: |
+          npm run mobile:sync
+          node mobile/configure.mjs
+      - name: Compile simulator app
+        script: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+    artifacts:
+      - build/ios/Build/Products/Debug-iphonesimulator/*.app
+
+  ios-testflight:
+    name: iPhone TestFlight beta
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: Lebo Dads
+    environment:
+      node: 24
+      xcode: latest
+      groups:
+        - lebo_mobile
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: $LEBO_APP_ID
+      vars:
+        LEBO_RELEASE: '1'
+        LEBO_APNS_ENVIRONMENT: production
+    scripts:
+      - name: Check configured access
+        script: |
+          test -n "$LEBO_APP_ID" && test -n "$LEBO_GOOGLE_WEB_CLIENT_ID" && test -n "$LEBO_GOOGLE_IOS_CLIENT_ID"
+      - name: Install, test, and package
+        script: |
+          npm ci
+          npm run test:mobile
+          npm run mobile:sync
+          node mobile/configure.mjs
+      - name: Apply signing and version
+        script: |
+          xcode-project use-profiles
+          cd ios/App
+          agvtool new-version -all "$BUILD_NUMBER"
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-preview:
+    name: Android preview APK
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 24
+      java: 21
+    scripts:
+      - name: Install, test, and package
+        script: |
+          npm ci
+          npm run test:mobile
+          npm run mobile:sync
+      - name: Build APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk

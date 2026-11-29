@@ -2559,7 +2559,10 @@ async function dadsInit() {
   DADS.on = true;
   if (DADS.cfg.appName) { $d('brandName').textContent = DADS.cfg.appName; document.title = DADS.cfg.appName; }
   try { const u = new URL(location.href), inv = u.searchParams.get('invite'); if (inv) { store.set('lebo-invite', inv); u.searchParams.delete('invite'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch {}
-  if (DADS.cfg.googleClientId) {
+  if (window.LEBO_NATIVE) {
+    DADS.cfg.emailEnabled = false;
+    await window.LEBO_NATIVE.renderLogin($d('gbtn'), finishSignIn, () => store.get('lebo-invite') || '');
+  } else if (DADS.cfg.googleClientId) {
     const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
     s.onerror = () => { $d('authErr').textContent = 'Google sign-in could not load. Check your connection and reload, or use email if available.'; $d('authErr').hidden = false; };
     s.onload = () => { google.accounts.id.initialize({ client_id: DADS.cfg.googleClientId, callback: r => finishSignIn(apiCall('/api/auth/google', { method: 'POST', body: { credential: r.credential, invite: store.get('lebo-invite') || '' } })), ux_mode: 'popup' });
@@ -2579,7 +2582,7 @@ async function dadsInit() {
   if (!store.get('lebo-welcome-hidden') && !inv && !modalStack.length) showWelcome();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && DADS.me) { dmUnread(); notifUnread(); } });
 }
-$d('authAskInvite').onclick = async () => { const text = 'Can you send me an invitation to Lebo Dads? ' + location.origin;
+$d('authAskInvite').onclick = async () => { const text = 'Can you send me an invitation to Lebo Dads? ' + (window.LEBO_NATIVE?.publicUrl || location.origin);
   try { await navigator.clipboard.writeText(text); toast('Invite request copied. Paste it in a message to a member you know.'); }
   catch { $d('authHelpMethods').textContent = text + ' — Copy this message and send it to a member you know.'; }
 };
@@ -2822,7 +2825,7 @@ function resetCommunityState() {
   for (const id of ['ideaList','bugMine','bugAll','adminList']) $d(id)?.replaceChildren();
   if (typeof resetPlanAccountState === 'function') resetPlanAccountState();
 }
-const signedOut = msg => { resetCommunityState(); clearInterval(DM.poll); DM.open = null; STATS = null; renderHoodTotal(); DADS.me = null; DADS.posts = []; DADS.friends = []; DADS.incoming = []; home = null; store.set('lebo-home', null); showHome(); clearRouteAll(); renderAll(); dirty = true; showTab('explore'); toast(msg); };
+const signedOut = msg => { window.LEBO_NATIVE?.clearSession().catch(() => {}); resetCommunityState(); clearInterval(DM.poll); DM.open = null; STATS = null; renderHoodTotal(); DADS.me = null; DADS.posts = []; DADS.friends = []; DADS.incoming = []; home = null; store.set('lebo-home', null); showHome(); clearRouteAll(); renderAll(); dirty = true; showTab('explore'); toast(msg); };
 function clearRouteAll() { try { document.getElementById('clearRoute').click(); } catch {} }
 $d('signOut').addEventListener('click', () => busy($d('signOut'), async () => {
   try { await apiCall('/api/logout', { method: 'POST', body: {} }); }
@@ -2864,7 +2867,7 @@ $d('invEmailForm').addEventListener('submit', e => { e.preventDefault(); busy(e.
   catch (err) { $d('invErr').textContent = err.message; $d('invErr').hidden = false; } }); });
 $d('invShare').addEventListener('click', () => busy($d('invShare'), async () => {
   try { const { code } = await apiCall(invMode === 'household' ? '/api/household/invite' : '/api/invites', { method: 'POST', body: {} });
-    const link = `${location.origin}/?invite=${code}`, text = invMode === 'household' ? `Join our household on ${DADS.cfg.appName || 'Lebo Dads'}` : `Join me on ${DADS.cfg.appName || 'Lebo Dads'}, a map of Mt. Lebanon for dads`;
+    const link = `${window.LEBO_NATIVE?.publicUrl || location.origin}/?invite=${code}`, text = invMode === 'household' ? `Join our household on ${DADS.cfg.appName || 'Lebo Dads'}` : `Join me on ${DADS.cfg.appName || 'Lebo Dads'}, a map of Mt. Lebanon for dads`;
     $d('invLink').value = link; $d('invLinkBox').hidden = false;
     if (navigator.share) { try { await navigator.share({ title: DADS.cfg.appName || 'Lebo Dads', text, url: link }); } catch {} }
   } catch (err) { $d('invErr').textContent = err.message; $d('invErr').hidden = false; } }));
@@ -3691,11 +3694,12 @@ async function loadNotifSettings() {
 // phone alerts (web push)
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushOK = () => !window.LEBO_NATIVE && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 async function swReg() { return navigator.serviceWorker.register('/sw.js', { scope: '/' }); }
 async function currentSub() { if (!pushOK()) return null; try { const r = await navigator.serviceWorker.getRegistration('/'); return r ? await r.pushManager.getSubscription() : null; } catch { return null; } }
 const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
 async function pushOn(c) {
+  if (window.LEBO_NATIVE) { await window.LEBO_NATIVE.enablePush().catch(e => toast(e.message)); return renderPushCard(c); }
   if (Notification.permission === 'denied') return renderPushCard(c);
   const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Alerts weren\'t allowed.'); return renderPushCard(c); }
   try { const reg = await swReg(); await navigator.serviceWorker.ready;
@@ -3706,6 +3710,7 @@ async function pushOn(c) {
 }
 async function pushOff(c) { const sub = await currentSub(); if (sub) { await apiCall('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe().catch(() => {}); } toast('Alerts are off for this device.'); renderPushCard(c); }
 async function renderPushCard(c = $d('pushCard')) {
+  if (window.LEBO_NATIVE) return window.LEBO_NATIVE.renderPushCard(c);
   c.hidden = false;
   if (!pushOK()) { c.innerHTML = isIOS() && !standalone()
       ? '<h3>Get alerts on your iPhone</h3><p class="fine">iPhones only allow alerts from apps on your Home Screen. In Safari, tap the Share button, then <b>Add to Home Screen</b>. Open Lebo Dads from there and come back here.</p>'
@@ -3722,7 +3727,7 @@ async function renderPushCard(c = $d('pushCard')) {
   }
 }
 // keep this device's subscription pointed at whoever is signed in
-async function pushResync() { const sub = await currentSub(); if (sub && Notification.permission === 'granted' && DADS.me) apiCall('/api/push/subscribe', { method: 'POST', body: sub.toJSON() }).catch(() => {}); }
+async function pushResync() { if (window.LEBO_NATIVE) return window.LEBO_NATIVE.resync().catch(() => {}); const sub = await currentSub(); if (sub && Notification.permission === 'granted' && DADS.me) apiCall('/api/push/subscribe', { method: 'POST', body: sub.toJSON() }).catch(() => {}); }
 
 // ---- bug reports ----
 const BUG_ST = { new: ['New', '#b5462f'], looking: ['Looking into it', '#c08a1e'], fixed: ['Fixed', '#3e7a46'], 'cant-repro': ['Couldn\'t reproduce', '#8a8f94'] };
@@ -3878,6 +3883,16 @@ function openFriendHome(f) {
   closeSpot(); openIt = { x: f.home.x, y: f.home.y, dy: 16, n: `${f.name}'s house`, d: 'friend' };
   pop.style.setProperty('--c', '#2f6fa8'); $d('popK').textContent = 'Friend'; $d('popT').textContent = f.name; $d('popM').textContent = [f.home.addr, f.hood].filter(Boolean).join(' · ');
   $d('popA').hidden = true; $d('popActs').innerHTML = ''; pop.hidden = false; dirty = true;
+}
+if (window.LEBO_NATIVE) {
+  window.LEBO_NATIVE.setRouteHandler(link => { if (!DADS.me) return false; goLink(link); return true; });
+  window.addEventListener('lebo-native-resume', () => { if (DADS.me) { refresh(); pushResync(); } });
+  window.addEventListener('lebo-native-back', () => { if (modalStack.length) dismissModal(modalStack.at(-1)); else if (curTab !== 'explore') showTab('explore'); });
+  if (window.LEBO_NATIVE.platform === 'ios') {
+    const apple = document.createElement('button'); apple.type = 'button'; apple.className = 'btn ghost'; apple.textContent = 'Link Sign in with Apple';
+    apple.onclick = () => busy(apple, async () => { try { await window.LEBO_NATIVE.login('apple', '', true); toast('Apple sign-in is linked to your account.'); } catch (e) { toast(e.message); } });
+    $d('signOut').before(apple);
+  }
 }
 dadsInit();
 if (['explore', 'happening', 'board', 'friends', 'you'].includes(initialTab)) showTab(initialTab, false);

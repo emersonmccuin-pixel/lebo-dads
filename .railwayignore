@@ -5,3 +5,13 @@ src/
 tools/
 .env.local
 uploads/
+.git/
+android/
+ios/
+mobile/
+tests/
+dist/
+artifacts/
+codemagic.yaml
+capacitor.config.ts
+.env*
