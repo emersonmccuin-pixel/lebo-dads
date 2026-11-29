@@ -11,7 +11,9 @@ Native backend defaults OFF. No production deployment or credential changes made
 VERIFIED
 Local Android debug compilation passed (Java 21 / SDK 36). Three tests pass covering
 session isolation/logout, identity validation, and queue dedupe/retries/visibility.
-Dependency audit reported zero vulnerabilities. Hosted build results are in GitHub Actions.
+Dependency audit reported zero vulnerabilities. Hosted Android debug and iOS simulator builds both PASSED:
+https://github.com/emersonmccuin-pixel/lebo-dads/actions/runs/46311303743
+Apple account access is currently blocked: owner reports lockout and recovery-page 503.
 No real-device native login or push verified. Unsigned simulator builds cannot install
 on an iPhone. Native launcher/splash assets still use templates.
 
