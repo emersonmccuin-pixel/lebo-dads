@@ -1,0 +1,54 @@
+LEBO DADS MOBILE — November 29, 2026
+Private source: https://github.com/emersonmccuin-pixel/lebo-dads
+Branch: codex/capacitor-mobile
+
+IMPLEMENTED
+Capacitor 8 packaged assets, iOS/Android projects, secure native sessions, Google/Apple
+identity validation with one-use challenges, explicit Apple account linking, APNs/FCM
+push delivery, retry queue, notification navigation, and delivery diagnostics/self-test.
+Native backend defaults OFF. No production deployment or credential changes made.
+
+VERIFIED
+Local Android debug compilation passed (Java 21 / SDK 36). Three tests pass covering
+session isolation/logout, identity validation, and queue dedupe/retries/visibility.
+Dependency audit reported zero vulnerabilities. Hosted build results are in GitHub Actions.
+No real-device native login or push verified. Unsigned simulator builds cannot install
+on an iPhone. Native launcher/splash assets still use templates.
+
+BUILD
+Node 24: npm ci; npm run test:mobile; npm run mobile:sync.
+Android: android/gradlew -p android assembleDebug (Java 21 / Android SDK 36).
+Hosted iOS: use .github/workflows/mobile.yml or codemagic.yaml.
+.env.example documents variables; it is not automatically loaded.
+Never commit credentials, signing keys, google-services.json, or private uploads.
+
+ACCESS NEEDED FOR PHONE BETA
+1. Sign into Apple Developer and confirm paid membership and App Store Connect access.
+2. Confirm permanent app ID, enable Apple sign-in and push capabilities.
+3. Connect repo to Codemagic, add App Store Connect integration named Lebo Dads and
+   environment group lebo_mobile for the prepared TestFlight workflow.
+4. Configure Google OAuth clients with bundle/package IDs and signing fingerprints;
+   configure Firebase Android app and securely supply google-services.json to builds.
+5. Configure staging backend APNs/Firebase secrets and identity audience allowlists,
+   then enable NATIVE_ENABLED=1. Build signed beta for real-device tests.
+6. Verify correct Google Play Console account before Android store publishing.
+No paid service activation or purchase has been authorized.
+
+RELEASE GATES
+Use confirmed permanent LEBO_APP_ID; app.lebodads.preview is only for previews.
+Apple grant revocation on account deletion, privacy manifests/store declarations,
+moderation/reporting/deletion review, branded native assets and physical-device tests
+remain release work. Test foreground/background/locked, quiet hours, denied permission,
+logout/account changes, blocked senders, and notification navigation into private threads.
+Provider acceptance is not proof of phone display. Quiet hours suppress notifications.
+Queue insertion is not transactional with the originating social event.
+
+DOMAIN
+Can be chosen later. LEBO_API_URL and LEBO_PUBLIC_URL are build settings. Choose before
+production OAuth redirects, universal/app links, invitations and store metadata.
+Associated-domain verification files are not configured yet.
+
+SOURCE HYGIENE
+Concurrent regional map edits in guide.html and data/region*/neighbors* remain in the
+original working tree and were excluded from these commits. Hosted builds use the
+committed map. Use a clean checkout for distributable previews.

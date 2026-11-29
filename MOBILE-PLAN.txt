@@ -1,5 +1,5 @@
 LEBO DADS — CAPACITOR MOBILE PLAN
-Investigated November 29, 2026. Planning only; no app or deployment changes made.
+Investigated November 29, 2026. Implementation started; see MOBILE-SETUP.txt. No production deployment made.
 
 DECISIONS AND CURRENT STATUS
 
@@ -20,8 +20,8 @@ CODE FINDINGS
 
 Working source: E:\Claude Code Projects\Personal\mt-lebanon-map
 Production: https://web-production-80b85f15.up.railway.app/
-This directory is not currently a Git repository. Preserve the existing work, establish
-a reviewed source baseline, and connect a private repository before cloud builds.
+The source baseline is now preserved in private git repository
+https://github.com/emersonmccuin-pixel/lebo-dads on branch codex/capacitor-mobile.
 The working files can change independently of production; pin and compare the baseline
 at implementation time instead of assuming the deployed and local versions match.
 
