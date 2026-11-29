@@ -28,7 +28,7 @@ export async function boot(config) {
     if(!blobs.has(path)) {
       const started=epoch;
       blobs.set(path,(async()=>{
-        const r=await originalFetch(new URL(path,endpoint),{headers:headersFor(),credentials:'omit'});
+        const r=await originalFetch(new URL(path,endpoint).href,{headers:headersFor(),credentials:'omit'});
         if(!r.ok)return '';
         const data=await r.blob(); if(started!==epoch)return '';
         return URL.createObjectURL(data);
@@ -46,7 +46,7 @@ export async function boot(config) {
     const url=new URL(typeof input==='string' ? input : input.url,location.href);
     if(url.origin!==location.origin || !url.pathname.startsWith('/api/'))return originalFetch(input,options);
     const started=epoch;
-    const r=await originalFetch(new URL(url.pathname+url.search,endpoint),{...options,headers:headersFor(options.headers),credentials:'omit',signal:options.signal || AbortSignal.timeout(20000)});
+    const r=await originalFetch(new URL(url.pathname+url.search,endpoint).href,{...options,headers:headersFor(options.headers),credentials:'omit',signal:options.signal || AbortSignal.timeout(20000)}).catch(error=>{console.error('Native API request failed',url.pathname,error.message);throw error;});
     if(!r.headers.get('content-type')?.includes('application/json'))return r;
     const data=await r.json();
     if(r.ok && data.sessionToken && started===epoch) {
@@ -94,11 +94,11 @@ export async function boot(config) {
   let initialized=false;
   async function login(provider,invite='',link=false){
     if(!initialized){
-      await SocialLogin.initialize({...(config.googleWebClientId?{google:{webClientId:config.googleWebClientId,iOSClientId:config.googleIosClientId,iOSServerClientId:config.googleWebClientId,mode:'online'}}:{}),...(platform==='ios'?{apple:{redirectUrl:''}}:{})});
+      await SocialLogin.initialize({...(config.googleWebClientId?{google:{webClientId:config.googleWebClientId,iOSClientId:config.googleIosClientId,iOSServerClientId:config.googleWebClientId,mode:'online',skipAuthOnlyAuthorizationAfterSignIn:true}}:{}),...(platform==='ios'?{apple:{redirectUrl:''}}:{})});
       initialized=true;
     }
     const {nonce}=await request('/api/native/auth/challenge',{});
-    const response=await SocialLogin.login({provider,options:{nonce,scopes:provider==='apple'?['email','name']:['email','profile']}});
+    const response=await SocialLogin.login({provider,options:{nonce,...(provider==='apple'?{scopes:['email','name']}:{})}});
     if(!response.result?.idToken)throw Error('Sign-in did not return an identity token.');
     return request(link?'/api/native/auth/link/apple':`/api/native/auth/${provider}`,{nonce,idToken:response.result.idToken,invite});
   }

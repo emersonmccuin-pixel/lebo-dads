@@ -1,0 +1,11 @@
+Android map parity and visual update — 2026-11-29
+
+Root cause: mobile/build.mjs extracted the inline application script before collecting data references. Regional JSON, rail data, and relief image paths occur in that script, so the copy list omitted them. The packaged application swallowed their fetch errors and fell back to the Lebo-only map. Source-folder checks alone did not catch this.
+
+Fixed discovery to use the original page. Each referenced file is copied and hash-checked, with source and data hashes recorded in build-info.json. Regression test builds the app and compares every declared data resource to source. Finished installed APK was independently unzipped and all 10 referenced files compared byte-for-byte.
+
+Phone-width rendered test: South Park label present, no JavaScript errors. Also lowered the minimum scale from .06 to .012 and added an explicit Region button. Current live guide and data were compared before the visual changes; differences in live HTML were server document wrapping and CSP nonce.
+
+New navy/cream conversation-and-family icon: Android adaptive, monochrome notification, legacy density icons, and iOS 1024px source. Notification inbox now identifies Message / Discussion / Plan, unread status, and the destination action. Android continues to control system notification layout. notification-design.png is an illustrative design board, not a screenshot of a delivered notification.
+
+Six automated tests passed. Android Gradle build passed; adb install -r succeeded on Pixel 7. Device was locked, so this update was visually verified in a phone-width browser using the packaged app; prior physical push and tap checks remain recorded separately. Existing account and alerts were retained by updating in place.

@@ -661,6 +661,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .nk { display: grid; place-items: center; border-radius: 50%; background: var(--paper); font-size: 17px; }
 .notif b { display: block; font: 600 14px/1.35 var(--f-body); }
 .notif small { display: block; font: 400 13px/1.35 var(--f-body); color: var(--ink-soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.notif .notif-kind { display:block; font:600 10px/1.5 var(--f-body); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:3px; }
+.notif .notif-action { display:block; font:600 12px/1.5 var(--f-body); color:var(--ink); margin-top:8px; }
 .notif .when-s { font: 500 11px var(--f-body); color: var(--ink-soft); white-space: nowrap; }
 .notif > span:nth-child(2) { min-width: 0; }
 .push-card { display: grid; gap: 8px; }
@@ -818,7 +820,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <div class="app" id="app">
   <div class="mapwrap" id="mapwrap">
     <canvas id="map" tabindex="0" role="img" aria-label="Map of Mt. Lebanon. Arrow keys pan; plus and minus zoom. Use search or Explore lists to select a place."></canvas>
-    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township">⤢</button></div>
+    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township">⤢</button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region" style="font-size:10px;font-weight:600">Region</button></div>
     <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Plan something here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
     <div class="key" id="key">
       <button class="key-toggle" id="keyToggle" type="button" aria-expanded="false">Map layers</button>
@@ -882,6 +884,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <button class="btn ghost wide" id="placeMore" type="button" hidden>Show more</button>
           </div>
         </details>
+        <details id="southHillsDestinations" class="explore-tools"><summary>Places to go</summary><p class="fine">Find a spot in Lebo and around the region, then invite other dads along.</p><div id="destinationList" class="row-btns" style="display:grid;grid-template-columns:minmax(0,1fr)"></div></details>
         <details id="walkTools" class="explore-tools"><summary>Walking directions & home</summary>
         <div class="home-tools">
           <label for="addr">Your home (private to your household)</label>
@@ -906,7 +909,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         </div>
 </details>
         <div id="sections"></div>
-        <p class="colophon">Places, buildings, sidewalks and trails from OpenStreetMap contributors. Neighborhood borders from the township's 2017 neighborhood map. Relief shading from Terrain Tiles (USGS). Some shops may have moved or closed since they were mapped. <a href="/privacy">Privacy</a></p>
+        <p class="colophon">Places, buildings, sidewalks and trails from OpenStreetMap contributors. Neighborhood borders from the township's 2017 neighborhood map. Surrounding roads and municipal boundaries from Allegheny County GIS. Featured park boundaries from Allegheny County and Pennsylvania DCNR; Montour routes and trailheads from Montour Trail Council. Full T routes from Pittsburgh Regional Transit GTFS. Relief shading from Terrain Tiles (USGS). Some shops may have moved or closed since they were mapped. <a href="/privacy">Privacy</a></p>
       </div>
       <div class="scroll" id="exploreCategoryView" hidden><button type="button" class="link neighborhood-back" id="exploreCategoryBack">‹ Explore Lebo</button><h2 id="exploreCategoryTitle" tabindex="-1"></h2><div id="exploreCategoryBody"></div></div>
       <div class="scroll" id="neighborhoodPicker" hidden>
@@ -1048,7 +1051,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           <h3>What to tell you about</h3>
           <p class="fine">Pick who it's from. Each choice includes the ones before it, so "My neighborhood" also covers friends. These apply to this list and to phone alerts.</p>
           <div id="notifPrefs"></div>
-          <p class="fine" id="noHoodNote" hidden>"My neighborhoods" works once you set your home (private to your household) on the You tab, or add a neighborhood below.</p>
+          <p class="fine" id="noHoodNote" hidden>Choose a neighborhood below to use "My neighborhoods." No home address is needed.</p>
           <h3 class="hoods-h">Your neighborhoods</h3>
           <p class="fine" id="hoodsNote"></p>
           <div class="chips" id="alsoHoods"></div>
@@ -1101,7 +1104,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <p class="fine" id="profileHoodNote"></p><div class="chips" id="profileHoods"></div>
           </details>
           <details class="card you-setting">
-            <summary><h3>Home <small class="h3-note">private to your household</small></h3></summary>
+            <summary><h3>Home address <small class="h3-note">optional · private</small></h3></summary>
+            <p class="fine">Only add an address if you want walking directions from home. It is private to your household. You can choose neighborhoods, find members and join or post plans without it.</p>
             <div class="line"><span id="meHome">Not set</span><button class="link" id="homeEdit" type="button">Change</button></div>
             <div class="home-edit" id="homeEditBox" hidden><input class="search" id="homeSearch" type="search" placeholder="House number and street" autocomplete="off" aria-label="Find your home address"><ul class="results" id="homeRes" hidden></ul></div>
           </details>
@@ -1244,11 +1248,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <input class="search big-in" id="obName" maxlength="40" autocomplete="given-name" placeholder="e.g. Mike R.">
         <button class="btn wide" id="obNameNext" type="button">Continue</button>
         <button class="link" type="button" data-ob-later>Finish setup later</button>
-        <p class="fine">If you finish later, you stay hidden from member search. Add your home, family details and alerts under You whenever you're ready.</p>
+        <p class="fine">If you finish later, you stay hidden from member search. You can choose your neighborhood and update your profile under You. A home address is never required.</p>
       </div>
       <div class="step" data-step="home" hidden>
         <p class="stepper">Step 2 of 5</p>
-        <h2>Where's home?</h2>
+        <h2>Add a home address? Optional.</h2>
         <p class="dek-s">Your home is encrypted and private to you and people you add to your household. It starts walking directions and identifies your neighborhood. Other members never see it.</p>
         <input class="search big-in" id="obHome" type="search" placeholder="House number and street" autocomplete="off">
         <ul class="results" id="obHomeRes" hidden></ul>
@@ -1269,14 +1273,15 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       </div>
       <div class="step" data-step="local" hidden>
         <p class="stepper">Step 2 of 3 · optional</p><h2>Make it local</h2><p class="dek-s">Choose a neighborhood and a few interests to make finding people and plans easier. No address needed.</p>
-        <label class="lab" for="obNeighborhood">A neighborhood you spend time in</label><select class="search" id="obNeighborhood"><option value="">Choose later</option></select>
+        <label class="lab" for="obNeighborhood">Your neighborhood</label><select class="search" id="obNeighborhood"><option value="">Choose later</option></select>
+        <p class="fine">Choose where you live or spend time. No street address or home pin is needed. You can choose more neighborhoods under You.</p>
         <details class="ux-filter-box"><summary>Choose interests (optional)</summary><div class="chips" id="obLocalInterests"></div></details>
         <div class="row-btns"><button class="btn wide" id="obLocalNext" type="button">Continue</button><button class="link" id="obLocalSkip" type="button">Skip for now</button></div>
       </div>
       <div class="step" data-step="privacy" hidden>
         <p class="stepper">Step 3 of 3</p>
         <h2>Who sees what</h2>
-        <p class="dek-s">Your home is private to you and people you add to your household. Other members never see your address. Choose whether members can find your profile.</p>
+        <p class="dek-s">Your neighborhood choice does not include a street address or home pin. If you optionally add a home address later, it stays private to your household. Choose whether members can find your profile.</p>
         <label class="sw-row"><span><b>Let dads find me</b><small>Members can find your name and neighborhood, plus crew details you choose to share. You can change this under You.</small></span><input type="checkbox" class="switch" id="obDisc"></label>
         <button class="btn wide" id="obDone" type="button">Finish and explore</button>
         <button class="link" type="button" data-ob-later>Finish setup later</button>
@@ -1458,8 +1463,8 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 
 let mapUnavailable = false, buildingsUnavailable = false, elevationUnavailable = false;
 async function readMapData(path) { const r = await fetch(path); if (!r.ok) throw new Error('Unavailable'); return r.json(); }
-const [mapResult, buildingResult, hoodResult, busData, placesData] = await Promise.all([
-  readMapData('data/map.json').catch(() => null), readMapData('data/buildings.json').catch(() => null), readMapData('data/hoods.json').catch(() => null), readMapData('data/bus.json').catch(() => null), readMapData('data/places.json').catch(() => null)
+const [mapResult, buildingResult, hoodResult, busData, placesData, neighborData, regionData, destinationData, tRailData] = await Promise.all([
+  readMapData('data/map.json').catch(() => null), readMapData('data/buildings.json').catch(() => null), readMapData('data/hoods.json').catch(() => null), readMapData('data/bus.json').catch(() => null), readMapData('data/places.json').catch(() => null), readMapData('data/region-municipalities-v2.json').catch(() => null), readMapData('data/region-v2.json').catch(() => null), readMapData('data/destinations-v2.json').catch(() => null), readMapData('data/t-rail-v1.json').catch(() => null)
 ]);
 mapUnavailable = !mapResult; buildingsUnavailable = !buildingResult;
 const data = mapResult || { bbox: { s: 40.347, w: -80.089, n: 40.406, e: -80.014 }, tiles: { z: 14, x0: 4547, x1: 4546, y0: 6178, y1: 6177 }, boundary: [[[-80.089,40.347],[-80.014,40.347],[-80.014,40.406],[-80.089,40.406],[-80.089,40.347]]], roads: [], paths: [], rail: [], areas: [], pois: [] };
@@ -1512,6 +1517,8 @@ const { c: relief, elev } = await (async () => {
   g.putImageData(img, 0, 0); return { c, elev };
 })().catch(() => { elevationUnavailable = true; const c = document.createElement('canvas'); c.width = c.height = 1; return { c, elev: () => 0 }; });
 
+// Wider context is independent of Lebo's coordinate system and route graph.
+const regionRelief = regionData ? await new Promise(resolve => { const im = new Image(); im.onload=()=>resolve(im); im.onerror=()=>resolve(null); im.src='data/region-relief-v2.jpg'; }) : null;
 // ---- geometry in metres ----
 const proj = g => g.map(([lo, la]) => [X(lo), Y(la)]);
 const roads = data.roads.map(r => ({ m: r.m, n: r.n, g: proj(r.g), sw: r.sw || 0 }));
@@ -1519,7 +1526,8 @@ const historic = (data.historic || []).flatMap(h => joinRings(h.g).map(r => ({ n
 const hoods = (data.hoods || []).map(h => ({ n: h.n, x: X(h.p[0]), y: Y(h.p[1]) }));
 const sidewalks = data.paths.filter(p => p.k === 'sidewalk').map(p => proj(p.g));
 const trails = data.paths.filter(p => p.k !== 'sidewalk').map(p => ({ k: p.k, n: p.n, g: proj(p.g) }));
-const rail = data.rail.map(r => proj(r.g));
+// Draw only complete official PRT T shapes. Never substitute generic OSM railways.
+const rail = (tRailData?.routes || []).filter(r => ['RED','BLUE','SLVR'].includes(r.id)).map(r => proj(r.g));
 const areas = data.areas.map(a => ({ k: a.k, c: a.c, n: a.n, g: proj(a.g) }));
 const blds = bdata.b.map(b => ({ g: proj(b.g), a: b.a }));
 const bbox = g => { let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y] of g) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; return b; };
@@ -1673,7 +1681,7 @@ let vw = 0, vh = 0, dpr = 1, view = { cx: (tb[0] + tb[2]) / 2, cy: (tb[1] + tb[3
 let active = null, openIt = null, home = store.get('lebo-home');
 let fitted = false;
 function size() { const r = wrap.getBoundingClientRect(); vw = r.width; vh = r.height; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = vw * dpr; cv.height = vh * dpr; dirty = true; baseStale = true;
-  if (!fitted && vw > 100 && vh > 100) { fitted = true; view.s = Math.max(.06, fitScale(tb)); } }
+  if (!fitted && vw > 100 && vh > 100) { fitted = true; view.s = Math.max(.012, fitScale(tb)); } }
 function visibleMapBox() {
   const top = 70, sheet = document.getElementById('sheet');
   const bottom = matchMedia('(max-width: 820px)').matches ? Math.min(vh - 12, sheet.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 8) : vh - 12;
@@ -1682,8 +1690,8 @@ function visibleMapBox() {
 const fitScale = bb => Math.min((vw - 80) / Math.max(200, bb[2] - bb[0]), Math.max(80, visibleMapBox().height - 40) / Math.max(200, bb[3] - bb[1]));
 function focusMapPoint(x, y, scale) { const box = visibleMapBox(); goTo(x, y - ((box.top + box.bottom) / 2 - vh / 2) / scale, scale); }
 
-function goTo(cx, cy, s, instant) { s = Math.max(.06, Math.min(6, s)); if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { view = { cx, cy, s }; anim = null; dirty = true; return; } anim = { from: { ...view }, to: { cx, cy, s }, t: 0 }; }
-function fit(bb, instant, maxS = 2.2) { const scale = Math.max(.06, Math.min(maxS, fitScale(bb))), box = visibleMapBox(); goTo((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2 - ((box.top + box.bottom) / 2 - vh / 2) / scale, scale, instant); }
+function goTo(cx, cy, s, instant) { s = Math.max(.012, Math.min(6, s)); if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { view = { cx, cy, s }; anim = null; dirty = true; return; } anim = { from: { ...view }, to: { cx, cy, s }, t: 0 }; }
+function fit(bb, instant, maxS = 2.2) { const scale = Math.max(.012, Math.min(maxS, fitScale(bb))), box = visibleMapBox(); goTo((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2 - ((box.top + box.bottom) / 2 - vh / 2) / scale, scale, instant); }
 const sx = x => (x - view.cx) * view.s + vw / 2, sy = y => (y - view.cy) * view.s + vh / 2;
 const wx = px => (px - vw / 2) / view.s + view.cx, wy = py => (py - vh / 2) / view.s + view.cy;
 
@@ -1707,6 +1715,19 @@ const P = {
   rings: mkPath(rings, true), hist: mkPath(historic.map(h => h.g), true),
   hatch: mkPath(areas.filter(a => a.c === 'park' && a.k !== 'pitch').map(a => a.g), true), fills: new Map()
 };
+const neighbors = (neighborData?.municipalities || []).filter(m => Array.isArray(m.label) && m.label.length === 2).map((m, i) => {
+  const rings = m.rings.map(proj);
+  return { name: m.name, x: X(m.label[0]), y: Y(m.label[1]), rings, path: mkPath(rings, true), shade: ['#d5d6d2','#dfe0db','#d1d4d1','#e0dfda','#d6d9d6','#e0e2de','#d4d7d5','#e4e3df'][i % 8] };
+});
+const inNeighbor = (m, x, y) => { let hit = false; for (const r of m.rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) hit = !hit; return hit; };
+const DESTINATIONS = (destinationData?.items || []).map(d => {
+  const rings=(d.rings||[]).map(proj), lines=(d.lines||[]).map(l=>({...l,g:proj(l.g)}));
+  const points=d.points.map(p=>({...p,x:X(p.lon),y:Y(p.lat)}));
+  return {...d,rings,lines,points,path:mkPath(rings,true),trail:mkPath(lines.filter(l=>!/road/i.test(l.kind)).map(l=>l.g)),road:mkPath(lines.filter(l=>/road/i.test(l.kind)).map(l=>l.g)),bb:bbox([...rings.flat(),...lines.flatMap(l=>l.g),...points.map(p=>[p.x,p.y])])};
+});
+const regionRoads = (regionData?.roads || []).map(r=>({...r,g:proj(r.g)}));
+const regionPaths = [0,1,2].map(m=>mkPath(regionRoads.filter(r=>r.m===m).map(r=>r.g)));
+const beyondLocal = new Path2D(); beyondLocal.rect(-6e4,-6e4,1.2e5,1.2e5); beyondLocal.rect(0,0,W,H);
 P.outside = new Path2D(); P.outside.rect(-6e4, -6e4, 1.2e5, 1.2e5); P.outside.addPath(P.rings);
 { const pc = { park: '#bccf98', wood: '#a9c48a', water: '#9ec3d6', cem: '#cfd3b3', golf: '#c7d8a2', field: '#c9d9a0' }, groups = new Map();
   for (const a of areas) { const f = a.k === 'swimming_pool' ? pc.water : a.k === 'cemetery' ? pc.cem : a.k === 'golf_course' ? pc.golf : (a.k === 'nature_reserve' || a.k === 'wood' || a.k === 'forest') ? pc.wood : a.k === 'pitch' ? pc.field : a.c === 'family' ? '#e3dcc9' : pc.park;
@@ -1723,14 +1744,25 @@ function renderBase() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.fillStyle = '#ebe2cf'; g.fillRect(0, 0, w, h);
   g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = Math.max(.22, Math.min(.85, .85 - (s - .2) * .6)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if(regionRelief) { const b=regionData.bbox; g.globalAlpha *= .65; g.drawImage(regionRelief,X0+X(b.w)*s,Y0+Y(b.n)*s,(X(b.e)-X(b.w))*s,(Y(b.s)-Y(b.n))*s); }
+  // Paint original high-resolution relief on an opaque local base to avoid a seam/double shading.
+  g.restore(); g.save(); g.fillStyle='#ebe2cf'; g.fillRect(X0,Y0,W*s,H*s);
+  g.globalCompositeOperation='multiply'; g.globalAlpha=Math.max(.22,Math.min(.85,.85-(s-.2)*.6));
   g.drawImage(relief, X0, Y0, W * s, H * s); g.restore();
   // world-space drawing: widths are given in screen pixels and divided by the scale
   g.setTransform(dpr * s, 0, 0, dpr * s, dpr * X0, dpr * Y0);
   const px = v => v / s;
+  g.save(); g.clip(P.outside,'evenodd'); g.lineJoin=g.lineCap='round';
+  for(const pass of [0,1]) for(const m of [0,1,2]) {
+    const width=Math.max(m===2?2.2:m===1?1.5:.7,Math.min(12,[6,9,12][m]*s));
+    g.lineWidth=px(width+(pass===0?1.2:0)); g.strokeStyle=pass===0?'rgba(89,99,90,.52)':m===2?'#e0d4ac':'#f5f0e5'; g.stroke(regionPaths[m]);
+  }
+  g.restore();
   g.globalCompositeOperation = 'multiply'; for (const [f, p] of P.fills) { g.fillStyle = f; g.fill(p); } g.globalCompositeOperation = 'source-over';
   if (s > .25) { const pat = g.createPattern(hatch, 'repeat'); pat.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, 0, 0])); g.fillStyle = pat; g.fill(P.hatch); }
   if (s > .12) { g.fillStyle = s > .8 ? '#d9c9a8' : '#d3c29f'; g.fill(P.blds); if (s > .9) { g.strokeStyle = 'rgba(31,42,68,.35)'; g.lineWidth = px(.6); g.stroke(P.blds); } }
   g.fillStyle = 'rgba(122,74,140,.10)'; g.fill(P.hist);
+  g.save(); g.clip(P.rings, 'evenodd');
   const rw = [Math.max(1.6, 9 * s), Math.max(2.4, 12 * s), Math.max(3.4, 16 * s)];
   g.lineCap = g.lineJoin = 'round';
   for (const pass of [0, 1, 2]) for (const m of [0, 1, 2]) {
@@ -1740,15 +1772,88 @@ function renderBase() {
     g.globalAlpha = pass === 0 ? .55 : 1; g.stroke(pass === 1 ? P.roadSw[m] : P.road[m]); g.globalAlpha = 1;
   }
   if (layer.sidewalk) { const sw = Math.max(1.8, Math.min(4, 2.6 * s)); g.strokeStyle = 'rgba(251,246,234,.9)'; g.lineWidth = px(sw + 2); g.stroke(P.sidewalks); g.strokeStyle = SW; g.lineWidth = px(sw); g.stroke(P.sidewalks); }
+  g.restore();
   g.strokeStyle = '#2f6b3a'; g.lineWidth = px(Math.max(2, Math.min(3.6, 2.8 * s))); g.setLineDash([px(6), px(4)]); g.lineCap = 'butt'; g.stroke(P.trails); g.setLineDash([]);
   g.strokeStyle = '#1f2a44'; g.lineWidth = px(2.2); g.stroke(P.rail); g.lineWidth = px(7); g.setLineDash([px(1.5), px(7)]); g.stroke(P.rail); g.setLineDash([]);
-  g.fillStyle = 'rgba(235,226,207,.78)'; g.fill(P.outside, 'evenodd');
-  g.lineCap = 'round'; g.strokeStyle = 'rgba(210,73,42,.25)'; g.lineWidth = px(9); g.stroke(P.rings);
-  g.strokeStyle = '#1f2a44'; g.lineWidth = px(1.6); g.setLineDash([px(10), px(4), px(2), px(4)]); g.stroke(P.rings); g.setLineDash([]);
+  g.fillStyle = 'rgba(205,213,208,.32)'; g.fill(P.outside, 'evenodd');
+  // Context only: county municipal polygons are clipped away from Lebo's existing boundary.
+  g.save(); g.clip(P.outside, 'evenodd');
+  for (const m of neighbors) { g.fillStyle = m.shade; g.globalAlpha = .12; g.fill(m.path, 'evenodd'); g.globalAlpha = 1; g.strokeStyle = 'rgba(105,117,111,.42)'; g.lineWidth = px(.8); g.stroke(m.path); }
+  g.restore();
   g.strokeStyle = '#7a4a8c'; g.lineWidth = px(2); g.setLineDash([px(7), px(4)]); g.stroke(P.hist); g.setLineDash([]);
   paintHoods(g, s, px);
   paintBus(g, s, px);
+  // Gently lower the entire surrounding map while retaining terrain and street detail.
+  g.fillStyle='rgba(48,62,54,.055)'; g.fill(P.outside,'evenodd');
+  paintDestinations(g,s,px);
+  paintRaisedLebo(g, s, px);
   base = { cx: view.cx, cy: view.cy, s, w, h }; baseStale = false;
+}
+function paintDestinations(g,s,px) {
+  for(const d of DESTINATIONS) {
+    if(!d.rings.length) {
+      g.save(); g.lineJoin=g.lineCap='round'; g.shadowColor='rgba(25,48,35,.35)';g.shadowBlur=5*dpr;g.shadowOffsetY=4*dpr;
+      g.strokeStyle='#162e23';g.lineWidth=px(7);g.stroke(d.trail);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
+      g.strokeStyle='#43a879';g.lineWidth=px(4);g.stroke(d.trail);
+      g.setLineDash([px(5),px(4)]);g.strokeStyle='#98642c';g.lineWidth=px(4);g.stroke(d.road);g.restore();continue;
+    }
+    g.save();g.translate(px(2.5),px(7));g.shadowColor='rgba(31,42,40,.36)';g.shadowBlur=14*dpr;g.shadowOffsetY=5*dpr;g.fillStyle='#87947b';g.fill(d.path,'evenodd');g.restore();
+    g.save();g.clip(d.path,'evenodd');g.fillStyle='#bfd79c';g.fill(d.path,'evenodd');
+    if(regionRelief){const b=regionData.bbox;g.globalCompositeOperation='multiply';g.globalAlpha=.8;g.drawImage(regionRelief,X(b.w),Y(b.n),X(b.e)-X(b.w),Y(b.s)-Y(b.n));g.globalCompositeOperation='source-over';g.globalAlpha=1;}
+    g.lineJoin=g.lineCap='round';
+    for(const m of [0,1,2]){g.lineWidth=px(Math.max(1.2,Math.min(7,[6,9,12][m]*s)));g.strokeStyle=m===2?'#e4c778':'#fff8e5';g.stroke(regionPaths[m]);}
+    g.strokeStyle='#fff9df';g.lineWidth=px(4);g.stroke(d.path);g.restore();
+    g.save();g.strokeStyle='#111';g.lineWidth=px(1.8);g.lineJoin='round';g.stroke(d.path);g.restore();
+  }
+}
+function destinationAt(mx,my) {
+  // Specific venue pins take priority over the enclosing park footprint.
+  let nearest=null, distance=22;
+  for(const d of DESTINATIONS)for(const p of d.points){const delta=Math.hypot(sx(p.x)-mx,sy(p.y)-my);if(delta<distance){nearest={d,p};distance=delta;}}
+  if(nearest)return nearest;
+  for(const d of DESTINATIONS) {
+    if(d.rings.length&&inNeighbor(d,wx(mx),wy(my)))return {d,p:d.points[0]};
+    for(const l of d.lines)for(let i=1;i<l.g.length;i++){const a=l.g[i-1],b=l.g[i],ax=sx(a[0]),ay=sy(a[1]),dx=sx(b[0])-ax,dy=sy(b[1])-ay,t=Math.max(0,Math.min(1,((mx-ax)*dx+(my-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(mx-ax-t*dx,my-ay-t*dy)<9)return {d,p:d.points.reduce((a,b)=>Math.hypot(b.x-wx(mx),b.y-wy(my))<Math.hypot(a.x-wx(mx),a.y-wy(my))?b:a)};}
+  }
+  return null;
+}
+function drawDestinationLabels() {
+  ctx.save();ctx.font='600 12px "Work Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const occupied=[];
+  for(const d of DESTINATIONS)for(const [i,p] of d.points.entries()){
+    const x=sx(p.x),y=sy(p.y);if(x<-100||x>vw+100||y<-30||y>vh+30)continue;
+    // Fixed-size, high-contrast dots stay visible and tappable at every zoom.
+    ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#fff8df';ctx.fill();ctx.strokeStyle='#163b28';ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle='#29794d';ctx.fill();
+    const text=d.id==='montour'?(view.s>.16?p.address:'Montour Trail'):d.name;
+    if(d.id==='montour'&&i>0&&view.s<=.16)continue;
+    const selected=openIt?.destinationId===d.id, local=p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;
+    if(local&&!d.rings.length&&!d.lines.length&&view.s<.85&&!selected)continue;
+    const width=ctx.measureText(text).width, box=[x-width/2-4,y-26,x+width/2+4,y-8];
+    if(!selected&&occupied.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))continue;
+    occupied.push(box);
+    ctx.strokeStyle='rgba(255,250,231,.95)';ctx.lineWidth=4;ctx.strokeText(text,x,y-17);ctx.fillStyle='#163b28';ctx.fillText(text,x,y-17);
+  }
+  ctx.restore();
+}
+// A raised cartographic edge, with the mapped surface and all hit targets unchanged.
+function paintRaisedLebo(g, s, px) {
+  const depth = 7;
+  g.save();
+  // Only the exterior receives the drop shadow and side wall; interior roads stay clear.
+  g.clip(P.outside, 'evenodd');
+  g.translate(px(2.5), px(depth));
+  g.shadowColor = 'rgba(31,42,40,.36)';
+  g.shadowBlur = 14 * dpr; g.shadowOffsetX = 3 * dpr; g.shadowOffsetY = 5 * dpr;
+  g.fillStyle = '#8f9688'; g.fill(P.rings, 'evenodd');
+  g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
+  // Narrow layered sides give the boundary thickness without flattening neighboring terrain.
+  g.strokeStyle = '#7d877a'; g.lineWidth = px(1); g.stroke(P.rings);
+  g.restore();
+  g.save(); g.clip(P.rings, 'evenodd');
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,252,232,.92)'; g.lineWidth = px(4); g.stroke(P.rings);
+  g.restore();
+  g.save(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(35,43,38,.72)'; g.lineWidth = px(1.3); g.stroke(P.rings); g.restore();
 }
 const markMoved = () => { lastMove = performance.now(); };
 
@@ -1761,6 +1866,7 @@ function draw(settled) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(sheet, sx(left), sy(top), base.w * k, base.h * k);
   drawRoute();
   labels();
+  drawDestinationLabels();
   if (home) { const x = sx(home.x), y = sy(home.y); ctx.fillStyle = '#d2492a'; ctx.strokeStyle = '#1f2a44'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x + 11, y - 12); ctx.lineTo(x + 8, y - 12); ctx.lineTo(x + 8, y); ctx.lineTo(x - 8, y); ctx.lineTo(x - 8, y - 12); ctx.lineTo(x - 11, y - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
     tag('HOME', x, y - 34, '#d2492a'); }
@@ -1784,13 +1890,27 @@ function tag(t, x, y, c) { ctx.font = '700 10px "Work Sans", sans-serif'; const 
 function halo(t, x, y) { ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(243,236,221,.92)'; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); }
 const parkLabels = areas.filter(a => a.n && a.c === 'park').sort((p, q) => (q.bb[2] - q.bb[0]) * (q.bb[3] - q.bb[1]) - (p.bb[2] - p.bb[0]) * (p.bb[3] - p.bb[1]));
 const roadLabels = (() => { const best = {};
-  for (const r of roads) if (r.n) { let len = 0; for (let k = 1; k < r.g.length; k++) len += Math.hypot(r.g[k][0] - r.g[k - 1][0], r.g[k][1] - r.g[k - 1][1]); if (!best[r.n] || best[r.n].len < len) best[r.n] = { r, len }; }
+  for (const r of [...roads,...regionRoads.filter(r=>r.g.every(([x,y])=>x<0||y<0||x>W||y>H))]) if (r.n) { let len = 0; for (let k = 1; k < r.g.length; k++) len += Math.hypot(r.g[k][0] - r.g[k - 1][0], r.g[k][1] - r.g[k - 1][1]); if (!best[r.n] || best[r.n].len < len) best[r.n] = { r, len }; }
   return Object.values(best).sort((a, b) => b.r.m - a.r.m || b.len - a.len).map(({ r, len }) => {
     let k = Math.floor(r.g.length / 2); if (k === 0) k = 1; const a = r.g[k - 1], b = r.g[k];
     let ang = Math.atan2(b[1] - a[1], b[0] - a[0]); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
     return { txt: r.n.toUpperCase(), m: r.m, len, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, ang, tw: {} }; }); })();
+// Geographic anchors never reposition in response to viewport, panels or nearby labels.
+function neighborLabels(fits) {
+  ctx.save(); ctx.font = '600 12px "Work Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const m of neighbors) {
+    const x = sx(m.x), y = sy(m.y);
+    if (x < -150 || x > vw + 150 || y < -30 || y > vh + 30) continue;
+    const w = ctx.measureText(m.name).width;
+    fits([x-w/2-6,y-10,x+w/2+6,y+10]);
+    ctx.fillStyle = '#65716b'; ctx.strokeStyle = 'rgba(243,240,230,.88)'; ctx.lineWidth = 3;
+    ctx.strokeText(m.name,x,y); ctx.fillText(m.name,x,y);
+  }
+  ctx.restore();
+}
 function labels() {
   const s = view.s, placed = [], fits = b => !placed.some(p => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]) && (placed.push(b), true);
+  neighborLabels(fits);
   hoodLabels(fits);
   busLabels(fits);
   // park names
@@ -1827,7 +1947,23 @@ function scalebar() { const ft = [100, 250, 500, 1000, 2000, 5280], target = 110
 // ---- popup ----
 const pop = document.getElementById('pop');
 let popReturnFocus = null;
-function openSpot(it, fly) {
+function openDestination(d,p=d.points[0],fly=true) {
+  const trigger=document.activeElement;closeSpot();popReturnFocus=trigger;
+  openIt={x:p.x,y:p.y,n:p.label,d:'regional destination',regional:true,destinationId:d.id};
+  pop.style.setProperty('--c','#29794d');document.getElementById('popK').textContent=d.category||'Places to go';document.getElementById('popT').textContent=d.name;
+  document.getElementById('popM').textContent=d.description;
+  const link=document.getElementById('popA');link.href=d.url;link.textContent='Hours, tickets & reservations ↗';link.hidden=false;
+  const info=document.getElementById('popInfo');info.replaceChildren();info.hidden=false;
+  if(d.access){const access=document.createElement('p');access.className='fine';access.textContent=d.access;info.append(access);}
+  if(d.points.length>1){const label=document.createElement('label');label.className='stack';label.textContent='Meeting point';const select=document.createElement('select');select.className='search';select.setAttribute('aria-label','Meeting point');
+  for(const point of d.points){const opt=document.createElement('option');opt.value=point.key;opt.textContent=point.label;select.append(opt);}select.value=p.key;
+  select.onchange=()=>openDestination(d,d.points.find(x=>x.key===select.value),false);label.append(select);info.append(label);}
+  const addr=document.createElement('p');addr.className='fine';addr.textContent=p.address+' · Add a precise landmark in your plan.';info.append(addr);
+  const directions=document.createElement('a');directions.className='btn ghost';directions.textContent='Directions to meeting point ↗';directions.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.lat+','+p.lon);directions.target='_blank';directions.rel='noopener';document.getElementById('popActs').append(directions);
+  document.getElementById('popWalk').hidden=true;pop.hidden=false;pop.setAttribute('tabindex','-1');
+  if(phone())sheetEl.dataset.size='peek';if(fly){if(!d.rings.length&&!d.lines.length)focusMapPoint(p.x,p.y,.9);else fit(d.bb,false,d.id==='montour'?.15:.6);}pop.focus({preventScroll:true});dirty=true;
+}
+function openSpot(it, fly) { document.getElementById('popWalk').hidden=false;
   if (!pop.contains(document.activeElement)) popReturnFocus = document.activeElement;
   document.getElementById('popActs').innerHTML = '';
   openIt = it; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); it.btn.classList.add('on');
@@ -1890,7 +2026,7 @@ async function loadNext(token, x, y, r, rail) {
       + `<span class="nx-note">${list.some(a => a.live) ? '<b style="color:#2e9b4f">●</b> live tracking · others are the schedule' : 'Times from the schedule'}${d.live === false ? ' (live tracking is down right now)' : ''}</span>`;
   placePop(); clearTimeout(nextTimer); nextTimer = setTimeout(() => loadNext(token, x, y, r, rail), 30000);
 }
-function closeSpot() { const restore = pop.contains(document.activeElement); openIt = null; pop.hidden = true; stopNext(); document.getElementById('popInfo').hidden = true; document.getElementById('popActs').innerHTML = ''; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); if (restore && popReturnFocus?.isConnected) popReturnFocus.focus({ preventScroll: true }); dirty = true; }
+function closeSpot() { document.getElementById('popWalk').hidden=false; const restore = pop.contains(document.activeElement); openIt = null; pop.hidden = true; stopNext(); document.getElementById('popInfo').hidden = true; document.getElementById('popActs').innerHTML = ''; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); if (restore && popReturnFocus?.isConnected) popReturnFocus.focus({ preventScroll: true }); dirty = true; }
 document.getElementById('popX').addEventListener('click', closeSpot);
 function placePop() {
   if (!openIt || pop.hidden) return;
@@ -1919,21 +2055,22 @@ cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr
 cv.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) { hoverCursor(e); return; }
   const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-  if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const s = Math.max(.06, Math.min(6, pinch.s * d / pinch.d)); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const s = Math.max(.012, Math.min(6, pinch.s * d / pinch.d)); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     view.s = s; view.cx = pinch.wx - (mx - vw / 2) / s; view.cy = pinch.wy - (my - vh / 2) / s; moved = 99; dirty = true; markMoved(); return; }
   const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy); view.cx -= dx / view.s; view.cy -= dy / view.s; dirty = true; markMoved();
 });
 const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; cv.classList.remove('drag');
   if (moved < 6 && downPos && e.type === 'pointerup') click(downPos[0], downPos[1]); downPos = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; const f = Math.exp(-e.deltaY * .0015), s = Math.max(.06, Math.min(6, view.s * f)); const mx = e.offsetX, my = e.offsetY, ax = wx(mx), ay = wy(my);
+cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; const f = Math.exp(-e.deltaY * .0015), s = Math.max(.012, Math.min(6, view.s * f)); const mx = e.offsetX, my = e.offsetY, ax = wx(mx), ay = wy(my);
   view.s = s; view.cx = ax - (mx - vw / 2) / s; view.cy = ay - (my - vh / 2) / s; dirty = true; markMoved(); }, { passive: false });
 function spotAt(mx, my) { let best = null, bd = 16; for (const s of SECTIONS) { if (!secShown(s)) continue; for (const it of s.items) { const d = Math.hypot(sx(it.x) - mx, sy(it.y) - my); if (d < bd) { bd = d; best = it; } } } return best; }
-function click(mx, my) { if (dadsHit(mx, my)) return; if (typeof townHit === 'function' && townHit(mx, my)) return; if (typeof placeHit === 'function' && placeHit(mx, my)) return; if (busHit(mx, my)) return; const it = spotAt(mx, my); if (it) { if (active !== it.sec) activate(it.sec, false); openSpot(it, false); it.btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else { closeSpot(); if (HOOD && layer.hoods) { const k = HOOD.at(wx(mx), wy(my)); if (k !== 255) selectHood(k, false, true); } } }
-function hoverCursor(e) { cv.style.cursor = spotAt(e.offsetX, e.offsetY) ? 'pointer' : ''; }
+function click(mx, my) { if (dadsHit(mx, my)) return; const destination=destinationAt(mx,my); if(destination){openDestination(destination.d,destination.p,false);return;} if (typeof townHit === 'function' && townHit(mx, my)) return; if (typeof placeHit === 'function' && placeHit(mx, my)) return; if (busHit(mx, my)) return; const it = spotAt(mx, my); if (it) { if (active !== it.sec) activate(it.sec, false); openSpot(it, false); it.btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else { closeSpot(); if (HOOD && layer.hoods) { const k = HOOD.at(wx(mx), wy(my)); if (k !== 255) selectHood(k, false, true); } } }
+function hoverCursor(e) { cv.style.cursor = (spotAt(e.offsetX, e.offsetY)||destinationAt(e.offsetX,e.offsetY)) ? 'pointer' : ''; }
 const zoomBy = f => goTo(view.cx, view.cy, view.s * f);
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.6));
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.6));
+document.getElementById('zregion').addEventListener('click', () => { closeSpot(); active = null; const b=regionData?.bbox; if(b) fit([X(b.w),Y(b.n),X(b.e),Y(b.s)],false); else fit(tb); });
 document.getElementById('zall').addEventListener('click', () => { closeSpot(); active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); fit(tb); dirty = true; });
 
 // ---- home ----
@@ -2207,6 +2344,20 @@ function openExploreScreen(screen = 'root', record = true) {
   let target;
   if (screen === 'root') target = document.getElementById('guide');
   else if (screen === 'neighborhoods') { target = document.getElementById('neighborhoodPicker'); hoodsEl.open = true; }
+  else if (screen.startsWith('destinations:')) {
+    const category=screen.slice(13);target=document.getElementById('exploreCategoryView');
+    document.getElementById('exploreCategoryTitle').textContent=category;
+    const body=document.getElementById('exploreCategoryBody');body.replaceChildren();
+    const list=document.createElement('div');list.style.cssText='display:grid;gap:10px;min-width:0';
+    if(category==='Parks & trails'){const local=document.createElement('button');local.type='button';local.className='btn ghost';local.textContent='Browse Lebo neighborhood parks →';local.onclick=()=>openExploreScreen('neighborhoods');list.append(local);}
+    for(const d of DESTINATIONS.filter(d=>d.category===category).sort((a,b)=>a.name.localeCompare(b.name))){
+      const b=document.createElement('button');b.type='button';b.className='btn ghost';b.style.cssText='box-sizing:border-box;text-align:left;display:block;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;padding:14px';
+      const name=document.createElement('strong');name.textContent=d.name;name.style.display='block';
+      const meta=document.createElement('span');meta.className='fine';meta.textContent=d.access||'Choose a meeting point';meta.style.display='block';
+      b.append(name,meta);b.onclick=()=>openDestination(d);list.append(b);
+    }
+    body.append(list);
+  }
   else if (screen.startsWith('hood:')) target = document.getElementById('neighborhoodView');
   else if (screen.startsWith('hoodplaces:')) {
     const k = +screen.slice(11), h = HOOD?.info[k]; if (!h) return openExploreScreen('neighborhoods', record);
@@ -2225,12 +2376,15 @@ function openExploreScreen(screen = 'root', record = true) {
     document.getElementById('exploreCategoryBody').replaceChildren(node);
     target = document.getElementById('exploreCategoryView');
   }
-  target.hidden = false; target.scrollTop = exploreScroll.get(screen) || 0; document.getElementById('exploreCategoryBack').textContent = screen.startsWith('hoodplaces:') ? '‹ Neighborhood' : '‹ Explore Lebo';
+  target.hidden = false; target.scrollTop = exploreScroll.get(screen) || 0; document.getElementById('exploreCategoryBack').textContent = screen.startsWith('destinations:') ? '‹ Places to go' : screen.startsWith('hoodplaces:') ? '‹ Neighborhood' : '‹ Explore Lebo';
   if (curTab !== 'explore') showTab('explore', false);
   if (record && (history.state?.leboTab !== 'explore' || history.state?.exploreScreen !== screen)) history.pushState({ leboTab: 'explore', exploreScreen: screen }, '', '#tab=explore&view=' + encodeURIComponent(screen));
   dirty = true;
 }
-document.getElementById('exploreCategoryBack').onclick = () => { if (exploreScreen.startsWith('hoodplaces:')) selectHood(+exploreScreen.slice(11)); else { const previous = exploreScreen; openExploreScreen('root'); document.getElementById(previous)?.querySelector(':scope > summary')?.focus(); } };
+const destinationList=document.getElementById('destinationList');
+for(const category of ['Parks & trails','Sports & games','With the kids','Food & drinks']){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.style.cssText='text-align:left;min-height:48px;white-space:normal';b.textContent=category+' →';b.onclick=()=>{openExploreScreen('destinations:'+category);document.getElementById('exploreCategoryTitle').focus();};destinationList.append(b);}
+if(!DESTINATIONS.length)destinationList.textContent='Destinations could not load. Reload to try again.';
+document.getElementById('exploreCategoryBack').onclick = () => { if(exploreScreen.startsWith('destinations:')){openExploreScreen('southHillsDestinations');document.getElementById('exploreCategoryTitle').focus();}else if (exploreScreen.startsWith('hoodplaces:')) selectHood(+exploreScreen.slice(11)); else { const previous = exploreScreen; openExploreScreen('root'); document.getElementById(previous)?.querySelector(':scope > summary')?.focus(); } };
 for (const node of document.querySelectorAll('#guide details, #areaGuideList details')) {
   if (node.id === 'hoods') continue;
   node.querySelector(':scope > summary')?.addEventListener('click', e => { if (exploreMounted?.node === node) return; e.preventDefault(); openExploreScreen(node.id); document.getElementById('exploreCategoryTitle').focus(); });
@@ -2467,6 +2621,7 @@ const omni = $d('omni'), omniRes = $d('omniRes');
 function omniSearch(qs) {
   const t = norm(qs.trim()); if (t.length < 2) return [];
   const toks = t.split(/\s+/), hit = s => toks.every(x => s.includes(x)), out = [];
+  for(const d of DESTINATIONS) if(hit(norm(d.name)))out.push({label:d.name,sub:d.category||'Places to go',c:'#29794d',go:()=>openDestination(d)});
   if (HOOD) for (const h of HOOD.info) if (h.cells && hit(norm(h.n))) out.push({ label: h.n, sub: 'Neighborhood', c: h.color, go: () => selectHood(h.k, true) });
   for (const p of placeTargets) if (out.length < 9 && hit(p.k)) out.push({ label: p.label, sub: p.kind, c: '#3e7a46', go: () => openNeighborhoodItem({ label: p.label, sub: p.kind, x: p.x, y: p.y, c: '#3e7a46' }) });
   const seenSt = new Set();
@@ -2554,9 +2709,11 @@ function resumeTownAction() {
 }
 
 // ---- account bootstrap ----
+let dadsBooting = false;
 async function dadsInit() {
-  try { DADS.cfg = await apiCall('/api/config'); } catch { renderAll(); return; } // no app server (e.g. a static copy): map only
-  DADS.on = true;
+  if (dadsBooting || DADS.on) return; dadsBooting = true;
+  try { DADS.cfg = await apiCall('/api/config'); } catch { dadsBooting = false; renderAll(); return; } // no app server (e.g. a static copy): map only
+  DADS.on = true; dadsBooting = false;
   if (DADS.cfg.appName) { $d('brandName').textContent = DADS.cfg.appName; document.title = DADS.cfg.appName; }
   try { const u = new URL(location.href), inv = u.searchParams.get('invite'); if (inv) { store.set('lebo-invite', inv); u.searchParams.delete('invite'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch {}
   if (window.LEBO_NATIVE) {
@@ -2644,7 +2801,7 @@ async function finishOnboarding(discoverable) {
   try {
     DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { discoverable, onboarded: true } })).me;
     closeModal('authModal'); renderAll(); await refresh();
-    if (!resumeTownAction()) { showTab('happening'); toast('You are in. Add your home, family details and alerts under You whenever you are ready.'); }
+    if (!resumeTownAction()) { showTab('happening'); toast('You are in. Update your neighborhoods, interests and alerts under You anytime.'); }
   } catch (e) { onboardingError(e.message || 'Could not finish setup. Please try again.'); }
   finally { buttons.forEach(b => b.disabled = false); }
 }
@@ -2655,7 +2812,7 @@ const myHoods = () => [DADS.me?.hood, ...(DADS.me?.alsoHoods || [])].filter(Bool
 const hoodChoices = () => Object.fromEntries((hd?.names || []).filter(n => n !== DADS.me?.hood).sort().map(n => [n, n]));
 function renderProfileHoods() {
   if (!DADS.me) return;
-  $d('profileHoodNote').textContent = DADS.me.hood ? 'Home neighborhood: ' + DADS.me.hood : 'Choose one or more neighborhoods below.';
+  $d('profileHoodNote').textContent = DADS.me.hood ? 'Neighborhood from your optional home address: ' + DADS.me.hood : 'Choose your neighborhood below. You can select more than one.';
   chipPicker('profileHoods', hoodChoices(), DADS.me.alsoHoods || [], values => { saveProfile({ alsoHoods: values }); renderHoodPicks(); });
 }
 $d('setupNeighborhoods').onclick = () => openNeighborhoodPreferences();
@@ -2875,6 +3032,7 @@ $d('invCopy').addEventListener('click', () => { const i = $d('invLink'); navigat
 
 // ---- composer: kind -> what/when -> where -> who ----
 const PUBLIC_PLACES = (() => { const m = new Map();
+  for(const d of DESTINATIONS)for(const p of d.points)m.set(p.key,{key:p.key,label:p.label,kind:d.name,x:p.x,y:p.y});
   for (const p of data.pois) if (p.n && !m.has(p.n)) m.set(p.n, { key: p.n, label: p.n, kind: p.k.replace(/_/g, ' '), x: X(p.p[0]), y: Y(p.p[1]) });
   for (const a of areas) if (a.n && a.c === 'park' && !m.has(a.n)) m.set(a.n, { key: a.n, label: a.n, kind: 'park', x: (a.bb[0] + a.bb[2]) / 2, y: (a.bb[1] + a.bb[3]) / 2 });
   return [...m.values()].map(p => ({ ...p, k: norm(p.label + ' ' + p.kind) })); })();
@@ -3448,7 +3606,7 @@ function renderPlanDetail(){
  const actions=$d('planDetailActions');actions.replaceChildren();
  const action=(label,fn,cls='btn ghost')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=()=>busy(b,async()=>{try{await fn();}catch(e){$d('planDetailError').textContent=e.message;$d('planDetailError').hidden=false;}});actions.append(b);return b;};
  if(!p.mine&&!p.cancelled&&new Date(p.endsAt)>new Date())action(p.imGoing?'Leave plan':'Join plan',async()=>{await postAction(p,'go');await refreshPlanDetail();});
- action('Show on map',()=>{closeModal('planDetailModal');showPlanMap(p);});action('Walking directions',()=>{closeModal('planDetailModal');walkTo({label:p.place,kind:'meetup',x:p.x,y:p.y});});
+ action('Show on map',()=>{closeModal('planDetailModal');showPlanMap(p);});if(p.x<0||p.y<0||p.x>W||p.y>H){const a=document.createElement('a');a.className='btn ghost';a.textContent='Directions ↗';a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((B.n-p.y/H*(B.n-B.s))+','+(B.w+p.x/W*(B.e-B.w)));a.target='_blank';a.rel='noopener';actions.append(a);}else action('Walking directions',()=>{closeModal('planDetailModal');walkTo({label:p.place,kind:'meetup',x:p.x,y:p.y});});
  if(p.mine&&!p.cancelled&&new Date(p.endsAt)>new Date()){action('Edit plan',()=>editPlan(p,d.recipients));action('Cancel plan',()=>{$d('planCancelBox').hidden=false;$d('planCancelReason').focus();});}
  if(p.mine&&p.visibility==='public'&&!p.cancelled)action('Share to Board',async()=>{await apiCall(`/api/posts/${p.id}/share-board`,{method:'POST',body:{}});toast('Shared to Board. Discussion stays with this plan.');});
  if(!p.mine)action('Report plan',()=>postAction(p,'rep'));
@@ -3668,8 +3826,8 @@ async function loadNotifs() {
   const request = ++notifRequest; let d; try { d = await apiCall('/api/notifications'); } catch (e) { if (request === notifRequest) showLoadError('notifList', e.message, loadNotifs); return; } if (request !== notifRequest || !DADS.me) return;
   const ul = $d('notifList'); ul.innerHTML = '';
   if (!d.items.length) ul.innerHTML = '<li class="dads-empty">Nothing yet. Friend requests, replies, people joining your plans and events in your neighborhood show up here.</li>';
-  for (const n of d.items) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
-    b.innerHTML = `${n.actor ? `<span class="mini-face">${n.actor.avatar ? `<img src="${esc(n.actor.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(n.actor.name))}</span>` : `<span class="nk">${NK[n.kind] || '🔔'}</span>`}<span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}</span><span class="when-s">${ago(n.at)}</span>`;
+  for (const n of d.items) { const kind=n.link?.dm?'Message':n.link?.thread?'Discussion':n.link?.post?'Plan':n.kind==='friends'?'Friends':'Update'; const action=kind==='Message'?'Open conversation':kind==='Discussion'?'Open discussion':kind==='Plan'?'View plan':'View update'; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
+    b.innerHTML = `${n.actor ? `<span class="mini-face">${n.actor.avatar ? `<img src="${esc(n.actor.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(n.actor.name))}</span>` : `<span class="nk">${NK[n.kind] || '🔔'}</span>`}<span><span class="notif-kind">${kind}${n.read ? '' : ' · Unread'}</span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<span class="notif-action">${action} →</span></span><span class="when-s">${ago(n.at)}</span>`;
     b.onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { ids: [n.id] } }); b.classList.remove('unread'); goLink(n.link); notifUnread(); }, b); li.appendChild(b); ul.appendChild(li); }
   $d('notifReadAll').hidden = !d.unread;
   if ($d('notifSettings').hidden) loadNotifSettings();
@@ -3885,8 +4043,9 @@ function openFriendHome(f) {
   $d('popA').hidden = true; $d('popActs').innerHTML = ''; pop.hidden = false; dirty = true;
 }
 if (window.LEBO_NATIVE) {
+  window.addEventListener('online', () => { if (!DADS.on) dadsInit(); });
   window.LEBO_NATIVE.setRouteHandler(link => { if (!DADS.me) return false; goLink(link); return true; });
-  window.addEventListener('lebo-native-resume', () => { if (DADS.me) { refresh(); pushResync(); } });
+  window.addEventListener('lebo-native-resume', () => { if (!DADS.on) { dadsInit(); return; } if (DADS.me) { refresh(); pushResync(); } });
   window.addEventListener('lebo-native-back', () => { if (modalStack.length) dismissModal(modalStack.at(-1)); else if (curTab !== 'explore') showTab('explore'); });
   if (window.LEBO_NATIVE.platform === 'ios') {
     const apple = document.createElement('button'); apple.type = 'button'; apple.className = 'btn ghost'; apple.textContent = 'Link Sign in with Apple';
