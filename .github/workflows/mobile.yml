@@ -1,6 +1,8 @@
 name: Mobile validation
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/capacitor-mobile]
 permissions:
   contents: read
 jobs:
