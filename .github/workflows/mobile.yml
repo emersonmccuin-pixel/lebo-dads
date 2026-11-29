@@ -80,3 +80,20 @@ jobs:
           name: android-store-bundle-unsigned
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 14
+  deploy:
+    needs: [validate, android, ios]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/android-map-parity-design'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global @railway/cli@5.77.0
+      - name: Publish web and signed mobile bundle from the same revision
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway up --service 17813b40-9208-4734-8e6e-e2efabc74191 --environment dbbf3a9d-eef4-4665-88e7-ab3d1513198a --ci
+      - name: Check published mobile manifest
+        run: curl --fail --retry 5 --retry-delay 5 https://web-production-80b85f15.up.railway.app/mobile-release.json
