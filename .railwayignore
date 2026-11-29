@@ -1,7 +1,7 @@
 .claude/
 *.tmp
 nb.json
-src/
+/src/
 tools/
 uploads/
 .git/
