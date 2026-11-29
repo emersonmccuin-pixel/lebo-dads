@@ -1,0 +1,199 @@
+LEBO DADS — CAPACITOR MOBILE PLAN
+Investigated November 29, 2026. Planning only; no app or deployment changes made.
+
+DECISIONS AND CURRENT STATUS
+
+Chosen: Capacitor for iPhone and Android; hosted Mac builds because the owner has no Mac.
+Proposed: Codemagic individual plan for initial iOS builds and TestFlight delivery.
+Domain: undecided. Proceed with development now; choose before production identity,
+verified app links, and public store submission. No domain or service purchased.
+
+Apple: developer.apple.com/account currently requires sign-in in Brave. Active paid
+membership, team, role, expiration, agreements, and App Store Connect access remain
+unverified. Having an Apple login alone does not establish paid membership.
+Google: Play Console redirects to account creation for the currently signed-in
+emersonmccuin@gmail.com. This does not rule out a developer account on another login.
+Codemagic: account/access not verified. Its published individual allowance is 500 free
+macOS M2 minutes monthly; additional M2 minutes are $0.095/minute with billing enabled.
+
+CODE FINDINGS
+
+Working source: E:\Claude Code Projects\Personal\mt-lebanon-map
+Production: https://web-production-80b85f15.up.railway.app/
+This directory is not currently a Git repository. Preserve the existing work, establish
+a reviewed source baseline, and connect a private repository before cloud builds.
+The working files can change independently of production; pin and compare the baseline
+at implementation time instead of assuming the deployed and local versions match.
+
+- serve.mjs maps / to guide.html. The existing index.html is a different map page;
+  blindly packaging index.html would package the wrong frontend.
+- guide.html contains the main HTML, CSS, and JavaScript. No frontend build step exists.
+- apiCall uses relative paths and same-origin cookies. There are additional direct
+  fetch calls for images, parks, transit, playgrounds, town events, and data files.
+- The server checks mutation origins against its own host and uses HttpOnly SameSite=Lax
+  session cookies. Packaged mobile origins will not work unchanged.
+- Google Identity Services runs a web popup. The server validates one web client ID.
+- Private images use /img/... URLs and cookie authentication. They need a mobile
+  transport strategy as well as API URL changes.
+- Push uses a browser service worker, web-push, and push_subs. There are no native
+  APNs/FCM registration or delivery paths.
+- Notification preferences, neighborhood/friend filtering, blocks, and quiet hours
+  already exist and should remain the shared policy for every delivery channel.
+- Notification destinations already represent a DM, board thread, plan, or tab.
+  Reuse these structured destinations; queue them until authentication is restored.
+- Account deletion, reports, blocks, and an organizer moderation interface already
+  exist. They still require a store-readiness audit and mobile regression testing.
+- Node v24.22.1 and some Android SDK directories are present on Windows. Android toolchain
+  completeness and actual builds have not been verified.
+
+RECOMMENDED ARCHITECTURE
+
+One maintained frontend, packaged as web assets for Capacitor iOS/Android and served
+as the website; one Railway API and PostgreSQL database; separate staging data.
+Keep existing accounts and campaign-independent app data in place.
+
+1. Create a small frontend build with guide.html as its entry, emitted as dist/index.html.
+   Add an explicit HTML head/body and viewport configuration. Bundle runtime dependencies,
+   licensed fonts, icons, and essential map assets. Never set the repository root as webDir:
+   it contains backend source, tooling, and uploads that do not belong in the app.
+   Package a baseline map; fetch live places, calendars, transit, and community data from
+   the API with versioning and clear unavailable/stale states. Inspect tile sizes first.
+
+2. Add a platform transport layer and configurable API_BASE_URL, PUBLIC_APP_URL, and
+   link origin. Keep browser cookie auth and its CSRF protections. For native, prefer
+   revocable opaque sessions stored through a maintained Keychain/Keystore integration,
+   with authenticated HTTPS requests. Finalize the exact plugin after a compatibility spike.
+   Do not store session secrets in localStorage or place credentials in URLs.
+   Allow only required webview origins where browser CORS is used. Do not disable origin
+   checks globally. Protect native writes through verified session auth and rate limits.
+   For private media, use authenticated fetching to temporary blob URLs or an equivalent
+   native transport; retain visibility checks and clear private caches at logout.
+
+3. Use supported native/system-browser Google authentication, with platform OAuth clients,
+   validated token audience/issuer/expiry, and safe callbacks. The web popup cannot simply
+   be moved into a webview. Plan Sign in with Apple for the iOS release because Google
+   is the primary login and Apple's equivalent-login requirement applies unless exempt.
+   Add provider identity records and an authenticated account-linking flow: Apple's private
+   relay email may differ from the existing Google email. Never merge identities merely
+   because a client supplies the same email address. Preserve invitation-only enrollment.
+
+4. Add native device registrations (user, installation, platform, environment, token,
+   app version, updated timestamp). Official Capacitor push integration yields APNs
+   registration on iOS and FCM on Android. Implement backend providers for both and retain
+   web push. Keep development/production APNs environments and staging devices separate.
+   Handle token refresh, invalid-token removal, account switching, sign-out, and revocation.
+
+5. Persist notification delivery work with event IDs, deduplication, bounded retries,
+   provider outcomes, and timestamps. Apply recipient permissions before enqueueing and
+   recheck visibility before delivery. Distinguish provider acceptance from phone display.
+   Add a diagnostics view for permission, device registration, last attempt, error, and
+   a timestamped self-test. Do not log message text, credentials, or push endpoint secrets.
+   Use appropriate alert priorities, grouping, badges, and notification channels; do not
+   depend on background JavaScript to receive a visible notification.
+
+6. Use Codemagic to build/sign iOS and upload to TestFlight. Configure Android builds and
+   internal distribution too, with backed-up signing credentials and Play App Signing.
+   Keep signing keys and provider secrets in the build service's encrypted secret store.
+   Pin supported toolchain versions and dependencies; separate staging/release workflows.
+   Use the free individual Mac allowance initially; no paid plan assumed.
+
+DOMAIN TIMING
+
+No exact domain is needed for source cleanup, packaging, Android emulator work, or the
+first notification spike. Decide before final production OAuth configuration, universal
+links/App Links, and store metadata. Bundle/package IDs must be stable before app records
+and signing are registered; they need not mirror a still-undecided marketing domain.
+
+Suggested shape: chosen-domain for the website; optionally api.chosen-domain for the API.
+A separate API hostname is optional, not a requirement. Keep API and public-link addresses
+separate in configuration even when both initially point to the same Railway service.
+Railway supports custom domains and automatic HTTPS; connect DNS using its supplied records.
+Serve /.well-known/apple-app-site-association and /.well-known/assetlinks.json for verified
+links. Use actual Apple team/bundle identifiers and Android release signing fingerprints.
+Existing invite links should keep working. Keep the Railway address available during
+transition. Browser cookies, local storage, installed PWA identity, and web push subscriptions
+do not migrate automatically to another origin: plan re-login and notification re-enrollment.
+Changing the bundled mobile API/link configuration later may require an app update.
+
+DELIVERY MILESTONES AND ACCEPTANCE
+
+0. Baseline and accounts — approximately 1–2 focused engineering days, excluding access waits.
+   Inventory working changes and deployment version, create reviewed Git baseline/ignores,
+   define staging, verify developer memberships, select permanent app IDs and build provider.
+   Acceptance: reproducible checkout, no secrets/private uploads tracked, staging isolation.
+
+1. Packaged app and authentication spike — approximately 2–4 days.
+   Build the correct frontend, add native projects and transport, prove sign-in/session restore,
+   private media, logout, and account switching. Produce an installable iPhone build through CI
+   plus an Android build. The first spike resolves plugin and signing uncertainties.
+   Acceptance: real account opens existing data on a device; browser login still works;
+   protected images stay protected; app restarts preserve an authorized session.
+
+2. Reliable notification beta — approximately 3–5 days.
+   Add native registration/providers and diagnostics; durable delivery/retry handling; reuse
+   preferences and permissions; implement cold-start and warm-start routing and badge behavior.
+   Acceptance: controlled, timestamped DM, board, and reply tests on real iPhone and Android
+   in foreground, background, locked, and terminated states; Wi-Fi/cellular and reconnect;
+   no duplicates; correct tap destination; no delivery to logged-out/switched accounts.
+   Check Focus/notification summaries and OS settings when measuring observed delay. Push
+   latency is measured, not guaranteed. Force-stop restrictions are recorded separately.
+
+3. Mobile polish and store readiness — approximately 3–5 days.
+   Keyboard/composer, safe areas, Android back behavior, permission denial, uploads, external
+   links, offline/retry UX, accessibility, and low-memory/map performance. Finish Apple login,
+   account linking/deletion, moderation/contact/community rules, privacy disclosures, and
+   store assets. Choose the domain by this milestone at the latest.
+   Acceptance: core journeys pass on both platforms and existing web behavior is retained;
+   no app-start blank screen when offline; no private data exposed through logs or caches.
+
+4. Controlled release — timeline depends on accounts, testers, and review.
+   TestFlight and Google Play internal testing first; staged public rollout after real-device
+   results. New personal Google Play accounts can require 12 opted-in testers for 14 continuous
+   days before applying for production access. Do not assume this applies to an unverified old
+   account. Provide review access for the invite-only app and a reproducible demo path.
+
+Planning envelope: about 9–16 focused engineering days to a tested beta/release candidate,
+plus account, tester, and store-review waits. This is an estimate, not a measured commitment.
+Full native UI rewrite, payments, background location, chat redesign, and offline message
+composition are outside this initial conversion.
+
+NOTIFICATION INCIDENT: WHAT IS AND IS NOT KNOWN
+
+Three test DMs and three board discussions were created in production. One phone subscription
+remained; no push errors appeared in the checked logs. The owner reports seeing roughly one
+delayed alert. Current logs do not establish delivery or display, so the cause remains unknown.
+Current web-push urgency is normal. Quiet hours suppress pushes from 9pm–7am Eastern, rather
+than scheduling them for later. Neither fact alone explains the observed incident. Preserve
+user preferences and add observability before claiming the migration fixes it.
+
+OPEN INPUTS / ACCESS
+
+- Verify Apple paid membership/team and App Store Connect access after owner sign-in.
+- Identify any other Google login that owns the existing Play developer account.
+- Confirm access to an Android test phone (emulator checks alone are insufficient for push).
+- Choose the domain and permanent app identifiers before production link/identity registration.
+- Select/connect the private source repository and Codemagic account during implementation.
+- Establish actual store account type/testing requirements and reviewer access.
+
+REFERENCE SOURCES (checked November 29, 2026)
+
+Capacitor environment and production configuration:
+https://capacitorjs.com/docs/getting-started/environment-setup
+https://capacitorjs.com/docs/config
+  The server.url live-reload option is explicitly not intended for production.
+Native push integration:
+https://capacitorjs.com/docs/apis/push-notifications
+Google native OAuth requirements:
+https://developers.google.com/identity/protocols/oauth2/policies
+Apple review requirements, including login, UGC, privacy, and minimum functionality:
+https://developer.apple.com/app-store/review/guidelines/
+Codemagic Capacitor setup and pricing:
+https://docs.codemagic.io/yaml-quick-start/building-an-ionic-app/
+https://docs.codemagic.io/billing/pricing/
+Google testing requirements:
+https://support.google.com/googleplay/android-developer/answer/14151465
+Railway domain setup:
+https://docs.railway.com/networking/public-networking
+Verified links:
+https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains
+https://developer.android.com/training/app-links/verify-applinks

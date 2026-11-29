@@ -1,0 +1,7 @@
+.claude/
+*.tmp
+nb.json
+src/
+tools/
+.env.local
+uploads/

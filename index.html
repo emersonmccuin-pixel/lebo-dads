@@ -1,0 +1,676 @@
+<title>Mt. Lebanon Relief Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Layout: full-bleed architectural-model view; one floating card holds search, layers and the selected place. Single deliberate light look. */
+:root {
+  --sky-top: #d9e4ec;
+  --sky-low: #f3f1ec;
+  --card: #ffffff;
+  --ink: #1d2226;
+  --ink-soft: #5f676d;
+  --rule: #e4e6e3;
+  --walk: #f0722e;     /* sidewalks */
+  --trail: #c2185b;    /* trails & footpaths */
+  --park: #3f8f4f;
+  --shop: #d64933;
+  --family: #2e6fb7;
+  --transit: #3b4148;
+  --home: #e4572e;
+  --focus: #2e6fb7;
+  --f-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-display: "Instrument Serif", Georgia, serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { background: linear-gradient(180deg, var(--sky-top), var(--sky-low) 70%); color: var(--ink); font-family: var(--f-ui); overflow: hidden; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; touch-action: none; }
+
+.panel {
+  position: fixed; z-index: 5;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: max(16px, env(safe-area-inset-left, 0px));
+  width: 330px; max-height: calc(100% - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column;
+  background: var(--card); border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(29,34,38,.08), 0 12px 32px -10px rgba(29,34,38,.28);
+  overflow: hidden;
+}
+.head { padding: 16px 18px 12px; display: grid; gap: 4px; }
+h1 { margin: 0; font: 400 34px/1 var(--f-display); letter-spacing: -.01em; text-wrap: balance; }
+h1 i { color: var(--ink-soft); font-size: 18px; letter-spacing: 0; margin-left: 4px; }
+.sub { font: 400 13px/1.4 var(--f-ui); color: var(--ink-soft); }
+.headrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.btn { all: unset; box-sizing: border-box; cursor: pointer; font: 600 13px/1 var(--f-ui); padding: 8px 12px; border-radius: 999px; background: #f1f3f2; color: var(--ink); }
+.btn:hover { background: #e6e9e7; }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn.primary { background: var(--home); color: #fff; }
+.btn.primary:hover { background: #cf4a24; }
+.btn[hidden] { display: none !important; }
+.toggle-panel { display: none; }
+
+.searchwrap { padding: 0 18px 12px; display: grid; gap: 6px; }
+.search { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: #f7f8f7; font: 400 15px var(--f-ui); color: var(--ink); }
+.search:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; background: #fff; }
+.list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+.list[hidden] { display: none !important; }
+.list button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 10px 1fr; gap: 10px; align-items: baseline; padding: 7px 4px; border-radius: 6px; cursor: pointer; font: 500 14px/1.3 var(--f-ui); }
+.list button:hover { background: #f1f3f2; }
+.list button:focus-visible { outline: 2px solid var(--focus); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
+.kind { display: block; font: 400 12px/1.3 var(--f-ui); color: var(--ink-soft); }
+.empty { padding: 6px 4px; font: 400 13px var(--f-ui); color: var(--ink-soft); }
+
+.body { overflow-y: auto; min-height: 0; border-top: 1px solid var(--rule); }
+.section { padding: 12px 18px; display: grid; gap: 8px; }
+.section + .section { border-top: 1px solid var(--rule); }
+.label { font: 600 11px/1 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+
+.card { display: grid; gap: 6px; }
+.card[hidden] { display: none !important; }
+.card h2 { margin: 0; font: 400 26px/1.05 var(--f-display); text-wrap: balance; }
+.card .meta { font: 400 13px/1.5 var(--f-ui); color: var(--ink-soft); }
+.card a { color: var(--family); font: 500 13px var(--f-ui); overflow-wrap: anywhere; }
+.card a[hidden] { display: none !important; }
+
+.layers { display: grid; gap: 2px; }
+.layer { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; font: 500 14px/1.2 var(--f-ui); }
+.layer input { position: absolute; opacity: 0; pointer-events: none; }
+.sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--c); background: var(--c); box-sizing: border-box; }
+.sw.line { border-radius: 2px; height: 6px; border: none; }
+.sw.box { border-radius: 4px; }
+.layer input:not(:checked) + .sw { background: transparent; opacity: .45; }
+.layer input:not(:checked) + .sw.line { background: var(--c); opacity: .2; }
+.layer input:focus-visible + .sw { outline: 2px solid var(--focus); outline-offset: 2px; }
+.layer .n { font: 400 12px/1 var(--f-ui); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.foot { padding: 10px 18px 14px; font: 400 11px/1.5 var(--f-ui); color: var(--ink-soft); border-top: 1px solid var(--rule); }
+
+.readout {
+  position: fixed; z-index: 4;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: rgba(255,255,255,.92); border-radius: 10px; box-shadow: 0 6px 20px -8px rgba(29,34,38,.3);
+  padding: 8px 12px; font: 500 12px/1.5 var(--f-ui); color: var(--ink); font-variant-numeric: tabular-nums; display: grid; min-width: 150px;
+}
+.readout span:last-child { color: var(--ink-soft); font-weight: 400; }
+
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 0 0; will-change: transform; }
+.lbl.park { font: italic 400 16px/1 var(--f-display); color: #24572f; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+.lbl.road { font: 600 11px/1 var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: #4b5257; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; }
+.lbl.home { font: 700 13px/1 var(--f-ui); color: #fff; background: var(--home); padding: 5px 9px; border-radius: 999px; box-shadow: 0 4px 12px -4px rgba(0,0,0,.4); }
+.lbl.trail { font: 600 11px/1 var(--f-ui); color: var(--trail); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; }
+.lbl[hidden] { display: none !important; }
+
+.tip {
+  position: fixed; z-index: 6; pointer-events: none; transform: translate(-50%, calc(-100% - 12px));
+  background: var(--ink); color: #fff; padding: 6px 10px; border-radius: 8px; font: 600 13px/1.2 var(--f-ui); white-space: nowrap;
+}
+.tip[hidden] { display: none !important; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; font: 400 22px var(--f-display); color: var(--ink-soft); }
+.loading[hidden] { display: none !important; }
+
+@media (max-width: 720px) {
+  .panel { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; max-height: 62%; }
+  h1 { font-size: 26px; }
+  .sub { display: none; }
+  .toggle-panel { display: inline-block; }
+  .panel.collapsed .body { display: none; }
+  .readout { top: calc(env(safe-area-inset-top, 0px) + 12px); bottom: auto; right: max(12px, env(safe-area-inset-right, 0px)); min-width: 0; }
+}
+</style>
+
+<div id="stage" aria-label="3D map of Mt. Lebanon"></div>
+<div id="labels"></div>
+<div class="loading" id="loading">Building Mt. Lebanon…</div>
+
+<aside class="panel" id="panel">
+  <div class="head">
+    <h1>Mt. Lebanon <i>Pa.</i></h1>
+    <span class="sub">Drag to turn · right-drag or two fingers to move · scroll or pinch to zoom. Click any building or pin.</span>
+    <div class="headrow">
+      <button class="btn primary" id="goHome" type="button" hidden>Go to my home</button>
+      <button class="btn" id="overview" type="button">Whole township</button>
+      <button class="btn toggle-panel" id="togglePanel" type="button" aria-expanded="true">Hide legend</button>
+    </div>
+  </div>
+  <div class="searchwrap">
+    <label class="label" for="q">Find an address or place</label>
+    <input class="search" id="q" type="search" placeholder="e.g. 710 Washington Rd, Bird Park, library" autocomplete="off">
+    <ul class="list" id="list" hidden></ul>
+  </div>
+  <div class="body">
+    <div class="section card" id="card" hidden>
+      <span class="label" id="cardKind"></span>
+      <h2 id="cardName"></h2>
+      <span class="meta" id="cardMeta"></span>
+      <a id="cardLink" target="_blank" rel="noopener" hidden></a>
+      <div class="headrow">
+        <button class="btn primary" id="setHome" type="button" hidden>Set as my home</button>
+        <button class="btn" id="clearHome" type="button" hidden>This isn't my home</button>
+      </div>
+    </div>
+    <div class="section">
+      <span class="label">Show on map</span>
+      <div class="layers" id="layers"></div>
+    </div>
+    <div class="foot">Map data © OpenStreetMap contributors · Elevation: Terrain Tiles (USGS). Hills drawn 2× taller so they read.</div>
+  </div>
+</aside>
+
+<div class="readout" id="readout"><span id="roElev">Elevation —</span><span id="roPos">Hover the map</span></div>
+<div class="tip" id="tip" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(async function () {
+const EX = 2;          // terrain vertical exaggeration
+const HX = 1.25;       // building height exaggeration
+const FT = 3.28084;
+const LAYERS = {
+  sidewalk:  { label: 'Sidewalks', color: '#f0722e', line: true },
+  trail:     { label: 'Trails & footpaths', color: '#c2185b', line: true },
+  buildings: { label: 'Buildings', color: '#cfc9bf', box: true },
+  park:      { label: 'Parks & fields', color: '#3f8f4f' },
+  shop:      { label: 'Shops & food', color: '#d64933' },
+  family:    { label: 'Schools, library & rec', color: '#2e6fb7' },
+  transit:   { label: 'The T (light rail)', color: '#3b4148' }
+};
+const KIND = { swimming_pool: 'pool', sports_centre: 'sports center', ice_rink: 'ice rink', nature_reserve: 'nature area', golf_course: 'golf course',
+  community_centre: 'community center', kindergarten: 'preschool', fast_food: 'quick bite', ice_cream: 'ice cream', stop: 'T stop', yes: 'shop', pitch: 'ball field' };
+const kindName = k => (KIND[k] || k || '').replace(/_/g, ' ');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+const [data, bdata] = await Promise.all([fetch('data/map.json').then(r => r.json()), fetch('data/buildings.json').then(r => r.json())]);
+const { bbox: B, tiles: T } = data;
+const lat0 = (B.n + B.s) / 2;
+const W = (B.e - B.w) * Math.cos(lat0 * Math.PI / 180) * 111320;
+const H = (B.n - B.s) * 110540;
+
+// ---------- elevation ----------
+const tw = (T.x1 - T.x0 + 1) * 256, th = (T.y1 - T.y0 + 1) * 256;
+const ec = document.createElement('canvas'); ec.width = tw; ec.height = th;
+const ectx = ec.getContext('2d', { willReadFrequently: true });
+const jobs = [];
+for (let i = 0; i <= T.x1 - T.x0; i++) for (let j = 0; j <= T.y1 - T.y0; j++) jobs.push(new Promise((res, rej) => {
+  const im = new Image(); im.onload = () => { ectx.drawImage(im, i * 256, j * 256); res(); }; im.onerror = rej; im.src = `data/tiles/${T.x0 + i}_${T.y0 + j}.png`;
+}));
+await Promise.all(jobs);
+const px = ectx.getImageData(0, 0, tw, th).data;
+const elevAt = (ix, iy) => { ix = Math.max(0, Math.min(tw - 1, ix)); iy = Math.max(0, Math.min(th - 1, iy)); const o = (iy * tw + ix) * 4; return px[o] * 256 + px[o + 1] + px[o + 2] / 256 - 32768; };
+const N2 = 2 ** T.z;
+const lon2px = lon => ((lon + 180) / 360 * N2 - T.x0) * 256;
+const lat2px = lat => { const r = lat * Math.PI / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * N2 - T.y0) * 256; };
+function elev(lon, lat) {
+  const x = lon2px(lon) - .5, y = lat2px(lat) - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  return elevAt(x0, y0) * (1 - fx) * (1 - fy) + elevAt(x0 + 1, y0) * fx * (1 - fy) + elevAt(x0, y0 + 1) * (1 - fx) * fy + elevAt(x0 + 1, y0 + 1) * fx * fy;
+}
+const toX = lon => (lon - B.w) / (B.e - B.w) * W - W / 2;
+const toZ = lat => (B.n - lat) / (B.n - B.s) * H - H / 2;
+const toLon = x => B.w + (x + W / 2) / W * (B.e - B.w);
+const toLat = z => B.n - (z + H / 2) / H * (B.n - B.s);
+
+const SEG = 400, G1 = SEG + 1;
+const grid = new Float32Array(G1 * G1);
+let eMin = Infinity, eMax = -Infinity;
+for (let j = 0; j <= SEG; j++) for (let i = 0; i <= SEG; i++) {
+  const e = elev(B.w + (B.e - B.w) * i / SEG, B.n - (B.n - B.s) * j / SEG);
+  grid[j * G1 + i] = e; if (e < eMin) eMin = e; if (e > eMax) eMax = e;
+}
+const BASE = eMin - 30;
+const yOf = e => (e - BASE) * EX;
+// height of the rendered mesh surface at local (x,z): matches the triangle the GPU draws
+function groundY(x, z) {
+  const gx = Math.max(0, Math.min(SEG - 1e-6, (x + W / 2) / W * SEG)), gz = Math.max(0, Math.min(SEG - 1e-6, (z + H / 2) / H * SEG));
+  const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
+  const a = grid[j * G1 + i], b = grid[j * G1 + i + 1], c = grid[(j + 1) * G1 + i], d = grid[(j + 1) * G1 + i + 1];
+  // PlaneGeometry splits each cell a-c-b / c-d-b
+  const e = fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+  return yOf(e);
+}
+
+// ---------- township boundary ----------
+function joinRings(parts) {
+  const segs = parts.map(p => p.slice()), rings = [];
+  const eq = (a, b) => Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7;
+  while (segs.length) {
+    let ring = segs.shift(), grew = true;
+    while (grew && !eq(ring[0], ring[ring.length - 1])) {
+      grew = false;
+      for (let k = 0; k < segs.length; k++) {
+        const s = segs[k], end = ring[ring.length - 1];
+        if (eq(end, s[0])) ring = ring.concat(s.slice(1)); else if (eq(end, s[s.length - 1])) ring = ring.concat(s.slice(0, -1).reverse()); else continue;
+        segs.splice(k, 1); grew = true; break;
+      }
+    }
+    rings.push(ring);
+  }
+  return rings;
+}
+const rings = joinRings(data.boundary);
+const pip = (lon, lat, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; };
+const inTownship = (lon, lat) => rings.some(r => pip(lon, lat, r));
+
+// ---------- ground texture: soft relief, land cover ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const small = matchMedia('(max-width: 720px)').matches;
+const TEX = Math.min(renderer.capabilities.maxTextureSize, small ? 2048 : 4096);
+const sheet = document.createElement('canvas'); sheet.width = sheet.height = TEX;
+const g = sheet.getContext('2d');
+const U = lon => (lon - B.w) / (B.e - B.w) * TEX;
+const V = lat => (B.n - lat) / (B.n - B.s) * TEX;
+{
+  const R = 1024, img = g.createImageData(R, R), d = img.data, hgt = new Float32Array(R * R);
+  for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) hgt[j * R + i] = elev(B.w + (B.e - B.w) * (i + .5) / R, B.n - (B.n - B.s) * (j + .5) / R);
+  const cell = W / R, az = 315 * Math.PI / 180, alt = 50 * Math.PI / 180, CI = 20 / FT;
+  const hv = (i, j) => hgt[Math.min(R - 1, Math.max(0, j)) * R + Math.min(R - 1, Math.max(0, i))];
+  for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+    const dzdx = (hv(i + 1, j) - hv(i - 1, j)) / (2 * cell) * 1.6, dzdy = (hv(i, j + 1) - hv(i, j - 1)) / (2 * cell) * 1.6;
+    const slope = Math.atan(Math.hypot(dzdx, dzdy)), aspect = Math.atan2(dzdy, -dzdx);
+    const sh = Math.max(0, Math.min(1, Math.cos(alt) * Math.cos(slope) + Math.sin(alt) * Math.sin(slope) * Math.cos(az - aspect)));
+    const t = .82 + sh * .22;
+    let r = 226 * t, gg = 229 * t, b = 219 * t;
+    const e0 = hv(i, j), cl = Math.floor(e0 / CI);
+    if (cl !== Math.floor(hv(i + 1, j) / CI) || cl !== Math.floor(hv(i, j + 1) / CI)) { r *= .94; gg *= .94; b *= .93; }
+    const o = (j * R + i) * 4; d[o] = Math.min(255, r); d[o + 1] = Math.min(255, gg); d[o + 2] = Math.min(255, b); d[o + 3] = 255;
+  }
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = R; tmp.getContext('2d').putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(tmp, 0, 0, TEX, TEX);
+}
+const poly = pts => { g.beginPath(); pts.forEach(([lo, la], k) => k ? g.lineTo(U(lo), V(la)) : g.moveTo(U(lo), V(la))); g.closePath(); };
+g.globalCompositeOperation = 'multiply';
+for (const a of data.areas) {
+  const k = a.k;
+  const fill = k === 'swimming_pool' ? '#9cc9e6' : k === 'cemetery' ? '#d3dcc4' : k === 'golf_course' ? '#cfe3b4' : (k === 'wood' || k === 'forest' || k === 'nature_reserve') ? '#a9cf95'
+    : k === 'pitch' ? '#c5e0a8' : a.c === 'family' ? '#dfe3ea' : '#bfdca8';
+  poly(a.g); g.fillStyle = fill; g.fill();
+}
+g.globalCompositeOperation = 'source-over';
+// outside the township: soft wash + boundary line
+g.beginPath(); g.rect(0, 0, TEX, TEX);
+for (const r of rings) r.forEach(([lo, la], k) => k ? g.lineTo(U(lo), V(la)) : g.moveTo(U(lo), V(la)));
+g.fillStyle = 'rgba(243,241,236,.55)'; g.fill('evenodd');
+{ const s = TEX / 4096; for (const r of rings) { g.beginPath(); r.forEach(([lo, la], k) => k ? g.lineTo(U(lo), V(la)) : g.moveTo(U(lo), V(la))); g.closePath();
+  g.strokeStyle = 'rgba(46,111,183,.18)'; g.lineWidth = 18 * s; g.stroke(); g.strokeStyle = 'rgba(46,111,183,.6)'; g.lineWidth = 3 * s; g.setLineDash([18 * s, 10 * s]); g.stroke(); g.setLineDash([]); } }
+
+// ---------- scene ----------
+const stage = document.getElementById('stage');
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 15, 60000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.maxPolarAngle = Math.PI * .47; controls.minDistance = 120; controls.maxDistance = 15000;
+controls.screenSpacePanning = false;
+const HOME_VIEW = { t: new THREE.Vector3(0, yOf((eMin + eMax) / 2), 300), p: new THREE.Vector3(-1500, 5600, 6900) };
+if (small) HOME_VIEW.p.set(-1700, 8200, 9800);
+controls.target.copy(HOME_VIEW.t); camera.position.copy(HOME_VIEW.p);
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2b2', .78));
+const sun = new THREE.DirectionalLight('#fffaf0', .5); sun.position.set(-3000, 5000, -1500); scene.add(sun);
+
+const tex = new THREE.CanvasTexture(sheet); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const geo = new THREE.PlaneGeometry(W, H, SEG, SEG);
+for (let k = 0, pos = geo.attributes.position; k < pos.count; k++) pos.setZ(k, yOf(grid[k]));
+geo.rotateX(-Math.PI / 2); geo.computeVertexNormals();
+const terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+scene.add(terrain);
+{ // base block
+  const side = [], edge = [];
+  for (let i = 0; i <= SEG; i++) edge.push([i, 0]); for (let j = 1; j <= SEG; j++) edge.push([SEG, j]);
+  for (let i = SEG - 1; i >= 0; i--) edge.push([i, SEG]); for (let j = SEG - 1; j >= 0; j--) edge.push([0, j]);
+  const P = ([i, j]) => [i / SEG * W - W / 2, yOf(grid[j * G1 + i]), j / SEG * H - H / 2];
+  for (let k = 0; k < edge.length - 1; k++) { const a = P(edge[k]), b = P(edge[k + 1]); side.push(...a, ...b, b[0], -50, b[2], ...a, b[0], -50, b[2], a[0], -50, a[2]); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side, 3)); sg.computeVertexNormals();
+  scene.add(new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: '#d8d2c6', side: THREE.DoubleSide })));
+}
+
+// ---------- crisp draped lines (roads, sidewalks, trails, rail) ----------
+const pxScale = { value: 1 };
+function ribbonMaterial(color, minPx, lift, opacity = 1) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uMinPx: { value: minPx }, uPx: pxScale, uLift: { value: lift }, uOpacity: { value: opacity } },
+    vertexShader: `attribute float aSide; attribute float aAlong; attribute vec2 aN; attribute vec2 aD; attribute float aHalf;
+      uniform float uMinPx; uniform float uPx; uniform float uLift;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        float d = distance(cameraPosition, wp.xyz);
+        float h = max(aHalf, uMinPx * 0.5 * d * uPx);
+        wp.xz += aN * aSide * h + aD * aAlong * h;
+        wp.y += uLift + d * 0.0012;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; void main() { gl_FragColor = vec4(uColor, uOpacity); }`,
+    transparent: opacity < 1, depthWrite: opacity >= 1
+  });
+}
+function ribbonGeometry(lines, half) {
+  const P = [], S = [], A = [], N = [], D = [], Hh = [], idx = []; let v = 0;
+  for (const ln of lines) {
+    // densify in local metres so the line follows the ground
+    const pts = [];
+    for (let k = 0; k < ln.length; k++) {
+      const x = toX(ln[k][0]), z = toZ(ln[k][1]);
+      if (k) { const [px0, pz0] = pts[pts.length - 1]; const L = Math.hypot(x - px0, z - pz0), n = Math.ceil(L / 9); for (let s = 1; s < n; s++) pts.push([px0 + (x - px0) * s / n, pz0 + (z - pz0) * s / n]); }
+      pts.push([x, z]);
+    }
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [x0, z0] = pts[k], [x1, z1] = pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0) || 1, dx = (x1 - x0) / L, dz = (z1 - z0) / L;
+      const y0 = groundY(x0, z0), y1 = groundY(x1, z1);
+      for (const [x, y, z, al] of [[x0, y0, z0, -1], [x1, y1, z1, 1]]) for (const sd of [-1, 1]) {
+        P.push(x, y, z); S.push(sd); A.push(al); N.push(-dz, dx); D.push(dx, dz); Hh.push(half);
+      }
+      idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); v += 4;
+    }
+  }
+  const gm = new THREE.BufferGeometry();
+  gm.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gm.setAttribute('aSide', new THREE.Float32BufferAttribute(S, 1));
+  gm.setAttribute('aAlong', new THREE.Float32BufferAttribute(A, 1)); gm.setAttribute('aN', new THREE.Float32BufferAttribute(N, 2));
+  gm.setAttribute('aD', new THREE.Float32BufferAttribute(D, 2)); gm.setAttribute('aHalf', new THREE.Float32BufferAttribute(Hh, 1));
+  gm.setIndex(v > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  return gm;
+}
+const ribbon = (lines, half, color, minPx, lift, order, opacity) => { const m = new THREE.Mesh(ribbonGeometry(lines, half), ribbonMaterial(color, minPx, lift, opacity)); m.renderOrder = order; m.frustumCulled = false; scene.add(m); return m; };
+const R = data.roads;
+const roadLines = m => R.filter(r => r.m === m).map(r => r.g);
+ribbon(roadLines(0), 5.5, '#9c9a93', 1.8, 1.0, 1); ribbon(roadLines(1), 7.5, '#8f8b82', 2.6, 1.0, 1); ribbon(roadLines(2), 10, '#9a8a6a', 3.4, 1.0, 1);
+ribbon(roadLines(0), 4.2, '#ffffff', 1.0, 1.4, 2); ribbon(roadLines(1), 6, '#ffffff', 1.6, 1.4, 2); ribbon(roadLines(2), 8.5, '#fde6a8', 2.3, 1.4, 2);
+const meshes = {
+  sidewalk: ribbon(data.paths.filter(p => p.k === 'sidewalk').map(p => p.g), 1.3, '#f0722e', 1.1, 2.0, 3),
+  trail: ribbon(data.paths.filter(p => p.k !== 'sidewalk').map(p => p.g), 1.6, '#c2185b', 2.2, 2.2, 4),
+  transit: ribbon(data.rail.map(r => r.g), 2.2, '#3b4148', 2, 1.8, 3)
+};
+
+// ---------- buildings ----------
+const blds = bdata.b;
+const bPos = [], faceToB = [];
+const bInfo = blds.map(b => {
+  const pts = b.g.map(([lo, la]) => [toX(lo), toZ(la)]);
+  let area = 0, cx = 0, cz = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { area += pts[j][0] * pts[i][1] - pts[i][0] * pts[j][1]; cx += pts[i][0]; cz += pts[i][1]; }
+  return { pts, area: Math.abs(area / 2), cx: cx / pts.length, cz: cz / pts.length };
+});
+function extrude(pts, base, top, out, grow = 0) {
+  let c = pts;
+  if (grow) { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length; c = pts.map(([x, z]) => { const L = Math.hypot(x - cx, z - cz) || 1; return [x + (x - cx) / L * grow, z + (z - cz) / L * grow]; }); }
+  let tris = 0;
+  for (let i = 0; i < c.length; i++) { const [x0, z0] = c[i], [x1, z1] = c[(i + 1) % c.length]; out.push(x0, base, z0, x1, base, z1, x1, top, z1, x0, base, z0, x1, top, z1, x0, top, z0); tris += 2; }
+  const roof = THREE.ShapeUtils.triangulateShape(c.map(([x, z]) => new THREE.Vector2(x, z)), []);
+  for (const [a, b2, d] of roof) { out.push(c[a][0], top, c[a][1], c[b2][0], top, c[b2][1], c[d][0], top, c[d][1]); tris++; }
+  return tris;
+}
+const bHeights = blds.map((b, i) => {
+  const inf = bInfo[i]; let lo = Infinity, hi = -Infinity;
+  for (const [x, z] of inf.pts) { const y = groundY(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  const h = (b.h || (inf.area > 900 ? 12 : inf.area > 250 ? 8.5 : 7)) * HX;
+  return [lo - 2, hi + h];
+});
+blds.forEach((b, i) => { if (bInfo[i].pts.length < 3) return; const n = extrude(bInfo[i].pts, bHeights[i][0], bHeights[i][1], bPos); for (let k = 0; k < n; k++) faceToB.push(i); });
+const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3)); bGeo.computeVertexNormals();
+const bMesh = new THREE.Mesh(bGeo, new THREE.MeshLambertMaterial({ color: '#f4f1ea', side: THREE.DoubleSide }));
+scene.add(bMesh); meshes.buildings = bMesh;
+const hlMat = new THREE.MeshLambertMaterial({ color: '#2e6fb7', side: THREE.DoubleSide });
+const homeMat = new THREE.MeshLambertMaterial({ color: '#e4572e', side: THREE.DoubleSide });
+function buildingMesh(i, mat) {
+  const arr = []; extrude(bInfo[i].pts, bHeights[i][0], bHeights[i][1] + .6, arr, .5);
+  const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); gm.computeVertexNormals();
+  return new THREE.Mesh(gm, mat);
+}
+// spatial grid for "which building is this address point in"
+const CELL = 120, bGrid = new Map();
+bInfo.forEach((b, i) => { const k = Math.floor(b.cx / CELL) + ',' + Math.floor(b.cz / CELL); (bGrid.get(k) || bGrid.set(k, []).get(k)).push(i); });
+function buildingAt(x, z) {
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); let best = -1, bd = 40;
+  for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const i of bGrid.get((cx + a) + ',' + (cz + c)) || []) {
+    const p = bInfo[i].pts; let ins = false;
+    for (let s = 0, t = p.length - 1; s < p.length; t = s++) if ((p[s][1] > z) !== (p[t][1] > z) && x < (p[t][0] - p[s][0]) * (z - p[s][1]) / (p[t][1] - p[s][1]) + p[s][0]) ins = !ins;
+    if (ins) return i;
+    const d = Math.hypot(bInfo[i].cx - x, bInfo[i].cz - z); if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+
+// ---------- pins ----------
+function pinTexture(color) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.beginPath(); x.arc(32, 32, 24, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill();
+  x.beginPath(); x.arc(32, 32, 17, 0, Math.PI * 2); x.fillStyle = color; x.fill();
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+const pinMats = {}; for (const k of ['park', 'shop', 'family', 'transit']) pinMats[k] = new THREE.SpriteMaterial({ map: pinTexture(LAYERS[k].color), sizeAttenuation: false });
+const places = data.pois.filter(p => p.n && !/school library$/i.test(p.n));
+const groups = {}; for (const k of ['park', 'shop', 'family', 'transit']) { groups[k] = new THREE.Group(); scene.add(groups[k]); }
+const pins = [], sticks = {};
+for (const p of places) {
+  const x = toX(p.p[0]), z = toZ(p.p[1]), y = groundY(x, z), e = elev(p.p[0], p.p[1]), h = 45;
+  const s = new THREE.Sprite(pinMats[p.c]); s.position.set(x, y + h, z); s.scale.set(.016, .016, 1); s.renderOrder = 10;
+  s.userData = { type: 'place', ...p, x, y, z, e }; groups[p.c].add(s); pins.push(s);
+  (sticks[p.c] ||= []).push(x, y, z, x, y + h, z);
+}
+for (const k in sticks) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sticks[k], 3)); groups[k].add(new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: LAYERS[k].color, transparent: true, opacity: .6 }))); }
+Object.assign(meshes, groups);
+
+// ---------- HTML labels ----------
+const labelsEl = document.getElementById('labels'), labels = [];
+function addLabel(text, cls, x, y, z, maxDist, prio) { const el = document.createElement('div'); el.className = 'lbl ' + cls; el.textContent = text; labelsEl.appendChild(el); const L = { el, v: new THREE.Vector3(x, y, z), maxDist, prio, w: 0, h: 0 }; labels.push(L); return L; }
+{
+  const seen = new Set();
+  data.areas.filter(a => a.n && a.c === 'park').map(a => { const xs = a.g.map(p => toX(p[0])), zs = a.g.map(p => toZ(p[1])); const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...zs) - Math.min(...zs); return { a, size: w * h, x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2 }; })
+    .sort((p, q) => q.size - p.size).forEach(({ a, size, x, z }) => { if (seen.has(a.n) || size < 6000) return; seen.add(a.n); addLabel(a.n, 'park', x, groundY(x, z) + 8, z, size > 60000 ? 9000 : 3500, 2 + size / 1e5); });
+  const best = {};
+  for (const r of R) if (r.n) { let len = 0; for (let k = 1; k < r.g.length; k++) len += Math.hypot(toX(r.g[k][0]) - toX(r.g[k - 1][0]), toZ(r.g[k][1]) - toZ(r.g[k - 1][1])); if (!best[r.n] || best[r.n].len < len) best[r.n] = { len, r }; }
+  for (const { r, len } of Object.values(best)) { if (len < 120) continue; const m = r.g[Math.floor(r.g.length / 2)], x = toX(m[0]), z = toZ(m[1]); addLabel(r.n, 'road', x, groundY(x, z) + 6, z, r.m >= 1 ? 6000 : 1800, r.m + len / 2000); }
+  const tseen = new Set();
+  for (const p of data.paths) if (p.n && p.k !== 'sidewalk' && /trail|path|walk/i.test(p.n) && !tseen.has(p.n)) { tseen.add(p.n); const m = p.g[Math.floor(p.g.length / 2)], x = toX(m[0]), z = toZ(m[1]); const L = addLabel(p.n, 'trail', x, groundY(x, z) + 6, z, 3000, 1.5); L.layer = 'trail'; }
+}
+let homeLabel = null;
+const tmpV = new THREE.Vector3();
+function placeLabels() {
+  const w = innerWidth, h = innerHeight, placed = [];
+  const sorted = labels.slice().sort((a, b) => b.prio - a.prio);
+  for (const L of sorted) {
+    if (L.layer && !state[L.layer]) { L.el.hidden = true; continue; }
+    const dist = camera.position.distanceTo(L.v);
+    if (dist > L.maxDist) { L.el.hidden = true; continue; }
+    tmpV.copy(L.v).project(camera);
+    if (tmpV.z > 1) { L.el.hidden = true; continue; }
+    const sx = (tmpV.x + 1) / 2 * w, sy = (1 - tmpV.y) / 2 * h;
+    if (!L.w) { L.el.hidden = false; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
+    const box = [sx - L.w / 2 - 4, sy - L.h / 2 - 3, sx + L.w / 2 + 4, sy + L.h / 2 + 3];
+    if (!L.always && (box[2] < 0 || box[0] > w || box[3] < 0 || box[1] > h || placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))) { L.el.hidden = true; continue; }
+    placed.push(box); L.el.hidden = false;
+    L.el.style.transform = `translate(${(sx - L.w / 2).toFixed(1)}px, ${(sy - L.h / 2).toFixed(1)}px)`;
+  }
+}
+
+// ---------- state, layers ----------
+const state = { sidewalk: true, trail: true, buildings: true, park: true, shop: true, family: true, transit: true };
+const nTrails = new Set(data.paths.filter(p => p.k !== 'sidewalk' && p.n).map(p => p.n)).size;
+const swKm = data.paths.filter(p => p.k === 'sidewalk').reduce((s, p) => { for (let k = 1; k < p.g.length; k++) s += Math.hypot(toX(p.g[k][0]) - toX(p.g[k - 1][0]), toZ(p.g[k][1]) - toZ(p.g[k - 1][1])); return s; }, 0) / 1609;
+const counts = { sidewalk: `${swKm.toFixed(0)} mi mapped`, trail: `${nTrails} named`, buildings: blds.length.toLocaleString(),
+  park: places.filter(p => p.c === 'park').length, shop: places.filter(p => p.c === 'shop').length, family: places.filter(p => p.c === 'family').length, transit: `${places.filter(p => p.c === 'transit').length} stops` };
+const layersEl = document.getElementById('layers');
+for (const k in LAYERS) {
+  const l = document.createElement('label'); l.className = 'layer'; l.style.setProperty('--c', LAYERS[k].color);
+  l.innerHTML = `<input type="checkbox" id="layer-${k}" checked><span class="sw${LAYERS[k].line ? ' line' : LAYERS[k].box ? ' box' : ''}"></span><span>${LAYERS[k].label}</span><span class="n">${counts[k]}</span>`;
+  l.querySelector('input').addEventListener('change', e => { state[k] = e.target.checked; if (meshes[k]) meshes[k].visible = state[k]; if (k === 'transit') groups.transit.visible = state[k]; renderList(); });
+  layersEl.appendChild(l);
+}
+try { const saved = store.get('mtleb-layers'); if (saved) for (const k in saved) if (k in state) { state[k] = saved[k]; document.getElementById('layer-' + k).checked = saved[k]; if (meshes[k]) meshes[k].visible = saved[k]; } } catch {}
+layersEl.addEventListener('change', () => store.set('mtleb-layers', state));
+
+// ---------- search ----------
+const addresses = [];
+blds.forEach((b, i) => { if (b.a) addresses.push({ a: b.a, bi: i }); });
+for (const a of bdata.a) addresses.push({ a: a.a, p: a.p });
+const norm = s => s.toLowerCase().replace(/\broad\b/g, 'rd').replace(/\bavenue\b/g, 'ave').replace(/\bstreet\b/g, 'st').replace(/\bdrive\b/g, 'dr').replace(/\bboulevard\b/g, 'blvd').replace(/\blane\b/g, 'ln').replace(/\bplace\b/g, 'pl').replace(/\bcourt\b/g, 'ct').replace(/[.,]/g, '');
+addresses.forEach(a => a.key = norm(a.a));
+const listEl = document.getElementById('list'), q = document.getElementById('q');
+function renderList() {
+  const term = norm(q.value.trim());
+  if (!term) { listEl.hidden = true; listEl.innerHTML = ''; return; }
+  const toks = term.split(/\s+/);
+  const match = s => toks.every(t => s.includes(t));
+  const pl = places.filter(p => state[p.c] !== false && match(norm(p.n + ' ' + kindName(p.k)))).slice(0, 8);
+  const ad = /\d/.test(term) || pl.length < 3 ? addresses.filter(a => match(a.key)).sort((x, y) => (x.key.startsWith(toks[0]) ? 0 : 1) - (y.key.startsWith(toks[0]) ? 0 : 1) || x.a.localeCompare(y.a, undefined, { numeric: true })).slice(0, 12) : [];
+  listEl.innerHTML = ''; listEl.hidden = false;
+  for (const p of pl) addItem(p.n, kindName(p.k), LAYERS[p.c].color, () => selectPlace(pins.find(s => s.userData.n === p.n && s.userData.c === p.c), true));
+  for (const a of ad) addItem(a.a, 'address', '#8a8f94', () => selectAddress(a, true));
+  if (!pl.length && !ad.length) listEl.innerHTML = '<li class="empty">No match. Try just the house number and street, like "710 wash".</li>';
+}
+function addItem(name, kind, color, onPick) {
+  const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', color);
+  const dot = document.createElement('span'); dot.className = 'dot'; const t = document.createElement('span'); t.textContent = name;
+  const k = document.createElement('span'); k.className = 'kind'; k.textContent = kind; t.appendChild(k); b.append(dot, t);
+  b.addEventListener('click', () => { onPick(); listEl.hidden = true; }); li.appendChild(b); listEl.appendChild(li);
+}
+q.addEventListener('input', renderList);
+q.addEventListener('focus', renderList);
+q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = listEl.querySelector('button'); if (b) b.click(); } });
+
+// ---------- selection, home ----------
+const card = document.getElementById('card'), setHomeBtn = document.getElementById('setHome'), clearHomeBtn = document.getElementById('clearHome'), goHomeBtn = document.getElementById('goHome');
+let selMesh = null, selPin = null, current = null, home = store.get('mtleb-home'), homeMesh = null;
+function clearSel() { if (selMesh) { scene.remove(selMesh); selMesh = null; } if (selPin) { selPin.scale.set(.016, .016, 1); selPin = null; } }
+function showCard(kind, name, meta, link, addrSel) {
+  document.getElementById('cardKind').textContent = kind; document.getElementById('cardName').textContent = name;
+  document.getElementById('cardMeta').textContent = meta;
+  const a = document.getElementById('cardLink'); if (link) { a.href = link; a.textContent = link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); a.hidden = false; } else a.hidden = true;
+  const isHome = home && addrSel && home.a === addrSel.a;
+  setHomeBtn.hidden = !addrSel || isHome; clearHomeBtn.hidden = !isHome;
+  card.hidden = false;
+  if (small && panelEl.classList.contains('collapsed')) togglePanel();
+}
+const ftAt = (x, z) => Math.round(elev(toLon(x), toLat(z)) * FT).toLocaleString() + ' ft above sea level';
+function selectPlace(s, fly) {
+  if (!s) return; clearSel(); selPin = s; s.scale.set(.026, .026, 1); current = null;
+  const d = s.userData;
+  showCard(`${LAYERS[d.c].label} · ${kindName(d.k)}`, d.n, [d.a, ftAt(d.x, d.z), inTownship(d.p[0], d.p[1]) ? '' : 'just outside the township'].filter(Boolean).join(' · '), d.w);
+  if (fly) flyTo(new THREE.Vector3(d.x, d.y, d.z), 900);
+}
+function selectBuilding(i, fly, label) {
+  clearSel();
+  const b = blds[i], inf = bInfo[i];
+  if (!home || home.bi !== i) { selMesh = buildingMesh(i, hlMat); scene.add(selMesh); }
+  const a = label || b.a;
+  current = { a: a || 'Building', bi: i, x: inf.cx, z: inf.cz };
+  showCard(b.n ? 'Building' : a ? 'Address' : 'Building', b.n || a || 'Unaddressed building', [b.n && a ? a : '', ftAt(inf.cx, inf.cz), `about ${Math.round(inf.area * 10.764).toLocaleString()} sq ft footprint`].filter(Boolean).join(' · '), '', current);
+  if (fly) flyTo(new THREE.Vector3(inf.cx, bHeights[i][1], inf.cz), 380);
+}
+function selectAddress(a, fly) {
+  let bi = a.bi; if (bi == null) bi = buildingAt(toX(a.p[0]), toZ(a.p[1]));
+  if (bi >= 0) return selectBuilding(bi, fly, a.a);
+  clearSel(); const x = toX(a.p[0]), z = toZ(a.p[1]); current = { a: a.a, bi: -1, x, z };
+  showCard('Address', a.a, ftAt(x, z), '', current); if (fly) flyTo(new THREE.Vector3(x, groundY(x, z), z), 380);
+}
+function drawHome() {
+  if (homeMesh) { scene.remove(homeMesh); homeMesh = null; }
+  if (homeLabel) { homeLabel.el.remove(); labels.splice(labels.indexOf(homeLabel), 1); homeLabel = null; }
+  goHomeBtn.hidden = !home; if (!home) return;
+  let top;
+  if (home.bi >= 0 && blds[home.bi]) { homeMesh = buildingMesh(home.bi, homeMat); scene.add(homeMesh); top = bHeights[home.bi][1]; } else top = groundY(home.x, home.z) + 10;
+  homeLabel = addLabel('Home', 'home', home.x, top + 18, home.z, 1e9, 1e6); homeLabel.always = true;
+}
+setHomeBtn.addEventListener('click', () => { if (!current) return; home = { ...current }; store.set('mtleb-home', home); clearSel(); drawHome(); showCard('Your home', home.a, ftAt(home.x, home.z), '', home); });
+clearHomeBtn.addEventListener('click', () => { home = null; store.set('mtleb-home', null); drawHome(); card.hidden = true; });
+goHomeBtn.addEventListener('click', () => { if (!home) return; if (home.bi >= 0) selectBuilding(home.bi, true, home.a); else selectAddress({ a: home.a, p: [toLon(home.x), toLat(home.z)] }, true); });
+document.getElementById('overview').addEventListener('click', () => { clearSel(); card.hidden = true; flight = { t: 0, fromT: controls.target.clone(), toT: HOME_VIEW.t.clone(), fromP: camera.position.clone(), toP: HOME_VIEW.p.clone() }; });
+drawHome();
+
+let flight = null;
+function flyTo(target, dist) {
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.y < .45) { dir.y = .45; dir.normalize(); }
+  flight = { t: 0, fromT: controls.target.clone(), toT: target, fromP: camera.position.clone(), toP: target.clone().add(dir.multiplyScalar(dist)) };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) flight.t = .999;
+}
+
+// ---------- picking & hover ----------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip');
+const roElev = document.getElementById('roElev'), roPos = document.getElementById('roPos');
+let hoverEvt = null, downAt = null;
+const cv = renderer.domElement;
+cv.addEventListener('pointermove', e => { if (!downAt) hoverEvt = e; });
+cv.addEventListener('pointerleave', () => { hoverEvt = null; tip.hidden = true; });
+cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; flight = null; tip.hidden = true; });
+cv.addEventListener('pointerup', e => {
+  const d0 = downAt; downAt = null; if (!d0 || Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) > 6) return;
+  setMouse(e);
+  const p = pickPin(); if (p) return selectPlace(p, false);
+  if (state.buildings) { const h = marchRay(); if (h && h.b >= 0) return selectBuilding(h.b, false); }
+  clearSel(); card.hidden = true;
+});
+function setMouse(e) { const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, camera); }
+function pickPin() { const vis = pins.filter(s => groups[s.userData.c].visible); const h = ray.intersectObjects(vis, false); return h.length ? h[0].object : null; }
+// walk along the mouse ray until it meets a building or the ground: far cheaper than testing every triangle
+function insideBuilding(x, z) {
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const i of bGrid.get((cx + a) + ',' + (cz + c)) || []) {
+    const p = bInfo[i].pts; let ins = false;
+    for (let s = 0, t = p.length - 1; s < p.length; t = s++) if ((p[s][1] > z) !== (p[t][1] > z) && x < (p[t][0] - p[s][0]) * (z - p[s][1]) / (p[t][1] - p[s][1]) + p[s][0]) ins = !ins;
+    if (ins) return i;
+  }
+  return -1;
+}
+function marchRay() {
+  const o = ray.ray.origin, d = ray.ray.direction; let t = 0, prevT = 0;
+  for (let n = 0; n < 3000 && t < 40000; n++) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, gy = groundY(x, z), above = y - gy;
+    if (above <= 0) { let lo = prevT, hi = t; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, mx = o.x + d.x * m, mz = o.z + d.z * m; if (o.y + d.y * m > groundY(mx, mz)) lo = m; else hi = m; }
+      const px = o.x + d.x * hi, pz = o.z + d.z * hi; return { x: px, z: pz, b: state.buildings ? insideBuilding(px, pz) : -1 }; }
+    if (state.buildings && above < 40 * HX) { const b = insideBuilding(x, z); if (b >= 0 && y <= bHeights[b][1]) return { x, z, b }; }
+    prevT = t; t += Math.max(2.5, above * .45);
+  }
+  return null;
+}
+let lastHover = 0;
+function hover() {
+  if (!hoverEvt) return; const now = performance.now(); if (now - lastHover < 45) return; lastHover = now;
+  const e = hoverEvt; hoverEvt = null; setMouse(e);
+  const p = pickPin();
+  let label = p ? p.userData.n : '';
+  const hit = marchRay(), th = hit && { point: { x: hit.x, z: hit.z } };
+  if (!label && hit && hit.b >= 0 && camera.position.distanceTo(controls.target) < 2500) { const b = blds[hit.b]; label = b.n || b.a; }
+  if (label) { tip.textContent = label; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.hidden = false; cv.style.cursor = 'pointer'; } else { tip.hidden = true; cv.style.cursor = ''; }
+  if (th) { const lo = toLon(th.point.x), la = toLat(th.point.z); roElev.textContent = `Elevation ${Math.round(elev(lo, la) * FT).toLocaleString()} ft`; roPos.textContent = `${la.toFixed(4)}° N, ${Math.abs(lo).toFixed(4)}° W`; }
+}
+
+// ---------- layout ----------
+const panelEl = document.getElementById('panel'), tg = document.getElementById('togglePanel');
+function togglePanel() { const c = panelEl.classList.toggle('collapsed'); tg.textContent = c ? 'Show legend' : 'Hide legend'; tg.setAttribute('aria-expanded', String(!c)); }
+tg.addEventListener('click', togglePanel);
+if (small) togglePanel();
+function fit() {
+  const w = innerWidth, h = innerHeight, off = w > 720 ? 350 : 0;
+  renderer.setSize(w, h);
+  camera.aspect = (w + off) / h;
+  if (off) camera.setViewOffset(w + off, h, 0, 0, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  pxScale.value = 2 * Math.tan(camera.fov * Math.PI / 360) / h;
+  labels.forEach(L => L.w = 0);
+}
+addEventListener('resize', fit); fit();
+
+let needsRender = true;
+for (const ev of ['pointerdown', 'pointerup', 'wheel', 'input', 'change', 'click', 'keydown']) document.addEventListener(ev, () => { needsRender = true; }, true);
+addEventListener('resize', () => { needsRender = true; });
+setTimeout(() => { needsRender = true; }, 600);
+document.getElementById('loading').hidden = true;
+renderer.setAnimationLoop(() => {
+  if (flight) {
+    flight.t = Math.min(1, flight.t + .02); const k = 1 - Math.pow(1 - flight.t, 3);
+    controls.target.lerpVectors(flight.fromT, flight.toT, k); camera.position.lerpVectors(flight.fromP, flight.toP, k);
+    if (flight.t >= 1) flight = null;
+  }
+  // only redraw when something changed: camera moving, a flight, or a click/toggle
+  const moved = controls.update();
+  if (moved || flight || needsRender) { needsRender = false; renderer.render(scene, camera); placeLabels(); }
+  hover();
+});
+})().catch(err => { const l = document.getElementById('loading'); l.hidden = false; l.textContent = 'The map could not load: ' + err.message; console.error(err); });
+</script>
