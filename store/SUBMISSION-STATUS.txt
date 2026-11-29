@@ -1,0 +1,73 @@
+LEBO DADS STORE SUBMISSION — 2026-11-29
+Status: NOT SUBMITTED. Do not describe unsigned artifacts or simulator builds as store releases.
+
+ACCOUNT ACCESS OBSERVED
+Google Play Console redirects emersonmccuin@gmail.com to /console/signup (choose account type).
+An existing developer account may be under another email; owner question is pending.
+Apple sign-in reports the account is locked for security reasons. Its generated unlock
+URL returns 503. Navigating directly to https://iforgot.apple.com/ succeeds and shows
+Reset Password. Owner must complete password changes; do not retry the locked login.
+
+PREPARED
+store/listing-draft.json contains store copy within listing character limits.
+mobile/design/app-icon.png and existing native icon assets contain the approved design.
+Android preview, signed OTA and hosted iOS simulator validation have passed previously.
+
+REMAINING BEFORE UPLOAD
+- Access the intended developer accounts; do not create duplicate accounts by assumption.
+- Confirm account identity, public support contact and permanent app/bundle ID.
+- Android: generate and securely back up production upload signing material, configure
+  signing, register production Firebase/OAuth app, and use Play App Signing certificate
+  for the production Google login client. The debug OAuth client cannot be assumed valid.
+- iOS: enrollment/team access, distribution signing/profile, App Store app record,
+  Sign in with Apple entitlement, Google iOS client/URL scheme, and APNs signing.
+- Build and test actual signed release binaries. Existing AAB is unsigned; iOS artifact
+  is a simulator app, not an archive/IPA. Do not upload the preview package by accident.
+- Capture real store screenshots with a dedicated sample account, without exposing
+  members' profiles/messages/home addresses. Design mockups are not app screenshots.
+- Provide review access that works without reviewer-owned invitations or inaccessible
+  one-time codes. Confirm target audience and age-rating answers against actual content.
+
+SOURCE REVIEW FINDINGS
+- guide.html has report controls for plans, profiles, board threads and replies; blocking
+  is present in profiles. serve.mjs implements /api/report and /api/block.
+- Account deletion exists in You and DELETE /api/me. It removes images/user and empty
+  households. Native identity/device/session rows have cascading user references.
+- Apple grant revocation is absent from the current deletion path. Native login submits
+  an identity token, not an authorization code. Implement and test revocation before an
+  Apple release using Sign in with Apple; do not claim it is already implemented.
+- Privacy page does not yet adequately explain native push/device IDs, direct messages,
+  optional interests/schools/children's age categories, service providers, or retention.
+  Its blanket no-sharing wording needs an accurate service-provider explanation.
+- No dedicated public support/account-deletion resource is configured. Google requires
+  an outside-app deletion path; anonymous users who cannot log in need a support path.
+- Publish community/child-safety standards and designate a reachable safety contact
+  before the social-app child-safety declaration. Do not invent monitoring/retention SLAs.
+- Verify objectionable-content filtering and moderation workflow against store rules;
+  having report/block buttons alone does not complete that review.
+
+DATA DISCLOSURE WORKSHEET (DRAFT; NOT A SUBMITTED DECLARATION)
+Collected for account/app functionality: name, email, user ID, authentication identity,
+optional home address/map coordinates and neighborhood, optional profile/family-interest
+fields, photos, posts/replies, private messages, friend links, saved plans, bug reports,
+installation/device identifiers and push registration tokens. Review actual infrastructure
+logging before answering diagnostics/usage-data questions. No advertising SDK is apparent
+in the reviewed mobile integration; verify dependencies before declaring no tracking.
+Distinguish optional profile fields from required login/device fields. Map browsing can
+work without sign-in. Determine each store's service-provider/sharing exceptions from
+its definitions instead of copying the privacy page's current blanket statement.
+
+RELEASE ROUTE
+After account access, start Play internal testing and Apple TestFlight with signed builds,
+then submit the store-ready build for public review. For a new personal Play account,
+Google currently requires 12 opted-in closed testers continuously for 14 days before an
+application for production access. Internal testing alone does not satisfy that gate.
+Existing signed OTA must remain limited to changes permitted by each store's policies;
+changes to native functionality or the reviewed app's purpose need a store release.
+
+PRIMARY REFERENCES CHECKED
+https://support.google.com/googleplay/android-developer/answer/14151465
+https://support.google.com/googleplay/android-developer/answer/13327111
+https://support.google.com/googleplay/android-developer/answer/18265346
+https://developer.apple.com/app-store/review/guidelines/
+https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications

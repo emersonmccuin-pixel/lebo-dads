@@ -1,0 +1,23 @@
+{
+  "status": "draft-not-submitted",
+  "name": "Lebo Dads",
+  "language": "en-US",
+  "googlePlay": {
+    "shortDescription": "Meet local dads, make plans, and explore Mt. Lebanon and the South Hills.",
+    "category": "Social",
+    "fullDescription": "Find your people and your next local adventure. Lebo Dads brings a neighborhood guide and an invite-only community for local dads together in one app.\n\nExplore Mt. Lebanon and the surrounding South Hills with regional maps, parks, playgrounds, local places, and walking routes. Browse local happenings and make plans with other members.\n\nCommunity features include neighborhood discussions, direct messages, friend connections, and notifications for conversations and plans. Choose your neighborhoods and manage your profile and discovery settings from the You tab.\n\nThe map is available without an account. An invitation and sign-in are required for community features. You control notification permission and can delete your account from the app."
+  },
+  "apple": {
+    "subtitle": "Local dads. Places. Plans.",
+    "keywords": "Mt Lebanon,South Hills,Pittsburgh,dads,neighborhood,parks,walking,community",
+    "primaryCategory": "Social Networking",
+    "reviewNotesDraft": "Lebo Dads combines a public regional map with an invite-only community. Public map browsing does not require sign-in. Community review requires a dedicated authorized review account and invitation; these must be provisioned before submission. Native features include sign-in, push notifications, notification routing, and offline packaged maps. Signed web-asset updates use a native compatibility check and startup rollback. Do not mark review access complete until both platforms have been tested with the supplied credentials."
+  },
+  "privacyUrl": "https://web-production-80b85f15.up.railway.app/privacy",
+  "supportUrl": null,
+  "accountDeletionUrl": null,
+  "publicSupportEmail": null,
+  "permanentApplicationId": null,
+  "pricing": "free-proposed",
+  "releaseMode": "manual-release-after-review-proposed"
+}
