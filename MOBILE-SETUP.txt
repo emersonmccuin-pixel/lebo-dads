@@ -8,7 +8,7 @@ Terrace, Beverly Heights and Sunset Hills test users delivered to Android. A pri
 Sunset Hills Board discussion also delivered. Message and Board notification taps
 opened the correct conversation/thread. Final message arrived while Android reported
 deviceLocked=1 before and after delivery, about 4.1 seconds after sending.
-All four provider deliveries accepted on attempt 1. See mobile/PIXEL-TEST-RESULTS.json.
+All four provider deliveries accepted on attempt 1. Earlier notification testing preceded the coordinated update rollout.
 Temporary stay-awake setting restored to its original value (off).
 
 SOURCE AND BUILD
@@ -59,3 +59,11 @@ verified app links, production OAuth redirects and public store metadata.
 Quiet hours (9pm–7am) suppress ordinary alerts; provider acceptance alone is not proof
 of display. Physical-phone delivery was independently verified for the tests above.
 PM mirror attempted; connected PM get_started returned internal error.
+
+VERIFIED AUTOMATIC UPDATE — NOVEMBER 29, 2026
+All four CI jobs passed for 0fc4427. Railway published the signed bundle automatically.
+Pixel downloaded and activated revision 7a5ec8494fadf950 on cold restart, reported
+native readiness without rollback, and retained the signed-in account. APK install
+time remained unchanged. See mobile/UPDATE-TEST-RESULTS.json for exact evidence.
+The release branch is now the private repository default. Store submissions remain
+separate pending work; hosted simulator validation is not a signed iPhone release.
