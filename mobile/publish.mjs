@@ -1,0 +1,16 @@
+import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
+import {createHash,sign,verify} from 'node:crypto';
+import {zipSync} from 'fflate';
+import {resolve} from 'node:path';
+process.chdir(resolve(import.meta.dirname,'..'));
+const key=process.env.LEBO_UPDATE_PRIVATE_KEY;
+if(!key)throw Error('LEBO_UPDATE_PRIVATE_KEY is required to publish mobile updates.');
+const info=JSON.parse(await readFile('dist/build-info.json'));
+const files={};const walk=async dir=>{for(const e of await readdir('dist/'+dir,{withFileTypes:true})){const p=dir+e.name;if(e.isDirectory())await walk(p+'/');else files[p]=new Uint8Array(await readFile('dist/'+p));}};await walk('');
+const zip=zipSync(files,{level:6}), checksum=createHash('sha256').update(zip).digest('hex');
+const signature=sign('RSA-SHA256',zip,key).toString('base64');
+if(!verify('RSA-SHA256',zip,await readFile('mobile/update-public.pem'),Buffer.from(signature,'base64')))throw Error('Update signing key does not match the installed public key.');
+const bundleId='release-'+checksum.slice(0,24);
+const manifest={schema:1,bundleId,compatibility:info.compatibility,sourceSha256:info.sourceSha256,revision:info.revision,builtAt:info.builtAt,checksum,signature,url:info.apiBase+'/mobile-releases/'+bundleId+'.zip'};
+await mkdir('release',{recursive:true});await writeFile('release/'+bundleId+'.zip',zip);await writeFile('release/latest.json',JSON.stringify(manifest,null,2));
+console.log('Prepared signed mobile update '+bundleId+' ('+zip.length+' bytes).');

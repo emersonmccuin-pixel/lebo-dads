@@ -1,3 +1,4 @@
+import {setupUpdates} from './updates.js';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -15,6 +16,7 @@ export async function boot(config) {
   let installation=await SecureStorage.get('lebo-installation');
   if (!installation) { installation=crypto.randomUUID(); await SecureStorage.set('lebo-installation',installation,false,false,KeychainAccess.whenUnlockedThisDeviceOnly); }
   const endpoint=new URL(config.apiBase);
+  const updates=config.compatibility?setupUpdates(config,originalFetch,App):null;
   const headersFor = extra => {
     const headers=new Headers(extra); headers.set('x-lebo','1'); headers.set('x-lebo-native','1');
     if(session)headers.set('Authorization',`Bearer ${session}`); return headers;
@@ -44,6 +46,18 @@ export async function boot(config) {
   }
   window.fetch=async(input,options={})=>{
     const url=new URL(typeof input==='string' ? input : input.url,location.href);
+    if(url.origin===location.origin&&url.pathname==='/data/places.json') {
+      // Dynamic places are public content. Never cache account API responses here.
+      try {
+        const cache=await caches.open('lebo-public-places-v1'),key=config.apiBase+'/mobile-data/places.json';
+        const remote=originalFetch(key,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(4000)}).then(async r=>{
+          if(!r.ok||!r.headers.get('content-type')?.includes('application/json'))throw Error('Places unavailable');
+          await r.clone().json();await cache.put(key,r.clone());return r;
+        });
+        const saved=await cache.match(key);if(saved){void remote.catch(()=>{});return saved;}
+        try{return await remote;}catch{return originalFetch(input,options);}
+      }catch{return originalFetch(input,options);}
+    }
     if(url.origin!==location.origin || !url.pathname.startsWith('/api/'))return originalFetch(input,options);
     const started=epoch;
     const r=await originalFetch(new URL(url.pathname+url.search,endpoint).href,{...options,headers:headersFor(options.headers),credentials:'omit',signal:options.signal || AbortSignal.timeout(20000)}).catch(error=>{console.error('Native API request failed',url.pathname,error.message);throw error;});
@@ -147,6 +161,15 @@ export async function boot(config) {
   }
   window.LEBO_NATIVE={
     publicUrl:config.publicUrl,clearSession,renderPushCard,login,platform,
+    async ready(){
+      await updates?.ready();
+      const box=document.getElementById('mobileVersion');if(!box||!updates)return;
+      box.hidden=false;const label=document.createElement('span'),button=document.createElement('button');
+      const render=()=>{label.textContent='App '+updates.state.release+' · '+updates.state.status;};
+      button.type='button';button.className='link';button.textContent='Check for updates';
+      button.onclick=async()=>{button.disabled=true;await updates.check();render();button.disabled=false;};
+      box.replaceChildren(label,document.createElement('br'),button);render();
+    },updates,
     async enablePush(){const p=await PushNotifications.requestPermissions();if(p.receive!=='granted')throw Error('Notifications were not allowed.');await registerPush();await SecureStorage.set('lebo-push-opt-in',true);},
     setRouteHandler(handler){routeHandler=handler;flushRoute();},flushRoute,
     async resync(){flushRoute();if(session && await SecureStorage.get('lebo-push-opt-in') && (await PushNotifications.checkPermissions()).receive==='granted')await registerPush();},

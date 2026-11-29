@@ -1,56 +1,50 @@
-LEBO DADS MOBILE — November 29, 2026
-Private source: https://github.com/emersonmccuin-pixel/lebo-dads
+LEBO DADS MOBILE — VERIFIED PIXEL BETA
+November 29, 2026
+
+RESULT
+Lebo Dads Preview is installed on the Pixel 7 and signed into Emerson's existing account.
+Phone alerts enabled through Android's permission prompt. Real messages from Willow
+Terrace, Beverly Heights and Sunset Hills test users delivered to Android. A private
+Sunset Hills Board discussion also delivered. Message and Board notification taps
+opened the correct conversation/thread. Final message arrived while Android reported
+deviceLocked=1 before and after delivery, about 4.1 seconds after sending.
+All four provider deliveries accepted on attempt 1. See mobile/PIXEL-TEST-RESULTS.json.
+Temporary stay-awake setting restored to its original value (off).
+
+SOURCE AND BUILD
+Private repo: https://github.com/emersonmccuin-pixel/lebo-dads
 Branch: codex/capacitor-mobile
+Physical-device build checkout: E:\Claude Code Projects\Personal\lebo-dads-phone-build
+APK: android/app/build/outputs/apk/debug/app-debug.apk within that checkout.
+The phone package includes the current working frontend and directly referenced public
+map assets at build time. Concurrent map work remains outside mobile implementation
+commits; hosted builds use committed source. Mobile files are bundled, so later website
+changes require rebuilding/reinstalling the APK. Live account/social data uses Railway.
+Five mobile tests pass. Hosted Android/iOS validation passed for commit 90b3d6e:
+https://github.com/emersonmccuin-pixel/lebo-dads/actions/runs/46314860550
 
-IMPLEMENTED
-Capacitor 8 packaged assets, iOS/Android projects, secure native sessions, Google/Apple
-identity validation with one-use challenges, explicit Apple account linking, APNs/FCM
-push delivery, retry queue, notification navigation, and delivery diagnostics/self-test.
-Native backend defaults OFF. No production deployment or credential changes made.
+CONFIGURATION
+Google/Firebase project: vigilant-list-516122-c0 (383089311841), Analytics disabled.
+Android package app.lebodads.preview. Google OAuth restricted to local debug SHA-1:
+DC:57:2F:4F:DE:90:22:65:1A:72:7F:E2:2C:6D:FA:24:E2:DA:3B:45
+Dedicated lebo-notification-sender identity has Firebase Cloud Messaging API Admin role.
+FCM_SERVICE_ACCOUNT_JSON is stored in Railway; temporary local private-key file deleted.
+NATIVE_ENABLED=1 and NATIVE_GOOGLE_CLIENT_IDS configured on the live backend.
+Build public client ID: 383089311841-96j8pqabjqf6bigob2vf65avu3uhdsuq.apps.googleusercontent.com
+Supply it as LEBO_GOOGLE_WEB_CLIENT_ID before npm run mobile:sync.
+Firebase google-services.json is local/ignored and must be securely supplied to cloud builds.
+Use Node 24, Java 21, Android SDK 36. npm ci; npm run test:mobile; npm run mobile:sync;
+android/gradlew -p android assembleDebug. Use the same signing key for update installs.
+Never commit private keys, service-account JSON, uploads, or session/device tokens.
 
-VERIFIED
-Local Android debug compilation passed (Java 21 / SDK 36). Three tests pass covering
-session isolation/logout, identity validation, and queue dedupe/retries/visibility.
-Dependency audit reported zero vulnerabilities. Hosted Android debug and iOS simulator builds both PASSED:
-https://github.com/emersonmccuin-pixel/lebo-dads/actions/runs/46311303743
-Apple account access is currently blocked: owner reports lockout and recovery-page 503.
-No real-device native login or push verified. Unsigned simulator builds cannot install
-on an iPhone. Native launcher/splash assets still use templates.
-
-BUILD
-Node 24: npm ci; npm run test:mobile; npm run mobile:sync.
-Android: android/gradlew -p android assembleDebug (Java 21 / Android SDK 36).
-Hosted iOS: use .github/workflows/mobile.yml or codemagic.yaml.
-.env.example documents variables; it is not automatically loaded.
-Never commit credentials, signing keys, google-services.json, or private uploads.
-
-ACCESS NEEDED FOR PHONE BETA
-1. Sign into Apple Developer and confirm paid membership and App Store Connect access.
-2. Confirm permanent app ID, enable Apple sign-in and push capabilities.
-3. Connect repo to Codemagic, add App Store Connect integration named Lebo Dads and
-   environment group lebo_mobile for the prepared TestFlight workflow.
-4. Configure Google OAuth clients with bundle/package IDs and signing fingerprints;
-   configure Firebase Android app and securely supply google-services.json to builds.
-5. Configure staging backend APNs/Firebase secrets and identity audience allowlists,
-   then enable NATIVE_ENABLED=1. Build signed beta for real-device tests.
-6. Verify correct Google Play Console account before Android store publishing.
-No paid service activation or purchase has been authorized.
-
-RELEASE GATES
-Use confirmed permanent LEBO_APP_ID; app.lebodads.preview is only for previews.
-Apple grant revocation on account deletion, privacy manifests/store declarations,
-moderation/reporting/deletion review, branded native assets and physical-device tests
-remain release work. Test foreground/background/locked, quiet hours, denied permission,
-logout/account changes, blocked senders, and notification navigation into private threads.
-Provider acceptance is not proof of phone display. Quiet hours suppress notifications.
-Queue insertion is not transactional with the originating social event.
-
-DOMAIN
-Can be chosen later. LEBO_API_URL and LEBO_PUBLIC_URL are build settings. Choose before
-production OAuth redirects, universal/app links, invitations and store metadata.
-Associated-domain verification files are not configured yet.
-
-SOURCE HYGIENE
-Concurrent regional map edits in guide.html and data/region*/neighbors* remain in the
-original working tree and were excluded from these commits. Hosted builds use the
-committed map. Use a clean checkout for distributable previews.
+REMAINING RELEASE WORK
+This is an Android development beta, not a Play Store release. Production signing,
+permanent application identifier, branded launcher/splash, store privacy declarations,
+moderation/deletion review, Apple grant revocation on deletion, and broader device testing
+remain release tasks. Apple account access is blocked by owner-reported lockout/recovery
+503; iOS simulator compilation passed, but no signed iPhone beta exists yet.
+Domain can be chosen later; LEBO_API_URL/LEBO_PUBLIC_URL are build settings. Choose before
+verified app links, production OAuth redirects and public store metadata.
+Quiet hours (9pm–7am) suppress ordinary alerts; provider acceptance alone is not proof
+of display. Physical-phone delivery was independently verified for the tests above.
+PM mirror attempted; connected PM get_started returned internal error.

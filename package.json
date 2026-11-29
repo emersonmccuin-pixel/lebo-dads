@@ -10,7 +10,9 @@
     "fetch-data": "node fetch-data.mjs",
     "mobile:build": "node mobile/build.mjs",
     "mobile:sync": "npm run mobile:build && cap sync && node mobile/configure.mjs",
-    "test:mobile": "node --test tests/*.test.mjs"
+    "test:mobile": "node --test tests/*.test.mjs",
+    "release:prepare": "npm run test:mobile && node mobile/publish.mjs",
+    "build": "npm run release:prepare"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -21,6 +23,7 @@
     "@capacitor/core": "8.6.3",
     "@capacitor/ios": "8.6.3",
     "@capacitor/push-notifications": "8.1.3",
+    "@capawesome/capacitor-live-update": "8.10.0",
     "@capgo/capacitor-social-login": "8.7.13",
     "@duckdb/node-api": "^1.4.1-r.4",
     "fflate": "0.8.3",

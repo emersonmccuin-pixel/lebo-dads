@@ -26,3 +26,6 @@ ios/**/xcuserdata/
 test-results/
 artifacts/
 build/
+
+release/
+mobile/native-build.json

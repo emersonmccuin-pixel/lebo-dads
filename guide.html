@@ -1101,7 +1101,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
           <details class="card you-setting" id="youNeighborhoods"><summary><h3>My neighborhoods</h3></summary>
             <p class="fine">Choose neighborhoods you spend time in for member and Board filters and local alerts. No home address is needed.</p>
-            <p class="fine" id="profileHoodNote"></p><div class="chips" id="profileHoods"></div>
+            <p class="fine" id="profileHoodNote"></p><div class="chips" id="profileHoods"></div><p class="fine" id="mobileVersion" hidden></p>
           </details>
           <details class="card you-setting">
             <summary><h3>Home address <small class="h3-note">optional · private</small></h3></summary>
@@ -4070,6 +4070,7 @@ if (mapUnavailable || buildingsUnavailable || elevationUnavailable) {
 }
 
 $d('app').dataset.screen = curTab; setMapView(false);
+window.LEBO_NATIVE?.ready()?.catch(error=>console.error('Mobile readiness:',error.message));
 (function loop() {
   if (anim) { anim.t = Math.min(1, anim.t + .045); const k = 1 - Math.pow(1 - anim.t, 3), f = anim.from, t = anim.to;
     const ls = Math.log(f.s) + (Math.log(t.s) - Math.log(f.s)) * k; view = { cx: f.cx + (t.cx - f.cx) * k, cy: f.cy + (t.cy - f.cy) * k, s: Math.exp(ls) }; dirty = true; if (anim.t >= 1) anim = null; }

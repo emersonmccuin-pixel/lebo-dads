@@ -1,12 +1,31 @@
-name: Mobile validation
+name: Coordinated app validation
 on:
   workflow_dispatch:
   push:
-    branches: [codex/capacitor-mobile]
+    branches: [codex/capacitor-mobile, codex/android-map-parity-design]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: app-validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-mobile-version
+          path: dist/build-info.json
   ios:
+    needs: validate
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -16,9 +35,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run test:mobile
       - run: npm run mobile:sync
-      - name: Build iOS simulator preview
+      - name: Validate iPhone app on hosted Mac
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v4
         with:
@@ -26,6 +44,7 @@ jobs:
           path: build/ios/Build/Products/Debug-iphonesimulator/*.app
           retention-days: 7
   android:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,10 +58,25 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+      - name: Restore existing preview identity
+        if: github.event_name != 'pull_request'
+        env:
+          FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KEYSTORE: ${{ secrets.ANDROID_PREVIEW_KEYSTORE }}
+        run: |
+          test -n "$FIREBASE" && test -n "$KEYSTORE"
+          printf '%s' "$FIREBASE" > android/app/google-services.json
+          mkdir -p "$HOME/.android"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
       - run: npm run mobile:sync
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: lebo-dads-android-preview
           path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-store-bundle-unsigned
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14

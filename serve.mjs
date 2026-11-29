@@ -1,3 +1,4 @@
+import {mobileReleaseRoute} from './server/mobile-release.mjs';
 // Lebo, on foot: serves the guide and its data, plus the dad-network API (Google sign-in, households, friends, pins, invites).
 import webpush from 'web-push';
 import { createNative, nativeEnabled, nativeRequest, nativeCors, bearer } from './server/native.mjs';
@@ -202,6 +203,9 @@ const X = lon => (lon - B.w) / (B.e - B.w) * W, Y = lat => (B.n - lat) / (B.n - 
 const PLACES = new Map();
 for (const p of MAP.pois) if (p.n && !PLACES.has(p.n)) PLACES.set(p.n, { label: p.n, x: X(p.p[0]), y: Y(p.p[1]) });
 for (const a of MAP.areas) if (a.n && a.c === 'park' && !PLACES.has(a.n)) { const xs = a.g.map(p => X(p[0])), ys = a.g.map(p => Y(p[1])); PLACES.set(a.n, { label: a.n, x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }); }
+// Named, sourced regional meeting points are allowed outside the local home/pin bounds.
+const REGIONAL_DESTINATIONS = JSON.parse(await readFile('data/destinations-v2.json','utf8'));
+for(const d of REGIONAL_DESTINATIONS.items) for(const p of d.points) PLACES.set(p.key,{label:p.label,x:X(p.lon),y:Y(p.lat)});
 // house footprints (buildings with a street address) on a 50 m grid, so pins can't be dropped on someone's home
 const HOUSES = new Map();
 { const bd = JSON.parse(await readFile('data/buildings.json', 'utf8'));
@@ -1544,6 +1548,7 @@ const head = nonce => `<!doctype html><html lang="en"><head><meta charset="utf-8
 const server = createServer(async (req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   try {
+    if(await mobileReleaseRoute(req,res,url,placesFile))return;
     if ((url.startsWith('/api/') || url.startsWith('/img/')) && nativeCors(req,res)) return;
     if (url.startsWith('/api/')) return await api(req, res, url);
     if (url.startsWith('/img/')) return await serveImage(req, res, url.slice(5));
