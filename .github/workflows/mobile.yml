@@ -51,6 +51,7 @@ jobs:
     env:
       LEBO_APP_ID: app.lebodads
       LEBO_RELEASE: '1'
+      LEBO_GOOGLE_IOS_CLIENT_ID: 383089311841-90cd96kmvu8aqr69kinmfh0dq6pi7vcu.apps.googleusercontent.com
       APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
