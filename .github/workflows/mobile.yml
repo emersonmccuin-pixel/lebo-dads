@@ -51,62 +51,49 @@ jobs:
     env:
       LEBO_APP_ID: app.lebodads
       LEBO_RELEASE: '1'
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+      CERTIFICATE_PRIVATE_KEY: ${{ secrets.IOS_DIST_CERT_KEY }}
     steps:
-      - name: Skip until App Store Connect key is configured
-        if: env.ASC_KEY_ID == '' || env.ASC_ISSUER_ID == '' || env.ASC_KEY_P8 == ''
-        run: echo "::notice::ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 secrets are not set; TestFlight upload skipped."
+      - name: Skip until App Store signing secrets are configured
+        if: env.APP_STORE_CONNECT_PRIVATE_KEY == '' || env.CERTIFICATE_PRIVATE_KEY == ''
+        run: echo "::notice::App Store Connect or certificate key secrets are not set; TestFlight upload skipped."
       - uses: actions/checkout@v4
-        if: env.ASC_KEY_P8 != ''
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
       - uses: actions/setup-node@v4
-        if: env.ASC_KEY_P8 != ''
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
         with:
           node-version: '24'
           cache: npm
-      - if: env.ASC_KEY_P8 != ''
+      - if: env.CERTIFICATE_PRIVATE_KEY != ''
         run: npm ci
-      - if: env.ASC_KEY_P8 != ''
+      - if: env.CERTIFICATE_PRIVATE_KEY != ''
         run: npm run mobile:sync
-      - name: Prepare signing key and export settings
-        if: env.ASC_KEY_P8 != ''
+      - name: Set build number and export compliance
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
         run: |
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          sed -i '' 's/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${{ github.run_number }};/' ios/App/App.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c 'Add :ITSAppUsesNonExemptEncryption bool false' ios/App/App/Info.plist
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>2RSQMUS78Z</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          EOF
-      - name: Archive signed iPhone app
-        if: env.ASC_KEY_P8 != ''
-        run: >
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release
-          -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/LeboDads.xcarchive"
-          -allowProvisioningUpdates
-          -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
-          -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          DEVELOPMENT_TEAM=2RSQMUS78Z MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=${{ github.run_number }}
-          archive
+      - name: Install signing tools
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
+        run: pipx install codemagic-cli-tools
+      - name: Fetch App Store certificate and profile
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
+        run: |
+          keychain initialize
+          app-store-connect fetch-signing-files app.lebodads --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: Build signed iPhone app
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
+        run: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
       - name: Upload to TestFlight
-        if: env.ASC_KEY_P8 != ''
-        run: >
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/LeboDads.xcarchive"
-          -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
-          -allowProvisioningUpdates
-          -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
-          -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-      - name: Remove signing key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/keys"
+        if: env.CERTIFICATE_PRIVATE_KEY != ''
+        run: app-store-connect publish --path build/ios/ipa/App.ipa
+      - name: Remove signing keychain
+        if: always() && env.CERTIFICATE_PRIVATE_KEY != ''
+        run: keychain use-login || true
   android:
     needs: validate
     runs-on: ubuntu-latest
