@@ -17,6 +17,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
     // In-memory database, local test sign-in, no background jobs or outside services.
-    env: {PORT: String(port), HOST: '127.0.0.1', DEV_LOGIN: '1', BACKGROUND_JOBS: '0', UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'lebo-e2e-')), DATABASE_URL: '', RAILWAY_ENVIRONMENT: '', RAILWAY_PROJECT_ID: ''},
+    env: {PORT: String(port), HOST: '127.0.0.1', DEV_LOGIN: '1', BACKGROUND_JOBS: '0', TOWN_FIXTURE: '1', UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'lebo-e2e-')), DATABASE_URL: '', RAILWAY_ENVIRONMENT: '', RAILWAY_PROJECT_ID: ''},
   },
 });

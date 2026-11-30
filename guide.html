@@ -436,6 +436,18 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .goers { font: 500 12.5px var(--f-body); color: var(--ink); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .goers .link { font-size: 12.5px; }
 .go-pick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font: 500 12px var(--f-body); }
+.ev-more { display: grid; gap: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+.ev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ev-row .btn { padding: 7px 12px; font-size: 12.5px; }
+.ev-lab { flex-basis: 100%; font: 600 12px var(--f-body); color: var(--ink-soft); }
+.btn.going-on { background: #1f7a7a; }
+.going-card { display: grid; gap: 12px; }
+.going-card .step { display: grid; gap: 10px; }
+.going-card .step[hidden] { display: none; }
+.going-card .choice.wide { width: 100%; }
+.going-card h3 { margin: 6px 0 0; font: 600 14px var(--f-body); }
+.go-manage { padding-top: 4px; }
+#goFriendList { max-height: 220px; overflow-y: auto; }
 .dek-s { margin: 0; font: 400 15px/1.5 var(--f-body); }
 .stepper { margin: 0; font: 600 11px/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
 .stack { display: grid; gap: 8px; }
@@ -1347,6 +1359,35 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
  <button type="button" class="link" id="planCommentsEarlier" hidden>Load earlier replies</button><div id="planComments" aria-live="polite"></div>
  <form id="planCommentForm"><label class="lab" for="planCommentText">Add to the discussion</label><textarea class="search" id="planCommentText" rows="2" maxlength="2000" placeholder="Meeting by the swings? Running late? Let everyone know."></textarea><button class="btn" type="submit">Post reply</button></form>
  <p id="planDetailError" class="err" hidden role="alert"></p>
+ </div>
+</div>
+
+<!-- "I'm going" on a calendar event: who to tell, then add to calendar / manage -->
+<div class="modal" id="goingModal" hidden role="dialog" aria-modal="true" aria-labelledby="goTitle">
+ <div class="modal-card going-card"><button class="x" type="button" data-close aria-label="Close">×</button>
+  <p class="stepper" id="goEventLine"></p>
+  <div class="step" data-gstep="who">
+   <h2 id="goTitle">Nice! Who should know you’re going?</h2>
+   <div class="choice-grid">
+    <button class="choice" type="button" data-gvis="friends"><b>All my friends</b><small id="goFriendCount"></small></button>
+    <button class="choice" type="button" data-gvis="selected"><b>Pick friends</b><small>Only the dads you choose.</small></button>
+   </div>
+   <button class="choice wide" type="button" data-gvis="public"><b>Everyone on Lebo Dads</b><small>Any member can see it and join you.</small></button>
+   <button class="choice wide" type="button" data-gvis="me"><b>Just me</b><small>Keep it in My plans. Nobody is told.</small></button>
+   <div id="goFriends" hidden><label class="lab" for="goFriendSearch">Find friends</label><input id="goFriendSearch" class="search" type="search"><div id="goFriendList"></div></div>
+   <div id="goNoteBox" hidden><label class="lab" for="goNote">Add a note (optional)</label><textarea id="goNote" class="search" rows="2" maxlength="300" placeholder="Bringing the kids. Meet by the tree around 6?"></textarea></div>
+   <p class="fine" id="goSignInNote" hidden>Sign in to tell other dads. “Just me” works without an account.</p>
+   <button class="btn wide" id="goSubmit" type="button">Choose who to tell</button>
+  </div>
+  <div class="step" data-gstep="done" hidden>
+   <h2>You’re going ✓</h2>
+   <p id="goDoneText"></p>
+   <h3>Add it to your calendar</h3>
+   <div class="row-btns cal-btns" id="goCal"></div>
+   <div class="row-btns go-manage" id="goManage"></div>
+   <button class="btn ghost wide" id="goDone" type="button">Done</button>
+  </div>
+  <p class="err" id="goErr" hidden role="alert"></p>
  </div>
 </div>
 
@@ -2752,8 +2793,8 @@ function resumeTownAction() {
   if (!event || eventCancelled(event) || new Date(event.end || event.start) < new Date()) { toast('That event is no longer available. Browse what is coming up.'); return true; }
   Object.assign(HP, { mode: 'calendar', when: 'any', what: 'all', from: 'all', q: event.title.toLowerCase(), limit: 50 }); $d('hpQ').value = event.title; renderFeed();
   const card = [...$d('hpFeed').children].find(el => el.querySelector('.tt b')?.textContent === event.title);
-  if (card) { card.classList.add('open'); const details = card.querySelector('[data-a="more"]'); if (details) { details.textContent = 'Close details'; details.setAttribute('aria-expanded', 'true'); } card.scrollIntoView({ block: 'nearest' }); const action = card.querySelector('[data-a="going"]'); if (action) action.focus(); else { card.tabIndex = -1; card.focus(); } }
-  toast('Back to your event. Choose who to tell when you are ready.'); return true;
+  if (card) { card.scrollIntoView({ block: 'nearest' }); const action = card.querySelector('[data-a="going"]'); if (action) action.focus(); else { card.tabIndex = -1; card.focus(); } }
+  openGoing(event); return true;
 }
 
 // ---- account bootstrap ----
@@ -3734,13 +3775,13 @@ function renderSavedPlans() {
  const ul=$d('savedPlans');ul.replaceChildren();const mode=$d('myPlansTabs').dataset.filter||'joined';
  $d('myPlansTabs').hidden=!DADS.me;$d('myPlansRetry').hidden=!DADS.me;
  for(const b of $d('myPlansTabs').querySelectorAll('button')){b.classList.toggle('on',b.dataset.my===mode);b.setAttribute('aria-pressed',String(b.dataset.my===mode));}
- $d('myPlansState').textContent=DADS.me?'Hosted, joined and saved plans follow your account.':'Saved events stay in this browser until you sign in. Saving is not a booking or RSVP.';
+ $d('myPlansState').textContent=DADS.me?'Your plans and events you’re going to follow your account.':'Events you mark “just me” stay in this browser until you sign in. Going does not book a spot.';
  if(DADS.me&&mode!=='saved') {
    const list=PLAN.my.filter(p=>mode==='hosted'?p.mine:p.imGoing&&!p.mine);
    for(const p of list){const li=document.createElement('li');li.className='tev';li.innerHTML=`<b>${esc(p.title)}</b><span>${esc(when(p))} · ${esc(p.place)}</span>${p.cancelled?'<strong>Cancelled</strong>':new Date(p.endsAt)<new Date()?'<span>Past plan</span>':''}<button type="button" class="btn ghost">Details & discussion</button>`;li.querySelector('button').onclick=()=>openPlanDetail(p.id);ul.append(li);}
    if(!list.length)ul.innerHTML=`<li class="dads-empty">${PLAN.savedReady?(mode==='hosted'?'Plans you post will appear here.':'Join a dad’s plan to see it here.'):'Loading your plans…'}</li>`;return;
  }
- for(const [id,old] of savedTown){const e=TOWNEV.all.find(x=>x.id===id)||old,li=document.createElement('li');li.className='tev';li.innerHTML=`<b>${esc(e.title)}</b><span>${esc(dayLabel(e.start))} · ${esc(evWhen(e))} · ${esc(e.place||'')}</span><span class="fine">${eventCancelled(e)?'Cancelled — check organizer details.':new Date(e.end||e.start)<new Date()?'Past activity':'Saved privately'}</span><div class="row-btns">${e.url?`<a class="btn ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Organizer details</a>`:''}<button class="btn ghost" type="button">Remove saved event</button></div>`;li.querySelector('button').onclick=()=>toggleSaved(e);ul.append(li);}
+ for(const [id,old] of savedTown){const e=TOWNEV.all.find(x=>x.id===id)||old,li=document.createElement('li');li.className='tev';li.innerHTML=`<b>${esc(e.title)}</b><span>${esc(dayLabel(e.start))} · ${esc(evWhen(e))} · ${esc(e.place||'')}</span><span class="fine">${eventCancelled(e)?'Cancelled — check organizer details.':new Date(e.end||e.start)<new Date()?'Past activity':'Saved privately'}</span><div class="row-btns">${e.url?`<a class="btn ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Organizer details</a>`:''}<button class="btn ghost" type="button">Not going anymore</button></div>`;li.querySelector('button').onclick=()=>toggleSaved(e);ul.append(li);}
  if(!savedTown.size)ul.innerHTML='<li class="dads-empty">No saved calendar events yet.</li>';
 }
 let saveEventsQueue=Promise.resolve();
@@ -3824,12 +3865,78 @@ function feedItems() {
   const town = TOWNEV.all.map(e => { const goers = mine.filter(p => p.townId === e.id); return goers.length ? { ...e, goers, friendsGoing: goers.some(p => !p.mine && p.visibility === 'friends') } : e; });
   return [...posts, ...town].sort((a, b) => String(a.start).localeCompare(String(b.start)));
 }
-// "I'm going" on a town event: pick who to tell, then it becomes a plan others can join
-async function townGoing(e, visibility) {
-  try { const r = await apiCall(`/api/town/${encodeURIComponent(e.id)}/going`, { method: 'POST', body: { visibility } });
-    toast(r.going ? (visibility === 'public' ? 'You\'re going. Everyone can see and join you.' : 'You\'re going. Your friends can see and join you.') : 'Taken back.'); await refresh(); }
-  catch (err) { toast(err.message); }
+// "I'm going" on a town event: a pop-up to pick who to tell (or just me), then calendar + manage options.
+// Telling dads makes a plan they can join; "just me" keeps it in My plans only.
+const GO = { e: null, vis: '', picks: [] };
+const goState = e => { const mine = (e.goers || []).find(g => g.mine); return mine ? { kind: 'shared', plan: mine } : savedTown.has(e.id) ? { kind: 'me' } : null; };
+const evDay = (d, addDays = 0) => new Date(+new Date(d) + addDays * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const evStamp = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function calHTML(e) {
+  const end = e.end && +new Date(e.end) > +new Date(e.start) ? e.end : new Date(+new Date(e.start) + 2 * 3600e3).toISOString();
+  const where = [e.place, e.addr].filter(Boolean).join(', '), about = [e.about, e.url].filter(Boolean).join('\n\n').slice(0, 1000);
+  const google = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: e.allDay ? `${evDay(e.start).replace(/-/g, '')}/${evDay(e.end || e.start, 1).replace(/-/g, '')}` : `${evStamp(e.start)}/${evStamp(end)}`, details: about, location: where });
+  const ics = `${window.LEBO_NATIVE?.publicUrl || location.origin}/api/town/${encodeURIComponent(e.id)}/calendar.ics`;
+  return `<a class="btn ghost" href="${esc(google)}" target="_blank" rel="noopener">Google</a><a class="btn ghost" href="${esc(ics)}">Apple</a><a class="btn ghost" href="${esc(ics)}">Outlook / other</a>`;
 }
+// what shows under "Details": dads to join, add to calendar, map and organizer links
+function eventMoreHTML(e) {
+  const others = (e.goers || []).filter(g => !g.mine);
+  const join = others.length ? `<div class="ev-row"><span class="ev-lab">Join a dad who’s going:</span>${others.map(g => `<button class="btn ghost" type="button" data-a="plan" data-postid="${g.id}">${esc(g.author.name)}${g.imGoing ? ' · Joined' : ''}</button>`).join('')}</div>` : '';
+  const cal = e.noschool || eventCancelled(e) ? '' : `<div class="ev-row"><span class="ev-lab">Add to calendar:</span>${calHTML(e)}</div>`;
+  const links = (e.x != null ? '<button class="link" type="button" data-a="map">Show on map</button><button class="link" type="button" data-a="walk">Walking route</button>' : '') + (e.url ? `<a class="link" href="${esc(e.url)}" target="_blank" rel="noopener">${e.reg ? 'Register with the organizer' : 'Organizer’s page'} ↗</a>` : '');
+  return `<div class="ev-more">${join}${cal}${links ? `<div class="ev-row">${links}</div>` : ''}</div>`;
+}
+function openGoing(e) {
+  GO.e = feedItems().find(x => x.id === e.id) || e; GO.vis = ''; GO.picks = [];
+  $d('goNote').value = ''; $d('goFriendSearch').value = ''; $d('goErr').hidden = true;
+  $d('goEventLine').textContent = `${GO.e.title} · ${dayLabel(GO.e.start)} · ${evWhen(GO.e)}`;
+  goingStep(goState(GO.e) ? 'done' : 'who'); openModal('goingModal');
+}
+function goingStep(step) {
+  const m = $d('goingModal'); m.querySelectorAll('[data-gstep]').forEach(s => { s.hidden = s.dataset.gstep !== step; });
+  if (step === 'who') renderGoWho(); else renderGoDone();
+  if (!m.hidden) focusModalStep(m);
+}
+function renderGoWho() {
+  const signed = !!DADS.me, n = GO.picks.length;
+  $d('goFriendCount').textContent = signed ? `${DADS.friends.length} friend${DADS.friends.length === 1 ? '' : 's'}` : 'Sign in first';
+  document.querySelectorAll('#goingModal [data-gvis]').forEach(b => { const on = b.dataset.gvis === GO.vis; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  $d('goFriends').hidden = GO.vis !== 'selected'; $d('goNoteBox').hidden = !GO.vis || GO.vis === 'me'; $d('goSignInNote').hidden = signed;
+  if (GO.vis === 'selected') { const q = norm($d('goFriendSearch').value), box = $d('goFriendList'); box.replaceChildren();
+    for (const f of DADS.friends.filter(f => norm(f.name).includes(q))) { const row = document.createElement('label'); row.className = 'plan-friend'; const input = document.createElement('input'); input.type = 'checkbox'; input.checked = GO.picks.includes(f.id);
+      input.onchange = () => { GO.picks = GO.picks.filter(id => id !== f.id); if (input.checked) GO.picks.push(f.id); renderGoWho(); }; row.append(input, document.createTextNode(f.name)); box.append(row); }
+    if (!box.children.length) box.textContent = DADS.friends.length ? 'No matching friends.' : 'You haven’t added any friends yet. Find dads under Members.'; }
+  $d('goSubmit').textContent = !GO.vis ? 'Choose who to tell' : GO.vis === 'me' ? 'Save it' : !signed ? 'Sign in to tell them' : GO.vis === 'selected' ? (n ? `Tell ${n} friend${n === 1 ? '' : 's'}` : 'Pick at least one friend') : GO.vis === 'public' ? 'Tell everyone' : 'Tell my friends';
+}
+function renderGoDone() {
+  const e = GO.e, s = goState(e), box = $d('goManage'); box.replaceChildren();
+  const who = s?.kind === 'shared' ? ({ public: 'everyone on Lebo Dads', friends: 'all your friends', selected: 'the friends you picked', neighborhoods: 'dads in your neighborhoods' }[s.plan.visibility] || 'other dads') : '';
+  $d('goDoneText').textContent = s?.kind === 'shared' ? `We let ${who} know. They can join you and chat in your plan.` : 'It’s in My plans. Nobody was told.';
+  $d('goCal').innerHTML = calHTML(e);
+  const add = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = () => busy(b, async () => { try { await fn(); } catch (x) { $d('goErr').textContent = x.message; $d('goErr').hidden = false; } }); box.append(b); };
+  if (s?.kind === 'shared') {
+    add('Open plan & chat', 'btn', () => { closeModal('goingModal'); openPlanDetail(s.plan.id); });
+    add('Change who’s told', 'btn ghost', async () => { const d = await apiCall(`/api/posts/${s.plan.id}`); closeModal('goingModal'); editPlan(d.post, d.recipients); });
+    add('I’m not going anymore', 'link', async () => { await apiCall(`/api/town/${encodeURIComponent(e.id)}/going`, { method: 'POST', body: {} }); closeModal('goingModal'); toast('Okay, you’re off the list.'); await refresh(); });
+  } else {
+    add('Tell other dads', 'btn', () => { GO.vis = ''; goingStep('who'); });
+    add('I’m not going anymore', 'link', async () => { await toggleSaved(e); closeModal('goingModal'); toast('Removed from My plans.'); });
+  }
+}
+document.querySelectorAll('#goingModal [data-gvis]').forEach(b => b.onclick = () => { GO.vis = b.dataset.gvis; $d('goErr').hidden = true; renderGoWho(); });
+$d('goFriendSearch').oninput = renderGoWho;
+$d('goDone').onclick = () => closeModal('goingModal');
+$d('goSubmit').onclick = () => busy($d('goSubmit'), async () => {
+  const e = GO.e, err = $d('goErr'), fail = msg => { err.textContent = msg; err.hidden = false; }; err.hidden = true;
+  if (!GO.vis) return fail('Choose who should know.');
+  if (GO.vis === 'me') { if (!savedTown.has(e.id)) await toggleSaved(e); return goingStep('done'); }
+  if (!DADS.me) { pendingTownAction = e.id; closeModal('goingModal'); return openAuth(); }
+  if (GO.vis === 'selected' && !GO.picks.length) return fail('Pick at least one friend.');
+  try { await apiCall(`/api/town/${encodeURIComponent(e.id)}/going`, { method: 'POST', body: { visibility: GO.vis, recipientIds: GO.picks, note: $d('goNote').value.trim() } }); }
+  catch (x) { return fail(x.message); }
+  if (savedTown.has(e.id)) await toggleSaved(e);
+  await refresh(); GO.e = feedItems().find(x => x.id === e.id) || e; goingStep('done');
+});
 // who's going (each name opens their profile), and the button for the viewer
 function goersHTML(e) {
   if (e.dad || !e.goers?.length) return '';
@@ -3839,9 +3946,8 @@ function goersHTML(e) {
 }
 function goingBtnHTML(e) {
   if (e.dad || e.noschool || eventCancelled(e)) return '';
-  const goers = e.goers || [], me = goers.find(g => g.mine);
-  const plans = goers.map(g => `<button class="btn ghost" type="button" data-a="plan" data-postid="${g.id}">${g.mine ? 'Your plan & discussion' : esc(g.author.name) + '’s plan' + (g.imGoing ? ' · Joined' : '')}</button>`).join('');
-  return plans + (me ? '' : '<button class="btn ghost" type="button" data-a="going">Share that I’m going</button>');
+  const s = goState(e);
+  return `<button class="btn${s ? ' going-on' : ''}" type="button" data-a="going">${!s ? 'I’m going' : s.kind === 'me' ? 'Going (just me) ✓' : 'You’re going ✓'}</button>`;
 }
 
 function passWhen(e, w = HP.when) { const now = Date.now(), st = +new Date(e.start), en = +new Date(e.end || e.start);
@@ -3898,20 +4004,19 @@ function renderFeed() {
       <span class="tags">${srcTag}${!e.dad && e.cat && !/^(library|township|other|school|no school)$/i.test(e.cat) ? `<span class="tag2">${esc(e.cat)}</span>` : ''}${e.kids && !e.noschool ? '<span class="tag2 kid">Kids & family</span>' : ''}${e.teens ? '<span class="tag2">Teens</span>' : ''}${e.ages ? `<span class="tag2">Ages ${esc(e.ages.replace(/^ages?\s*/i, ''))}</span>` : ''}${e.reg ? '<span class="tag2">Registration required</span>' : ''}</span>${e.summary && e.summary !== e.about ? `<span class="tp">${esc(e.summary)}</span>` : ''}
       ${e.about ? `<span class="ta">${esc(e.about)}</span>` : ''}
       ${e.reg ? '<p class="fine">Going shares your plans here; it does not reserve a place. Check availability with the organizer.</p>' : ''}${goersHTML(e)}
-      <div class="post-acts">${e.dad ? `<button class="btn${p.imGoing ? '' : ' ghost'}" data-a="go" type="button">${p.imGoing ? "I'm in ✓" : "I'm in"}</button>` : goingBtnHTML(e)}<button class="btn" type="button" data-a="more" aria-expanded="${expanded.has(String(e.id))}">${e.dad ? 'Details & discussion' : expanded.has(String(e.id)) ? 'Close details' : 'Details'}</button>${e.x != null ? '<button class="btn ghost" type="button" data-a="map">Map</button><button class="btn ghost" type="button" data-a="walk">Walk there</button>' : ''}${e.url ? `<a class="btn ghost" href="${esc(e.url)}" target="_blank" rel="noopener">${e.reg ? 'Check registration' : 'Organizer details'} ↗</a>` : ''}${!e.dad ? `<button class="btn ghost" type="button" data-a="save" aria-pressed="${savedTown.has(e.id)}">${savedTown.has(e.id) ? 'Saved ✓' : 'Save'}</button>` : ''}${e.dad ? (p.mine ? '<button class="link" data-a="del" type="button">Manage plan</button>' : '<button class="link" data-a="rep" type="button">Report</button>') : ''}</div>`;
-    for (const element of li.querySelectorAll('.tags, .ta, .fine, .goers, .who, [data-a="go"], [data-a="going"], [data-a="join"], [data-a="plan"], [data-a="map"], [data-a="walk"], [data-a="del"], [data-a="rep"], .post-acts a')) element.classList.add('ux-event-secondary');
-    if (dadsMode) for (const element of li.querySelectorAll('.who, .goers, [data-a="go"], [data-a="join"], [data-a="plan"], [data-a="going"]')) element.classList.remove('ux-event-secondary');
+      ${e.dad ? `<div class="post-acts"><button class="btn${p.imGoing ? '' : ' ghost'}" data-a="go" type="button">${p.imGoing ? "I'm in ✓" : "I'm in"}</button><button class="btn" type="button" data-a="more" aria-expanded="${expanded.has(String(e.id))}">Details & discussion</button>${e.x != null ? '<button class="btn ghost" type="button" data-a="map">Map</button><button class="btn ghost" type="button" data-a="walk">Walk there</button>' : ''}${p.mine ? '<button class="link" data-a="del" type="button">Manage plan</button>' : '<button class="link" data-a="rep" type="button">Report</button>'}</div>`
+        : `<div class="post-acts">${goingBtnHTML(e)}<button class="btn ghost" type="button" data-a="more" aria-expanded="${expanded.has(String(e.id))}">${expanded.has(String(e.id)) ? 'Less' : 'Details'}</button></div>${eventMoreHTML(e)}`}`;
+    for (const element of li.querySelectorAll('.tags, .ta, .fine, .goers, .who, [data-a="go"], [data-a="join"], [data-a="plan"], [data-a="map"], [data-a="walk"], [data-a="del"], [data-a="rep"], .post-acts a, .ev-more')) element.classList.add('ux-event-secondary');
+    if (dadsMode) for (const element of li.querySelectorAll('.who, .goers, [data-a="go"], [data-a="join"], [data-a="plan"]')) element.classList.remove('ux-event-secondary');
+    if (!e.dad) li.querySelector('.goers')?.classList.remove('ux-event-secondary');
     if (e.reg) { const note = document.createElement('span'); note.className = 'ux-registration'; note.textContent = 'Registration required'; li.querySelector('.tp').after(note); }
     li.addEventListener('click', ev => { const t = ev.target.closest('[data-a]'), a = t?.dataset.a; if (!a) return;
       if (a === 'save') return toggleSaved(e);
       if (a === 'prof') return openProfile(+t.dataset.uid);
-      if (a === 'going') { if (!DADS.me) { pendingTownAction = e.id; return openAuth(); } const mineP = (e.goers || []).find(g => g.mine); if (mineP) return busy(t,()=>townGoing(e));
-        const box = li.querySelector('.go-pick'); if (box) return box.remove();
-        t.insertAdjacentHTML('afterend', '<span class="go-pick">Tell <button class="btn" type="button" data-a="gofr">Friends</button><button class="btn ghost" type="button" data-a="gopub">Everyone</button></span>'); return; }
-      if (a === 'gofr' || a === 'gopub') return busy(t,()=>townGoing(e,a === 'gopub'?'public':'friends'));
+      if (a === 'going') return openGoing(e);
       if (a === 'plan') return openPlanDetail(+t.dataset.postid);
       if (e.dad) return busy(t, () => postAction(p, a)).catch(() => {});
-      if (a === 'more') { const expanded = li.classList.toggle('open'); t.textContent = expanded ? 'Close details' : 'Details'; t.setAttribute('aria-expanded', String(expanded)); }
+      if (a === 'more') { const expanded = li.classList.toggle('open'); t.textContent = expanded ? 'Less' : 'Details'; t.setAttribute('aria-expanded', String(expanded)); }
       if (a === 'map') { setMapView(true); openTownVenue(townVenueOf(e)); goTo(e.x, e.y, Math.max(view.s, 1.3)); if (phone()) sheetEl.dataset.size = 'peek'; }
       if (a === 'walk') walkTo({ label: e.place || e.title, kind: 'event', x: e.x, y: e.y }); });
     ul.appendChild(li); }

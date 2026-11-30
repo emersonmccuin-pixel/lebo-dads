@@ -521,6 +521,14 @@ function townEvents() {
   }
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
+// Local testing only: sample calendar events so the event screens can be exercised offline.
+if (DEV_LOGIN && process.env.TOWN_FIXTURE === '1') {
+  const at = (days, h) => { const d = new Date(Date.now() + days * 86400e3); d.setUTCHours(h, 0, 0, 0); return d.toISOString(); }, loc = locate('Mt. Lebanon Municipal Building', '710 Washington Rd');
+  TOWN.township = [
+    { id: 'tfix1', src: 'township', title: 'Beverly Brite Night', start: at(3, 23), end: at(4, 2), allDay: false, place: 'Beverly Road Business District', addr: 'Beverly Rd', url: 'https://mtlebanon.org/', about: 'Holiday lights, carolers and treats along Beverly Road.', cat: 'Township', kids: true, teens: false, x: loc?.x ?? null, y: loc?.y ?? null, themes: ['kids'] },
+    { id: 'tfix2', src: 'township', title: 'Winter Story Walk', start: at(6, 15), end: at(6, 17), allDay: false, place: 'Mt. Lebanon Park', addr: '', url: '', about: 'A self-guided story walk.', cat: 'Township', kids: true, teens: false, x: null, y: null, themes: ['kids'] },
+  ];
+}
 if (process.env.BACKGROUND_JOBS !== '0') {
   setTimeout(() => refreshTown().catch(() => {}), 2000);
   setInterval(() => refreshTown().catch(() => {}), 3 * 3600e3).unref();
@@ -854,6 +862,22 @@ async function api(req, res, url) {
   if (m !== 'GET' && (req.headers['x-lebo'] !== '1' || !(nativeRequest(req) || sameOrigin(req)))) return fail(res, 403, 'Request refused.');
   if (limited(req, 'all', 240) || (m !== 'GET' && limited(req, 'write', 60))) return fail(res, 429, 'Slow down a little and try again.');
   if (url.startsWith('/api/native/')) return nativeRoutes(req,res,url,{q,native,currentUser,body,send,fail,limited,signIn});
+  // Add to calendar: a standard .ics file Apple Calendar, Outlook and others open directly
+  let im;
+  if ((im = /^\/api\/town\/([a-z][\w-]{1,40})\/calendar\.ics$/.exec(url)) && m === 'GET') {
+    const e = townEvents().find(x => x.id === im[1]); if (!e) return fail(res, 404, 'That event is over or no longer listed.');
+    const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const utc = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const day = d => nyParts(new Date(d)).iso.replace(/-/g, ''), nextDay = d => day(+new Date(d) + 86400e3);
+    const start = e.start, end = e.end && +new Date(e.end) > +new Date(e.start) ? e.end : new Date(+new Date(e.start) + 2 * 3600e3).toISOString();
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lebo Dads//Events//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      `UID:${e.id}@lebodads`, `DTSTAMP:${utc(Date.now())}`,
+      ...(e.allDay ? [`DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${nextDay(e.end || start)}`] : [`DTSTART:${utc(start)}`, `DTEND:${utc(end)}`]),
+      `SUMMARY:${esc(e.title)}`, ...(e.place || e.addr ? [`LOCATION:${esc([e.place, e.addr].filter(Boolean).join(', '))}`] : []),
+      `DESCRIPTION:${esc([e.about, e.url].filter(Boolean).join('\n\n').slice(0, 1500))}`, ...(e.url ? [`URL:${e.url}`] : []), 'END:VEVENT', 'END:VCALENDAR'];
+    res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="${e.title.replace(/[^\w -]/g, '').trim().slice(0, 60) || 'event'}.ics"`, 'Cache-Control': 'private, max-age=300' });
+    return res.end(lines.join('\r\n') + '\r\n');
+  }
   if (url === '/api/town' && m === 'GET') {
     const ev = townEvents().map(withAi);
     res.setHeader('Cache-Control', 'private, max-age=300'); return send(res, 200, { events: ev, sources: TOWN.ok, sourceStatus: TOWN.sourceStatus, at: TOWN.at });
@@ -1024,11 +1048,18 @@ async function api(req, res, url) {
     if (mine) { await q(`UPDATE posts SET removed = TRUE WHERE id = $1`, [mine.id]); return send(res, 200, { going: false }); }
     const e = townEvents().find(x => x.id === tid); if (!e) return fail(res, 404, 'That event is over or no longer listed.');
     if (e.cancelled) return fail(res, 409, 'The organizer cancelled this event. Check the original listing for updates.');
-    const visibility = b.visibility === 'public' ? 'public' : 'friends', start = new Date(e.start), end = new Date(e.end || e.start);
+    const visibility = ['public', 'selected'].includes(b.visibility) ? b.visibility : 'friends', start = new Date(e.start), end = new Date(e.end || e.start);
+    let recipients = [];
+    if (visibility === 'selected') {
+      recipients = [...new Set((Array.isArray(b.recipientIds) ? b.recipientIds : []).map(Number))];
+      const friends = new Set(await friendIds(u.id)), blocked = await blockedEither(u.id);
+      if (!recipients.length || recipients.length > 100 || recipients.some(id => !Number.isInteger(id) || !friends.has(id) || blocked.has(id))) return fail(res, 400, 'Choose between 1 and 100 of your friends.');
+    }
     const r = (await q(`INSERT INTO posts (user_id, kind, title, body, place_label, x, y, at_home, visibility, starts_at, ends_at, town_id) VALUES ($1, 'event', $2, $3, $4, $5, $6, FALSE, $7, $8, $9, $10) RETURNING id`,
       [u.id, e.title.slice(0, 80), str(b.note, 300), (e.place || e.title).slice(0, 60), e.x, e.y, visibility, start, end > start ? end : new Date(+start + 2 * 3600e3), tid]))[0];
     await q(`INSERT INTO rsvps VALUES ($1, $2) ON CONFLICT DO NOTHING`, [r.id, u.id]);
-    const who = visibility === 'public' ? (await q(`SELECT id FROM users WHERE NOT banned`)).map(r2 => r2.id) : await friendIds(u.id);
+    if (recipients.length) await q(`INSERT INTO post_recipients(post_id,user_id) SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`, [r.id, recipients]);
+    const who = visibility === 'public' ? (await q(`SELECT id FROM users WHERE NOT banned`)).map(r2 => r2.id) : visibility === 'selected' ? recipients : await friendIds(u.id);
     fire(who, { pref: 'events', actor: u.id, hood: e.x != null ? hoodAt(e.x, e.y) : null, title: `${u.display_name} is going: ${e.title}`, body: `${whenTxt(start)}${e.place ? ' · ' + e.place : ''} · tap to join`, link: { post: r.id } });
     return send(res, 200, { going: true, id: r.id });
   }
