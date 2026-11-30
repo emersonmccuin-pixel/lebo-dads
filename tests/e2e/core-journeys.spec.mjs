@@ -17,8 +17,6 @@ async function signIn(page) {
   await page.locator('#devName').fill('admin');
   await page.locator('#devGo').click();
   await expect(page.locator('#acctFace')).not.toHaveText('Sign in');
-  const later = page.locator('[data-ob-later]').first();
-  if (await later.isVisible()) await later.click();
   for (const close of await page.locator('.modal:not([hidden]) [data-close]').all()) if (await close.isVisible()) await close.click();
 }
 
@@ -60,4 +58,33 @@ test('a dad can post a plan at a home address and share it', async ({page}) => {
 test('a shared plan link asks a signed-out visitor to sign in', async ({page}) => {
   await page.goto('/#go=' + encodeURIComponent(JSON.stringify({post: 1})));
   await expect(page.locator('#authModal')).toBeVisible();
+});
+
+test('an invited dad gets through setup in three short steps', async ({page}) => {
+  test.skip(!!process.env.E2E_BASE_URL, 'Needs the local test sign-in, which deployed sites disable.');
+  const headers = {'x-lebo': '1'};
+  await page.request.post('/api/auth/dev', {headers, data: {name: 'admin'}});
+  const {code} = await (await page.request.post('/api/invites', {headers, data: {}})).json();
+  await page.context().clearCookies();
+  await page.goto('/?invite=' + code);
+  await expect(page.locator('#authTitle')).toHaveText('admin invited you to Lebo Dads');
+  await page.locator('#devName').fill('newdad');
+  await page.locator('#devGo').click();
+  await expect(page.locator('[data-step="name"]')).toBeVisible();
+  await page.locator('#obName').fill('Kevin M.');
+  await page.locator('#obNameNext').click();
+  await expect(page.locator('[data-step="local"]')).toBeVisible();
+  await expect(page.locator('#obDisc')).toBeChecked();
+  await page.locator('#obHoodAddr').pressSequentially('710 Washington');
+  await page.locator('#obHoodRes button').first().click();
+  await expect(page.locator('#obNeighborhoodName')).toContainText('✓');
+  await page.locator('#obLocalNext').click();
+  const notNow = page.locator('#obNotNow');
+  await expect(page.locator('[data-step="local"]')).toBeHidden();
+  if (await notNow.isVisible()) await notNow.click();
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#gsHello')).toContainText('You and admin are friends');
+  const {me} = await (await page.request.get('/api/me', {headers})).json();
+  expect(me).toMatchObject({name: 'Kevin M.', discoverable: true, onboarded: true});
+  expect(me.alsoHoods.length).toBe(1);
 });

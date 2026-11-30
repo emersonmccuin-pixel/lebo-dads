@@ -580,6 +580,22 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .face-edit:focus-visible { outline: 2px solid var(--uptown); }
 .ob-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ob-photo .face { width: 52px; height: 52px; font-size: 22px; }
+.modal h2:focus { outline: none; }
+.ob-inviter { width: 64px; height: 64px; }
+.ob-inviter[hidden], #emailOr[hidden], .gs-hello[hidden] { display: none !important; }
+.ob-dots { display: flex; gap: 6px; padding-right: 30px; }
+.ob-dots b { flex: 1; height: 4px; border-radius: 2px; background: var(--rule); }
+.ob-dots b.on { background: var(--uptown); }
+.ob-center { text-align: center; justify-self: center; }
+.ob-hood { margin: 0; padding: 9px 12px; border-radius: 10px; background: #e6efe0; color: var(--ok); font: 600 15px/1.3 var(--f-body); }
+.ob-hood.miss { background: transparent; padding: 0; color: var(--ink-soft); font-weight: 400; font-size: 13px; }
+.ob-hood[hidden] { display: none; }
+.ob-find { background: var(--card); border-radius: 12px; padding: 12px 14px; }
+.ob-bell { justify-self: center; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: #f8ddd3; color: var(--uptown); margin: 8px 0 4px; }
+.gs-hello { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin: -4px -4px 14px; padding: 12px; border-radius: 12px; background: #fdf1ec; border: 1px solid #f1c7b8; }
+.gs-hello .face { width: 40px; height: 40px; font-size: 18px; }
+.gs-hello b { display: block; font: 600 15px/1.3 var(--f-body); }
+.gs-hello small { color: var(--ink-soft); font-size: 13px; }
 .pics { display: flex; flex-wrap: wrap; gap: 8px; }
 .pics:empty { display: none; }
 .pic { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: #e7dfcc; }
@@ -1099,7 +1115,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <div class="scroll"><button class="link" id="aboutLebo" type="button">What is Lebo Dads?</button><div class="block"><h2>My plans</h2><p class="fine" id="myPlansState"></p><div class="seg" id="myPlansTabs" data-filter="joined"><button class="seg-b" type="button" data-my="joined">Joining</button><button class="seg-b" type="button" data-my="hosted">Hosting</button><button class="seg-b" type="button" data-my="saved">Saved</button></div><button class="link" type="button" id="myPlansRetry">Refresh my plans</button><ul class="town-list" id="savedPlans"></ul></div>
         <div class="gate" data-gate></div>
         <div class="signed-in" hidden>
-          <div class="card" id="gettingStarted" hidden><h3>Make yourself at home</h3><p class="fine">A few optional ways to get connected. No rush.</p><ul id="gettingStartedItems"></ul><button class="link" id="dismissGettingStarted" type="button">Dismiss checklist</button></div><div class="card" id="localProfileHelp" hidden><p>Make Lebo Dads useful for you: choose your neighborhoods and add an interest so you can find relevant people and plans.</p><div class="row-btns"><button class="btn ghost" id="setupNeighborhoods" type="button">Choose neighborhoods</button><button class="btn ghost" id="setupInterests" type="button">Add interests</button></div></div><p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
+          <div class="card" id="gettingStarted" hidden><div class="gs-hello" id="gsHello" hidden></div><h3>Make yourself at home</h3><p class="fine">A few optional ways to get connected. No rush.</p><ul id="gettingStartedItems"></ul><button class="link" id="dismissGettingStarted" type="button">Dismiss checklist</button></div><div class="card" id="localProfileHelp" hidden><p>Make Lebo Dads useful for you: choose your neighborhoods and add an interest so you can find relevant people and plans.</p><div class="row-btns"><button class="btn ghost" id="setupNeighborhoods" type="button">Choose neighborhoods</button><button class="btn ghost" id="setupInterests" type="button">Add interests</button></div></div><p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
           <div class="hh-prompt" id="hhPrompt" hidden><span id="hhPromptText"></span><div class="row-btns"><button class="btn" id="hhJoin" type="button">Join household</button><button class="btn ghost" id="hhNo" type="button">Not now</button></div></div>
           <div class="profile">
             <div class="face-wrap"><div class="face" id="youFace"></div><button class="face-edit" id="photoBtn" type="button" aria-label="Change profile photo">✎</button></div>
@@ -1228,20 +1244,19 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="modal-card">
       <button class="x" type="button" data-close aria-label="Close">×</button>
       <div class="step" data-step="start">
-        <div class="invite-banner" id="inviteBanner" hidden></div>
-        <h2 id="authTitle">Join the dads of Lebo</h2>
-        <p class="dek-s">A private map for Mt. Lebanon dads: "join me" meetups, local events, a neighborhood board and dads with kids your kids' ages. Membership is by invite.</p>
+        <div class="face ob-inviter" id="inviteBanner" hidden></div>
+        <h2 id="authTitle">Sign in to Lebo Dads</h2>
+        <p class="dek-s">Plans, neighbors and the dads down the street.</p>
         <div id="gbtn" class="gbtn"></div>
-        <div class="or" id="emailOr"><span>or</span></div>
-        <form id="emailForm" class="stack">
+        <button class="btn ghost wide" id="emailOr" type="button">Continue with email</button>
+        <form id="emailForm" class="stack" hidden>
           <label class="lab" for="emailIn">Email</label>
           <input class="search big-in" id="emailIn" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
           <button class="btn wide" type="submit" id="emailGo">Email me a sign-in code</button>
         </form>
         <div class="dev-login" id="devLogin" hidden><input class="search" id="devName" placeholder="Test name (local testing only)" aria-label="Local test account name"><button class="btn" id="devGo" type="button">Test sign-in</button></div>
         <p class="err" id="authErr" hidden></p>
-        <p class="fine">Use the same Google account or email each time, including on another browser. Your profile and friends stay with your account.</p>
-        <details class="ux-filter-box"><summary>Need help signing in?</summary><button class="btn ghost" id="authAskInvite" type="button">Copy an invite request</button><p class="fine" id="authHelpMethods"></p><p class="fine">New here? Ask a member to send you an invite link. If your link expired, ask the person who invited you for a fresh one. Existing members can sign in without another invitation.</p></details>
+        <details class="ux-filter-box"><summary>Need help signing in?</summary><p class="fine">Use the same Google account or email each time. Your profile and friends stay with your account.</p><button class="btn ghost" id="authAskInvite" type="button">Copy an invite request</button><p class="fine" id="authHelpMethods"></p><p class="fine">New here? Ask a member to send you an invite link. If your link expired, ask the person who invited you for a fresh one. Existing members can sign in without another invitation.</p></details>
       </div>
       <div class="step" data-step="code" hidden>
         <h2>Check your email</h2>
@@ -1253,65 +1268,39 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <p class="err" id="codeErr" hidden></p>
         <div class="row-btns"><button class="link" id="codeBack" type="button">Use a different email</button><button class="link" id="codeResend" type="button">Send a new code</button></div>
       </div>
-      <div class="step" data-step="inviter" hidden>
-        <p class="stepper">Step 1 of 5</p><h2 id="obInviterTitle">Welcome to Lebo Dads</h2><div id="obInviterFace" class="face"></div>
-        <p class="dek-s" id="obInviterText"></p><p>Make a plan, meet nearby dads and keep the conversation local. Setup takes about a minute.</p>
-        <div class="row-btns"><button class="btn" id="obBegin" type="button">Get started</button><button class="btn ghost" id="obHelloLater" type="button">Say hi after setup</button></div>
-      </div>
       <div class="step" data-step="name" hidden>
-        <p class="stepper">Step 2 of 5</p>
-        <h2>Welcome! What should dads call you?</h2>
-        <div class="ob-photo"><div class="face" id="obFace"></div><button class="btn ghost" id="obPhoto" type="button">Add a photo</button><span class="fine">Optional. Location data is removed.</span></div>
+        <div class="ob-dots" aria-label="Step 1 of 3"><b class="on"></b><b></b><b></b></div>
+        <h2>What should dads call you?</h2>
+        <p class="dek-s">First name and last initial works great.</p>
+        <div class="ob-photo"><div class="face" id="obFace"></div><button class="btn ghost" id="obPhoto" type="button">Add a photo</button></div>
         <label class="lab" for="obName">Your name</label>
-        <input class="search big-in" id="obName" maxlength="40" autocomplete="given-name" placeholder="e.g. Mike R.">
-        <p class="fine">Keep it neighborly: be respectful, no spam, and ask before sharing photos or personal details about another family.</p><button class="btn wide" id="obNameNext" type="button">Continue</button>
-        <button class="link" type="button" data-ob-later>Finish setup later</button>
-        <p class="fine">If you finish later, you stay hidden from member search. You can choose your neighborhood and update your profile under You. A home address is never required.</p>
-      </div>
-      <div class="step" data-step="home" hidden>
-        <p class="stepper">Step 2 of 5</p>
-        <h2>Add a home address? Optional.</h2>
-        <p class="dek-s">Your home is encrypted and private to you and people you add to your household. It starts walking directions and identifies your neighborhood. Other members never see it.</p>
-        <input class="search big-in" id="obHome" type="search" placeholder="House number and street" autocomplete="off">
-        <ul class="results" id="obHomeRes" hidden></ul>
-        <p class="ok" id="obHomeSet" hidden></p>
-        <div class="row-btns"><button class="btn wide" id="obHomeNext" type="button">Continue</button><button class="link" id="obHomeSkip" type="button">Skip for now</button></div>
-      </div>
-      <div class="step" data-step="crew" hidden>
-        <p class="stepper">Step 3 of 4 · optional</p>
-        <h2>Your crew</h2>
-        <p class="dek-s">Helps you find dads with kids the same age. Age ranges only, never names or birthdays.</p>
-        <span class="sublab">Kids' ages</span>
-        <div class="chips" id="obKids"></div>
-        <span class="sublab">Kids' schools</span>
-        <div class="chips" id="obSchools"></div>
-        <span class="sublab">Interests</span>
-        <div class="chips" id="obInterests"></div>
-        <div class="row-btns"><button class="btn wide" id="obCrewNext" type="button">Continue</button><button class="link" id="obCrewSkip" type="button">Skip</button></div>
+        <input class="search big-in" id="obName" maxlength="40" autocomplete="name" placeholder="e.g. Mike R.">
+        <button class="btn wide" id="obNameNext" type="button">Next</button>
+        <p class="fine ob-center">By continuing, you agree to keep it neighborly.</p>
       </div>
       <div class="step" data-step="local" hidden>
-        <p class="stepper">Step 3 of 5 · optional</p><h2>Make it local</h2><p class="dek-s">Choose a neighborhood and a few interests to make finding people and plans easier. No address needed.</p>
-        <input type="hidden" id="obNeighborhood"><p id="obNeighborhoodName" class="fine">No neighborhood chosen yet.</p><button class="btn ghost" id="obChooseNeighborhood" type="button">Find my neighborhood</button>
-        <p class="fine">Use an address to look up the boundary, or tap the neighborhood on the map. Confirm its name before saving. Only the neighborhood name is saved.</p>
-        <details class="ux-filter-box"><summary>What would you get out for? (optional)</summary><div class="chips" id="obLocalInterests"></div></details><details class="ux-filter-box"><summary>Kids’ age ranges (optional)</summary><p class="fine">Age ranges only; no names, birthdays or schools needed.</p><div class="chips" id="obLocalKids"></div></details>
-        <div class="row-btns"><button class="btn wide" id="obLocalNext" type="button">Continue</button><button class="link" id="obLocalSkip" type="button">Skip for now</button></div>
-      </div>
-      <div class="step" data-step="privacy" hidden>
-        <p class="stepper">Step 4 of 5</p>
-        <h2>Who sees what</h2>
-        <p class="dek-s">Your neighborhood choice does not include a street address or home pin. If you optionally add a home address later, it stays private to your household. Choose whether members can find your profile.</p>
-        <label class="sw-row"><span><b>Let dads find me</b><small>Members can find your name and neighborhood, plus crew details you choose to share. You can change this under You.</small></span><input type="checkbox" class="switch" id="obDisc"></label>
-        <button class="btn wide" id="obDone" type="button">Continue to notifications</button>
-        <button class="link" type="button" data-ob-later>Finish setup later</button>
-        <p class="fine">Finish later keeps you hidden from member search. Home, crew and alerts are optional and available under You.</p>
+        <div class="ob-dots" aria-label="Step 2 of 3"><b class="on"></b><b class="on"></b><b></b></div>
+        <h2>Where in Lebo?</h2>
+        <p class="dek-s">So you see plans and dads nearby.</p>
+        <input type="hidden" id="obNeighborhood">
+        <label class="lab" for="obHoodAddr">Your street</label>
+        <input class="search big-in" id="obHoodAddr" type="search" placeholder="House number and street" autocomplete="off">
+        <ul class="results" id="obHoodRes" hidden></ul>
+        <p class="ob-hood" id="obNeighborhoodName" hidden></p>
+        <p class="fine">Only the neighborhood is saved, never your address. <button class="link" id="obChooseNeighborhood" type="button">Pick on the map</button></p>
+        <span class="sublab">Kids’ ages <small>· optional</small></span>
+        <div class="chips" id="obLocalKids"></div>
+        <label class="sw-row ob-find"><span><b>Show me in Members</b><small>Your name and neighborhood only.</small></span><input type="checkbox" class="switch" id="obDisc" checked></label>
+        <button class="btn wide" id="obLocalNext" type="button">Next</button>
       </div>
       <div class="step" data-step="alerts" hidden>
-        <p class="stepper">Step 5 of 5 · optional</p><h2>Stay in the loop</h2>
-        <p class="dek-s">Useful updates, without every community post buzzing your phone.</p>
-        <ul><li>Messages, friend requests and replies: on.</li><li>Your plans: join notices, changes, cancellations and reminders on.</li><li>New neighborhood plans and discussions: in the app, with push off.</li><li>Quiet hours: 9 p.m.–8 a.m. Eastern.</li></ul>
-        <p class="fine">These defaults are set when your account is created. You can change them anytime in notification settings. Phone alerts also need your device’s permission.</p>
-        <div class="card push-card" id="obPush"></div><p class="err" id="obPushError" hidden></p>
-        <div class="row-btns"><button class="btn" id="obFinish" type="button">Explore my community</button><button class="link" id="obNotNow" type="button">Not now</button><button class="link" id="obCustomize" type="button">Customize notifications</button></div>
+        <div class="ob-dots" aria-label="Step 3 of 3"><b class="on"></b><b class="on"></b><b class="on"></b></div>
+        <div class="ob-bell" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+        <h2 class="ob-center">Don’t miss a plan</h2>
+        <p class="dek-s ob-center">We’ll let you know when a friend messages you or someone joins your plan. Quiet from 9 p.m. to 8 a.m.</p>
+        <p class="err" id="obPushError" hidden></p>
+        <button class="btn wide" id="obAlertsOn" type="button">Turn on alerts</button>
+        <button class="link ob-center" id="obNotNow" type="button">Not now</button>
       </div>
     </div>
   </div>
@@ -2785,7 +2774,7 @@ async function dadsInit() {
       google.accounts.id.renderButton($d('gbtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 300 }); };
     document.head.appendChild(s);
   } else $d('gbtn').hidden = true;
-  $d('authHelpMethods').textContent = DADS.cfg.emailEnabled ? 'Enter your email for a one-time code, or use Google. Check spam if a code does not arrive; you can request a new code after a minute.' : 'Email codes are not enabled yet. Use Google with your usual account. If you do not have Google, ask the member who invited you to contact the organizer about email access.'; $d('emailForm').hidden = !DADS.cfg.emailEnabled; $d('emailOr').hidden = !(DADS.cfg.emailEnabled && DADS.cfg.googleClientId);
+  $d('authHelpMethods').textContent = DADS.cfg.emailEnabled ? 'Enter your email for a one-time code, or use Google. Check spam if a code does not arrive; you can request a new code after a minute.' : 'Email codes are not enabled yet. Use Google with your usual account. If you do not have Google, ask the member who invited you to contact the organizer about email access.'; const googleShown = !!(window.LEBO_NATIVE || DADS.cfg.googleClientId); $d('emailForm').hidden = !DADS.cfg.emailEnabled || googleShown; $d('emailOr').hidden = !DADS.cfg.emailEnabled || !googleShown;
   if (DADS.cfg.devLogin) { $d('devLogin').hidden = false; $d('devGo').addEventListener('click', () => finishSignIn(apiCall('/api/auth/dev', { method: 'POST', body: { name: $d('devName').value || 'dad', invite: store.get('lebo-invite') || '' } }))); }
   try { DADS.me = (await apiCall('/api/me')).me; } catch {}
   renderAll();
@@ -2795,7 +2784,7 @@ async function dadsInit() {
   setInterval(() => { if (DADS.me && !document.hidden) refresh(); }, 60000);
   setInterval(() => { if (DADS.me && !document.hidden) { dmUnread(); notifUnread(); if (curTab === 'messages' && !DM.open) loadInbox(); if (curTab === 'notifs') loadNotifs(); } }, 20000);
   if (DADS.me) { pushResync(); goFromHash(); } else if (/[#&]go=/.test(location.hash)) goFromHash();
-  if (!store.get('lebo-welcome-hidden') && !inv && !modalStack.length) showWelcome();
+  if (!DADS.me && !store.get('lebo-welcome-hidden') && !inv && !modalStack.length) showWelcome();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && DADS.me) { dmUnread(); notifUnread(); } });
 }
 $d('authAskInvite').onclick = async () => { const text = 'Can you send me an invitation to Lebo Dads? ' + (window.LEBO_NATIVE?.publicUrl || location.origin);
@@ -2805,8 +2794,8 @@ $d('authAskInvite').onclick = async () => { const text = 'Can you send me an inv
 async function openAuth() {
   $d('authErr').hidden = true; authStep('start'); openModal('authModal');
   const inv = store.get('lebo-invite'), ban = $d('inviteBanner');
-  if (inv && DADS.on) { try { const i = await apiCall('/api/invite-info?code=' + encodeURIComponent(inv)); ban.hidden = !i.valid; ban.textContent = i.valid ? `${i.from || 'A member'} invited you${i.household ? ' to join their household' : ''}. Sign in to accept.` : ''; $d('authTitle').textContent = i.valid ? 'You\'re invited' : 'Join the dads of Lebo'; } catch { ban.hidden = true; } }
-  else { ban.hidden = true; $d('authTitle').textContent = 'Sign in to Lebo Dads'; }
+  const showInvite = i => { ban.hidden = !i; if (i) ban.innerHTML = faceHTML({ name: i.from || '?' }); $d('authTitle').textContent = i ? `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads` : 'Sign in to Lebo Dads'; };
+  showInvite(null); if (inv && DADS.on) { try { const i = await apiCall('/api/invite-info?code=' + encodeURIComponent(inv)); showInvite(i.valid ? i : null); } catch {} }
 }
 async function finishSignIn(promise) {
   $d('authErr').hidden = true; $d('codeErr').hidden = true;
@@ -2818,6 +2807,7 @@ async function finishSignIn(promise) {
   } catch (e) { const el = $d(document.querySelector('#authModal [data-step="code"]').hidden ? 'authErr' : 'codeErr'); el.textContent = e.message; el.hidden = false; }
 }
 let codeEmail = '';
+$d('emailOr').onclick = () => { $d('emailOr').hidden = true; $d('emailForm').hidden = false; $d('emailIn').focus(); };
 $d('emailForm').addEventListener('submit', e => { e.preventDefault(); const btn = $d('emailGo'); busy(btn, async () => {
   $d('authErr').hidden = true; codeEmail = $d('emailIn').value.trim();
   try { await apiCall('/api/auth/email/start', { method: 'POST', body: { email: codeEmail, invite: store.get('lebo-invite') || '' } }); $d('codeTo').textContent = codeEmail; $d('codeIn').value = ''; authStep('code'); $d('codeIn').focus(); }
@@ -2827,15 +2817,12 @@ $d('codeIn').addEventListener('input', e => { e.target.value = e.target.value.re
 $d('codeBack').addEventListener('click', () => authStep('start'));
 $d('codeResend').addEventListener('click', async () => { try { await apiCall('/api/auth/email/start', { method: 'POST', body: { email: codeEmail, invite: store.get('lebo-invite') || '' } }); toast('New code sent.'); } catch (e) { $d('codeErr').textContent = e.message; $d('codeErr').hidden = false; } });
 
-// ---- first-time setup ----
-let obHome = null, obHelloAfter=false;
-function startOnboarding() { openModal('authModal'); obHelloAfter=false;$d('obFace').innerHTML=faceHTML(DADS.me);$d('obName').value=DADS.me.name||'';$d('obDisc').checked=!!DADS.me.discoverable;
- const inv=DADS.me.inviter;$d('obInviterTitle').textContent=inv?inv.name+' invited you':'Welcome to Lebo Dads';$d('obInviterText').textContent=inv?"You’re now friends. You can say hi once you’ve finished setup.":'A local community for dads in Mt. Lebanon and nearby towns.';$d('obInviterFace').hidden=!inv;if(inv)$d('obInviterFace').innerHTML=faceHTML(inv);$d('obHelloLater').hidden=!inv;authStep('inviter');}
-function obNameStep(){authStep('name');$d('obName').focus();}
-$d('obBegin').onclick=obNameStep;$d('obHelloLater').onclick=()=>{obHelloAfter=true;obNameStep();};
-
+// ---- first-time setup: name → neighborhood → alerts ----
+let obLocalKids=[];
+function startOnboarding() { openModal('authModal'); onboardingError('');$d('obFace').innerHTML=faceHTML(DADS.me);$d('obName').value=DADS.me.name||'';authStep('name');$d('obName').focus(); }
 function onboardingError(message) {
-  let el = $d('obError'); if (!el) { el = document.createElement('p'); el.id = 'obError'; el.className = 'err'; el.setAttribute('role', 'alert'); $d('authModal').querySelector('.modal-card').appendChild(el); }
+  let el = $d('obError');
+  if (!el) { el = document.createElement('p'); el.id = 'obError'; el.className = 'err'; el.setAttribute('role', 'alert'); $d('authModal').querySelector('.modal-card').appendChild(el); }
   el.textContent = message; el.hidden = !message;
 }
 $d('obNameNext').addEventListener('click', () => busy($d('obNameNext'), async () => {
@@ -2844,33 +2831,37 @@ $d('obNameNext').addEventListener('click', () => busy($d('obNameNext'), async ()
   try { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { name: n } })).me; showLocalOnboarding(); }
   catch (e) { onboardingError(e.message || 'Could not save your name. Please try again.'); }
 }));
-let obLocalInterests = [], obLocalKids=[];
+$d('obName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('obNameNext').click(); } });
 const communityAreaNames=()=>[...new Set([...(hd?.names||[]),...(neighborData?.municipalities||[]).map(m=>m.name)])].sort();
+function setObHood(name, note) { $d('obNeighborhood').value = name || ''; const el = $d('obNeighborhoodName'); el.hidden = !name && !note; el.classList.toggle('miss', !name); el.textContent = name ? '✓ ' + name : note || ''; }
 function showLocalOnboarding() {
-  $d('obNeighborhood').value='';$d('obNeighborhoodName').textContent=DADS.me.hood?'From your home address: '+DADS.me.hood:'Find your neighborhood using an address or the map.';obLocalInterests=[...(DADS.me.interests||[])];
-  chipPicker('obLocalInterests', INT_L, obLocalInterests, values => obLocalInterests = values);obLocalKids=[...(DADS.me.kids||[])];chipPicker('obLocalKids',KID_L,obLocalKids,v=>obLocalKids=v); authStep('local');
+  $d('obHoodAddr').value = ''; $d('obHoodRes').hidden = true; setObHood(DADS.me.alsoHoods?.[0] || DADS.me.hood || '');
+  obLocalKids=[...(DADS.me.kids||[])];chipPicker('obLocalKids',KID_L,obLocalKids,v=>obLocalKids=v);
+  $d('obDisc').checked = true; authStep('local');
 }
-$d('obLocalSkip').onclick = () => authStep('privacy');
+wireAddressSearch('obHoodAddr', 'obHoodRes', a => { const found = neighborhoodAtPoint(a.x, a.y); setObHood(found?.name, found ? '' : 'That address isn’t in a neighborhood we know. Try picking on the map.'); });
 $d('obLocalNext').onclick = () => busy($d('obLocalNext'), async () => {
-  onboardingError(''); try { const name = $d('obNeighborhood').value; DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { alsoHoods: name ? [...new Set([...(DADS.me.alsoHoods || []), name])] : DADS.me.alsoHoods || [], interests: obLocalInterests, kids:obLocalKids } })).me; authStep('privacy'); }
-  catch (err) { onboardingError('Could not save these choices. Retry or skip for now.'); }
+  onboardingError(''); try { const name = $d('obNeighborhood').value, also = DADS.me.alsoHoods || [];
+    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { alsoHoods: name && name !== DADS.me.hood ? [...new Set([...also, name])] : also, kids: obLocalKids, discoverable: $d('obDisc').checked } })).me; await showAlertsStep(); }
+  catch (err) { onboardingError('Could not save these choices. Please try again.'); }
 });
-wireAddressSearch('obHome', 'obHomeRes', a => { obHome = { x: a.x, y: a.y, addr: a.a }; $d('obHomeSet').textContent = `Home: ${a.a}`; $d('obHomeSet').hidden = false; });
-$d('obHomeNext').addEventListener('click', async () => { if (obHome && (!DADS.me.home || DADS.me.home.addr !== obHome.addr)) await setHome({ a: obHome.addr, x: obHome.x, y: obHome.y }); showCrewStep(); });
-$d('obHomeSkip').addEventListener('click', () => showCrewStep());
-async function finishOnboarding(discoverable,customize=false) {
-  onboardingError(''); const buttons = [...$d('authModal').querySelectorAll('#obDone, #obFinish, #obNotNow, #obCustomize, [data-ob-later]')]; buttons.forEach(b => b.disabled = true);
+// Skip the alerts ask where it can't work or is already on.
+async function showAlertsStep() {
+  if (!window.LEBO_NATIVE && (!pushOK() || Notification.permission === 'denied' || await currentSub())) return finishOnboarding();
+  $d('obPushError').hidden = true; authStep('alerts');
+  try { Object.assign(NT, await apiCall('/api/notifications/settings')); } catch { $d('obPushError').hidden = false; $d('obPushError').textContent = 'Alerts are unavailable right now. You can turn them on later under You.'; }
+}
+$d('obAlertsOn').onclick = () => busy($d('obAlertsOn'), async () => { await pushOn(document.createElement('div')); await finishOnboarding(); });
+$d('obNotNow').onclick = () => finishOnboarding();
+async function finishOnboarding() {
+  onboardingError(''); const buttons = [...$d('authModal').querySelectorAll('#obAlertsOn, #obNotNow')]; buttons.forEach(b => b.disabled = true);
   try {
-    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { discoverable, onboarded: true } })).me;
+    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { onboarded: true } })).me;
     closeModal('authModal'); renderAll(); await refresh();
-    if(customize){showTab('notifs');$d('notifSettings').hidden=false;loadNotifSettings();}
-    else if(obHelloAfter&&DADS.me.inviter){await composeInviterHello();}
-    else if (!resumeTownAction()) { showTab('happening');const destination=$d('newPost').parentElement;destination.after($d('gettingStarted')); toast('You’re in. Find a plan, say hi or invite a neighbor whenever you’re ready.'); }
+    if (!resumeTownAction()) { showTab('happening'); $d('newPost').parentElement.after($d('gettingStarted')); }
   } catch (e) { onboardingError(e.message || 'Could not finish setup. Please try again.'); }
   finally { buttons.forEach(b => b.disabled = false); }
 }
-$d('obDone').addEventListener('click',()=>busy($d('obDone'),async()=>{authStep('alerts');try{Object.assign(NT,await apiCall('/api/notifications/settings'));await renderPushCard($d('obPush'));}catch(e){const el=$d('obPushError');el.hidden=false;el.textContent='Alerts are unavailable right now. You can enable them later.';}}));
-document.querySelectorAll('[data-ob-later]').forEach(b => b.addEventListener('click', () => finishOnboarding(false)));
 // extra neighborhoods: count as "my neighborhood" for alerts and the Board filter
 const myHoods = () => [DADS.me?.hood, ...(DADS.me?.alsoHoods || [])].filter(Boolean);
 const hoodChoices = () => Object.fromEntries(communityAreaNames().filter(n => n !== DADS.me?.hood).sort().map(n => [n, n]));
@@ -2888,12 +2879,10 @@ function renderHoodPicks() {
   $d('hoodsNote').textContent = (DADS.me?.hood ? `Home: ${DADS.me.hood}. ` : '') + 'Add others to hear about them too, like ones next door or where your kids\' friends live.';
   renderChosenNeighborhoods('alsoHoods');$d('noHoodNote').hidden=!!myHoods().length;
 }
-$d('obFinish').onclick=()=>finishOnboarding($d('obDisc').checked);
-$d('obNotNow').onclick=()=>finishOnboarding($d('obDisc').checked);
-$d('obCustomize').onclick=()=>finishOnboarding($d('obDisc').checked,true);
 async function composeInviterHello(){const inv=DADS.me?.inviter;if(!inv)return;const {id}=await apiCall('/api/dm/start',{method:'POST',body:{userId:inv.id}});showTab('messages');await openChat(id);if(DM.open?.id===id&&!$d('chatIn').value){$d('chatIn').value='Hey '+inv.name+' — thanks for inviting me! Glad to be here.';retainChatDraft();}$d('chatIn').focus();toast('Edit your hello, then tap Send.');}
 function renderGettingStarted(){const m=DADS.me,box=$d('gettingStarted');box.hidden=!m||!!m.checklist?.dismissed;if(box.hidden)return;const list=$d('gettingStartedItems');list.replaceChildren();
- const tasks=[['Add a profile photo',!!m.avatar,()=> $d('photoBtn').click()],...(m.inviter?[['Say hi to '+m.inviter.name,!!m.checklist?.hello,composeInviterHello]]:[]),['Find a plan to join',!!m.checklist?.joined,()=>showTab('happening')],['Invite a neighbor',!!m.checklist?.invited,()=>openInvite('network')]];
+ const hi=$d('gsHello');hi.hidden=!m.inviter||!!m.checklist?.hello;if(!hi.hidden){hi.innerHTML='<div class="face">'+faceHTML(m.inviter)+'</div>'+'<div><b></b><small>Say hi to get things rolling.</small></div><button class="btn" type="button">Say hi</button>';hi.querySelector('b').textContent='You and '+m.inviter.name+' are friends';const sb=hi.querySelector('button');sb.onclick=()=>safeCommunity(composeInviterHello,sb);}
+ const tasks=[['Add a profile photo',!!m.avatar,()=> $d('photoBtn').click()],['Find a plan to join',!!m.checklist?.joined,()=>showTab('happening')],['Invite a neighbor',!!m.checklist?.invited,()=>openInvite('network')]];
  for(const [label,done,action]of tasks){const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='link';b.textContent=(done?'✓ ':'')+label;b.disabled=done;b.onclick=()=>safeCommunity(action,b);li.append(b);list.append(li);}
 }
 $d('dismissGettingStarted').onclick=()=>safeCommunity(async()=>{DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{checklistDismissed:true}})).me;renderGettingStarted();});
@@ -2909,7 +2898,7 @@ function finishHoodChooser(){HOOD_CHOICE.picking=false;dirty=true;cv.style.curso
 function neighborhoodAtPoint(x,y){const k=HOOD?.at(x,y);if(k!==undefined&&k!==255&&HOOD.info[k])return {name:HOOD.info[k].n,k,bb:HOOD.info[k].bb};const town=neighbors.find(m=>inNeighbor(m,x,y));return town?{name:town.name,k:null,bb:bbox(town.rings.flat())}:null;}
 function pickNeighborhood(x,y){const found=neighborhoodAtPoint(x,y);if(!found){HOOD_CHOICE.name=null;$d('hoodConfirm').disabled=true;$d('hoodChosenName').textContent='No neighborhood selected.';toast('Tap inside a labeled neighborhood or nearby town.');return;}HOOD_CHOICE.name=found.name;hoodSel=found.k;focusPt=null;baseStale=true;dirty=true;fit(found.bb,false,1.3);$d('hoodChosenName').textContent='Selected neighborhood: '+found.name;$d('hoodConfirm').disabled=false;$d('hoodChoiceError').hidden=true;if(HOOD_CHOICE.picking)returnHoodChooser();}
 $d('hoodChooseMap').onclick=()=>{closeModal('hoodChoiceModal');closeSpot();DADS.dropMode=false;PLACE_ADD.picking=false;HOOD_CHOICE.picking=true;setMapView(true);layer.hoods=true;baseStale=true;dirty=true;if(phone())sheetEl.dataset.size='peek';const current=HOOD?.info.find(h=>h.n===HOOD_CHOICE.replace);if(current)fit(current.bb,false,1);else fit(tb,false);$d('dropHint').firstChild.textContent='Tap your neighborhood to check its name. ';$d('dropCancel').textContent='Back';$d('dropHint').hidden=false;cv.style.cursor='crosshair';};
-$d('hoodConfirm').onclick=()=>busy($d('hoodConfirm'),async()=>{const name=HOOD_CHOICE.name;if(!name)return;try{if(HOOD_CHOICE.context==='onboarding'){$d('obNeighborhood').value=name;$d('obNeighborhoodName').textContent='Confirmed: '+name;}else{const old=DADS.me.alsoHoods||[];const values=HOOD_CHOICE.replace?old.map(n=>n===HOOD_CHOICE.replace?name:n):[...old,name];DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{alsoHoods:[...new Set(values)]}})).me;renderProfileHoods();renderHoodPicks();toast('Neighborhood confirmed: '+name);}HOOD_CHOICE.name=null;$d('hoodLookupAddress').value='';finishHoodChooser();}catch(e){$d('hoodChoiceError').textContent=e.message;$d('hoodChoiceError').hidden=false;}});
+$d('hoodConfirm').onclick=()=>busy($d('hoodConfirm'),async()=>{const name=HOOD_CHOICE.name;if(!name)return;try{if(HOOD_CHOICE.context==='onboarding'){setObHood(name);}else{const old=DADS.me.alsoHoods||[];const values=HOOD_CHOICE.replace?old.map(n=>n===HOOD_CHOICE.replace?name:n):[...old,name];DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{alsoHoods:[...new Set(values)]}})).me;renderProfileHoods();renderHoodPicks();toast('Neighborhood confirmed: '+name);}HOOD_CHOICE.name=null;$d('hoodLookupAddress').value='';finishHoodChooser();}catch(e){$d('hoodChoiceError').textContent=e.message;$d('hoodChoiceError').hidden=false;}});
 $d('hoodChoiceClose').onclick=finishHoodChooser;$d('hoodChoiceCancel').onclick=finishHoodChooser;
 $d('obChooseNeighborhood').onclick=()=>openHoodChooser('onboarding');
 wireAddressSearch('hoodLookupAddress','hoodLookupResults',a=>pickNeighborhood(a.x,a.y));
@@ -3354,12 +3343,6 @@ function crewNudge() { const m = DADS.me; if (!m) return;
   el.textContent = 'Optional: add interests or family details to make member filters more useful. Your discovery and sharing settings below control who sees them.'; }
 $d('meAbout').addEventListener('change', e => saveProfile({ about: e.target.value }));
 document.querySelectorAll('#meVis .seg-b').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('#meVis .seg-b').forEach(x => x.classList.toggle('on', x === b)); saveProfile({ profileVis: b.dataset.v }); }));
-// onboarding crew step
-let obCrew = { kids: [], schools: [], interests: [] };
-$d('obCrewNext').addEventListener('click', async () => { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: obCrew })).me; authStep('privacy'); });
-$d('obCrewSkip').addEventListener('click', () => authStep('privacy'));
-function showCrewStep() { obCrew = { kids: DADS.me.kids || [], schools: DADS.me.schools || [], interests: DADS.me.interests || [] };
-  chipPicker('obKids', KID_L, obCrew.kids, v => obCrew.kids = v); chipPicker('obSchools', SCH_L, obCrew.schools, v => obCrew.schools = v, 'schools'); chipPicker('obInterests', INT_L, obCrew.interests, v => obCrew.interests = v, 'interests'); authStep('crew'); }
 // tags with overlaps highlighted; shared schools first, they're the strongest local link
 function tagsHTML(p) {
   const m = DADS.me || {}, mine = new Set([...(m.kids || []), ...(m.schools || []), ...(m.activities || []), ...(m.interests || []), ...(m.openTo || [])].map(k => String(k).toLowerCase()));
