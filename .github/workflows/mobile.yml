@@ -46,7 +46,7 @@ jobs:
   ios-testflight:
     needs: validate
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/android-map-parity-design'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       LEBO_APP_ID: app.lebodads
@@ -77,7 +77,9 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Add :ITSAppUsesNonExemptEncryption bool false' ios/App/App/Info.plist
       - name: Install signing tools
         if: env.CERTIFICATE_PRIVATE_KEY != ''
-        run: pipx install codemagic-cli-tools
+        run: |
+          xcodebuild -version
+          pipx install codemagic-cli-tools
       - name: Fetch App Store certificate and profile
         if: env.CERTIFICATE_PRIVATE_KEY != ''
         run: |
