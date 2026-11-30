@@ -844,7 +844,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .hp-search-tools > summary { padding:12px 0; cursor:pointer; font-weight:600; }
 @media(max-width:820px){#pane-happening .pane-head { margin-bottom:12px; } #pane-happening .pane-head h2{font-size:26px;} .hp-mode .seg-b{min-height:44px;box-sizing:border-box;} .plan-invite p{max-width:180px;} }
 .play-detail-row{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;margin:10px 0}.play-detail-row small{display:block}.place-rating-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}.place-rate-button{min-height:44px;font-weight:600}.place-rating-editor{padding:12px;margin:4px 0 8px;border-radius:12px;background:#eee6d7}.place-rating-editor[hidden]{display:none!important}.place-rating-label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}.place-rating-label output{font-size:18px;color:#29794d}.place-rating-editor input[type=range]{display:block;width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-y}.place-rating-editor input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(to right,#29794d var(--rating-fill),#cbbfa9 var(--rating-fill))}.place-rating-editor input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:50%;margin-top:-9.5px;background:#29794d;border:3px solid #fbf6ea;box-shadow:0 1px 4px #0003}.place-rating-editor input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:#cbbfa9}.place-rating-editor input[type=range]::-moz-range-progress{height:5px;background:#29794d}.place-rating-editor input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#29794d;border:3px solid #fbf6ea}.place-rating-editor input:focus-visible{outline:2px solid #29794d;outline-offset:2px;border-radius:8px}.place-rating-ends{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#606b7f;margin-bottom:12px}.place-save-button{min-height:40px;font-size:12px}#popCommunity{max-height:none;overflow:visible;border-top:1px solid #d9cbb0;margin-top:10px;padding-top:10px}#personalPlaceList>*{min-width:0;overflow-wrap:anywhere}#addPlaceSuccess[hidden]{display:none!important}
-#locateMe{min-width:44px;min-height:44px}#locateMe[data-state="on"]{color:#1675d1;background:#e4f1ff}#locateMe[data-state="waiting"]{color:#1675d1;background:#e4f1ff;opacity:.65}.zoom button svg{pointer-events:none}
+#locateMe{min-width:44px;min-height:44px}#satBtn[aria-pressed="true"]{color:#1675d1;background:#e4f1ff}#locateMe[data-state="on"]{color:#1675d1;background:#e4f1ff}#locateMe[data-state="waiting"]{color:#1675d1;background:#e4f1ff;opacity:.65}.zoom button svg{pointer-events:none}
 .pop{display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.pop>*{flex-shrink:0;min-width:0}.pop-info{max-height:none;overflow:visible;min-width:0}.pi-play{gap:8px;padding-top:10px}.playground-edit-action{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f2ecdf;font:600 13px/1.4 var(--f-body);color:var(--ink);cursor:pointer;white-space:normal;list-style:none}.playground-edit-action::-webkit-details-marker{display:none}.playground-edit-action::after{content:'+';font-size:20px;line-height:1;flex:none}.play-editor[open]>.playground-edit-action::after{content:'−'}.playground-edit-action:focus-visible{outline:2px solid var(--uptown);outline-offset:2px}
 .reply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:4px}.reply-actions .link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:8px 6px;margin:0;line-height:1.3}
 </style>
@@ -852,7 +852,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <div class="app" id="app">
   <div class="mapwrap" id="mapwrap">
     <canvas id="map" tabindex="0" role="img" aria-label="Map of Mt. Lebanon. Arrow keys pan; plus and minus zoom. Use search or Explore lists to select a place."></canvas>
-    <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
+    <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="satBtn" aria-pressed="false" aria-label="Satellite view" title="Satellite view"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.6"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
     <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Plan something here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
     <div class="key" id="key" style="display:none">
       <button class="key-toggle" id="keyToggle" type="button" aria-expanded="false">Map layers</button>
@@ -1790,30 +1790,92 @@ P.outside = new Path2D(); P.outside.rect(-6e4, -6e4, 1.2e5, 1.2e5); P.outside.ad
   for (const [f, gs] of groups) P.fills.set(f, mkPath(gs, true)); }
 
 // the expensive layers are painted into an oversized off-screen sheet; while you drag or zoom we just slide that sheet
+// ---- satellite imagery, drawn under the map overlays ----
+// zoomed out: USGS National Map orthoimagery (public domain, ~2 m). Close up: Allegheny County 2017 3-inch orthophotos via PASDA.
+const SAT = { on: !!store.get('lebo-sat'), auto: false, tiles: new Map(), redraw: 0, county: false,
+  USGS_Z: 16, MAX_Z: 20, area: { w: -80.38, e: -79.672, s: 40.181, n: 40.692 } };
+const MERC = 20037508.342789244;
+const tileLon = (x, z) => x / 2 ** z * 360 - 180, tileLat = (y, z) => Math.atan(Math.sinh(Math.PI - 2 * Math.PI * y / 2 ** z)) * 180 / Math.PI;
+const lonTile = (lon, z) => (lon + 180) / 360 * 2 ** z, latTile = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+function satUrl(src, z, x, y) {
+  if (src === 'u') return `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`;
+  const m = 2 * MERC / 2 ** z, l = x * m - MERC, t = MERC - y * m;
+  return `https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/AlleghenyCountyImagery2017/MapServer/export?bbox=${l},${t - m},${l + m},${t}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&layers=show:4&f=image`;
+}
+function satTile(src, z, x, y, load) {
+  const k = src + z + '/' + x + '/' + y; let t = SAT.tiles.get(k);
+  if (t) { SAT.tiles.delete(k); SAT.tiles.set(k, t); return t; }
+  if (!load) return null;
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; t = { im, ok: false };
+  im.onload = () => { t.ok = true; if (SAT.on && !SAT.redraw) SAT.redraw = setTimeout(() => { SAT.redraw = 0; baseStale = true; dirty = true; }, 150); };
+  im.onerror = () => { t.bad = true; };
+  im.src = satUrl(src, z, x, y); SAT.tiles.set(k, t);
+  while (SAT.tiles.size > 600) SAT.tiles.delete(SAT.tiles.keys().next().value);
+  return t;
+}
+// g is in CSS pixels; world metres map to X0 + x * s
+function paintSat(g, X0, Y0, w, h, s) {
+  const lonAt = x => B.w + x / W * (B.e - B.w), latAt = y => B.n - y / H * (B.n - B.s), A = SAT.area;
+  const z = Math.max(10, Math.min(SAT.MAX_Z, Math.round(Math.log2(156543.03 * Math.cos(lat0 * Math.PI / 180) * s * Math.min(dpr, 1.5)))));
+  // county images are 512px, so they sit on the grid one level coarser
+  const close = z > SAT.USGS_Z, gz = close ? z - 1 : z;
+  const x0 = Math.floor(lonTile(lonAt(-X0 / s), gz)), x1 = Math.floor(lonTile(lonAt((w - X0) / s), gz));
+  const y0 = Math.floor(latTile(latAt(-Y0 / s), gz)), y1 = Math.floor(latTile(latAt((h - Y0) / s), gz));
+  const put = (im, sx, sy, sw, l, t, r, b) => g.drawImage(im, sx, sy, sw, sw, l, t, r - l + .6, b - t + .6);
+  SAT.county = false;
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+    const l = X0 + X(tileLon(tx, gz)) * s, r = X0 + X(tileLon(tx + 1, gz)) * s, t = Y0 + Y(tileLat(ty, gz)) * s, b = Y0 + Y(tileLat(ty + 1, gz)) * s;
+    const inCounty = close && tileLon(tx, gz) > A.w && tileLon(tx + 1, gz) < A.e && tileLat(ty, gz) < A.n && tileLat(ty + 1, gz) > A.s;
+    const src = inCounty ? 'c' : 'u', tile = src === 'u' && gz > SAT.USGS_Z ? null : satTile(src, gz, tx, ty, true);
+    if (tile?.ok) { if (src === 'c') SAT.county = true; put(tile.im, 0, 0, tile.im.naturalWidth, l, t, r, b); continue; }
+    // until it arrives (or if it fails), stretch the closest already-loaded coarser image
+    let done = false;
+    for (let up = 1; up <= 5 && !done; up++) {
+      const pz = gz - up; if (pz < 0) break;
+      for (const ps of inCounty ? ['c', 'u'] : ['u']) {
+        if (ps === 'u' && pz > SAT.USGS_Z) continue;
+        const p = satTile(ps, pz, tx >> up, ty >> up, close && ps === 'u' && pz === Math.min(SAT.USGS_Z, gz - 1)); if (!p?.ok) continue;
+        const f = 2 ** up, sz = p.im.naturalWidth / f; put(p.im, (tx % f) * sz, (ty % f) * sz, sz, l, t, r, b); done = true; break;
+      }
+    }
+  }
+  g.restore();
+}
+function setSat(on, remember = true) {
+  SAT.on = on; if (remember) { SAT.auto = false; store.set('lebo-sat', on || null); }
+  const b = document.getElementById('satBtn'); b.setAttribute('aria-pressed', on); b.title = on ? 'Map view' : 'Satellite view'; b.setAttribute('aria-label', b.title);
+  baseStale = true; dirty = true;
+}
+// choosing a spot on the map: switch to satellite for the pick, then put things back
+function satForPick(start) { if (start) { if (!SAT.on) { SAT.auto = true; setSat(true, false); } } else if (SAT.auto) { SAT.auto = false; setSat(false, false); } }
+
 const PAD = .35, sheet = document.createElement('canvas'), sg = sheet.getContext('2d');
 let base = null, baseStale = true, lastMove = 0;
 function renderBase() {
   const w = Math.round(vw * (1 + 2 * PAD)), h = Math.round(vh * (1 + 2 * PAD)), s = view.s;
   if (sheet.width !== Math.round(w * dpr) || sheet.height !== Math.round(h * dpr)) { sheet.width = Math.round(w * dpr); sheet.height = Math.round(h * dpr); }
-  const g = sg, X0 = w / 2 - view.cx * s, Y0 = h / 2 - view.cy * s;
+  const g = sg, X0 = w / 2 - view.cx * s, Y0 = h / 2 - view.cy * s, sat = SAT.on;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  g.fillStyle = '#ebe2cf'; g.fillRect(0, 0, w, h);
-  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = Math.max(.22, Math.min(.85, .85 - (s - .2) * .6)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.fillStyle = sat ? '#5d6657' : '#ebe2cf'; g.fillRect(0, 0, w, h);
+  if (sat) paintSat(g, X0, Y0, w, h, s);
+  else { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = Math.max(.22, Math.min(.85, .85 - (s - .2) * .6)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if(regionRelief) { const b=regionData.bbox; g.globalAlpha *= .65; g.drawImage(regionRelief,X0+X(b.w)*s,Y0+Y(b.n)*s,(X(b.e)-X(b.w))*s,(Y(b.s)-Y(b.n))*s); }
   // Paint original high-resolution relief on an opaque local base to avoid a seam/double shading.
   g.restore(); g.save(); g.fillStyle='#ebe2cf'; g.fillRect(X0,Y0,W*s,H*s);
   g.globalCompositeOperation='multiply'; g.globalAlpha=Math.max(.22,Math.min(.85,.85-(s-.2)*.6));
-  g.drawImage(relief, X0, Y0, W * s, H * s); g.restore();
+  g.drawImage(relief, X0, Y0, W * s, H * s); g.restore(); }
   // world-space drawing: widths are given in screen pixels and divided by the scale
   g.setTransform(dpr * s, 0, 0, dpr * s, dpr * X0, dpr * Y0);
   const px = v => v / s;
-  g.save(); g.clip(P.outside,'evenodd'); g.lineJoin=g.lineCap='round';
+  if (!sat) { g.save(); g.clip(P.outside,'evenodd'); g.lineJoin=g.lineCap='round';
   for(const pass of [0,1]) for(const m of [0,1,2]) {
     const width=Math.max(m===2?2.2:m===1?1.5:.7,Math.min(12,[6,9,12][m]*s));
     g.lineWidth=px(width+(pass===0?1.2:0)); g.strokeStyle=pass===0?'rgba(89,99,90,.52)':m===2?'#e0d4ac':'#f5f0e5'; g.stroke(regionPaths[m]);
   }
   g.restore();
-  g.globalCompositeOperation = 'multiply'; for (const [f, p] of P.fills) { g.fillStyle = f; g.fill(p); } g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'multiply'; for (const [f, p] of P.fills) { g.fillStyle = f; g.fill(p); } g.globalCompositeOperation = 'source-over'; }
+  if (!sat) {
   if (s > .25) { const pat = g.createPattern(hatch, 'repeat'); pat.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, 0, 0])); g.fillStyle = pat; g.fill(P.hatch); }
   if (s > .12) { g.fillStyle = s > .8 ? '#d9c9a8' : '#d3c29f'; g.fill(P.blds); if (s > .9) { g.strokeStyle = 'rgba(31,42,68,.35)'; g.lineWidth = px(.6); g.stroke(P.blds); } }
   g.fillStyle = 'rgba(122,74,140,.10)'; g.fill(P.hist);
@@ -1826,26 +1888,29 @@ function renderBase() {
     g.lineWidth = px(pass === 2 ? rw[m] : pass === 1 ? rw[m] + Math.max(3.4, 4.5 * Math.min(s, 1.2)) : rw[m] + (m ? 2.2 : 1.4));
     g.globalAlpha = pass === 0 ? .55 : 1; g.stroke(pass === 1 ? P.roadSw[m] : P.road[m]); g.globalAlpha = 1;
   }
+  g.restore(); }
+  g.save(); g.clip(P.rings, 'evenodd');
   if (showLayer('sidewalk')) { const sw = Math.max(1.8, Math.min(4, 2.6 * s)); g.strokeStyle = 'rgba(251,246,234,.9)'; g.lineWidth = px(sw + 2); g.stroke(P.sidewalks); g.strokeStyle = SW; g.lineWidth = px(sw); g.stroke(P.sidewalks); }
   g.restore();
   g.strokeStyle = '#2f6b3a'; g.lineWidth = px(Math.max(2, Math.min(3.6, 2.8 * s))); g.setLineDash([px(6), px(4)]); g.lineCap = 'butt'; g.stroke(P.trails); g.setLineDash([]);
   g.strokeStyle = '#1f2a44'; g.lineWidth = px(2.2); g.stroke(P.rail); g.lineWidth = px(7); g.setLineDash([px(1.5), px(7)]); g.stroke(P.rail); g.setLineDash([]);
-  g.fillStyle = 'rgba(205,213,208,.32)'; g.fill(P.outside, 'evenodd');
+  if (!sat) { g.fillStyle = 'rgba(205,213,208,.32)'; g.fill(P.outside, 'evenodd'); }
   // Context only: county municipal polygons are clipped away from Lebo's existing boundary.
   g.save(); g.clip(P.outside, 'evenodd');
-  for (const m of neighbors) { g.fillStyle = m.shade; g.globalAlpha = .12; g.fill(m.path, 'evenodd'); g.globalAlpha = 1; g.strokeStyle = 'rgba(105,117,111,.42)'; g.lineWidth = px(.8); g.stroke(m.path); }
+  for (const m of neighbors) { if (!sat) { g.fillStyle = m.shade; g.globalAlpha = .12; g.fill(m.path, 'evenodd'); g.globalAlpha = 1; } g.strokeStyle = 'rgba(105,117,111,.42)'; g.lineWidth = px(.8); g.stroke(m.path); }
   g.restore();
   g.strokeStyle = '#7a4a8c'; g.lineWidth = px(2); g.setLineDash([px(7), px(4)]); g.stroke(P.hist); g.setLineDash([]);
   paintHoods(g, s, px);
   paintBus(g, s, px);
   // Gently lower the entire surrounding map while retaining terrain and street detail.
   g.fillStyle='rgba(48,62,54,.055)'; g.fill(P.outside,'evenodd');
-  paintDestinations(g,s,px);
-  paintRaisedLebo(g, s, px);
+  paintDestinations(g,s,px,sat);
+  paintRaisedLebo(g, s, px, sat);
   base = { cx: view.cx, cy: view.cy, s, w, h }; baseStale = false;
 }
-function paintDestinations(g,s,px) {
+function paintDestinations(g,s,px,sat) {
   for(const d of DESTINATIONS) {
+    if(sat && d.rings.length) { g.save();g.lineJoin='round';g.strokeStyle='rgba(255,249,223,.9)';g.lineWidth=px(3);g.stroke(d.path);g.restore();continue; }
     if(!d.rings.length) {
       g.save(); g.lineJoin=g.lineCap='round'; g.shadowColor='rgba(25,48,35,.35)';g.shadowBlur=5*dpr;g.shadowOffsetY=4*dpr;
       g.strokeStyle='#162e23';g.lineWidth=px(7);g.stroke(d.trail);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
@@ -1894,8 +1959,9 @@ function drawDestinationLabels() {
   ctx.restore();
 }
 // A raised cartographic edge, with the mapped surface and all hit targets unchanged.
-function paintRaisedLebo(g, s, px) {
+function paintRaisedLebo(g, s, px, sat) {
   const depth = 7;
+  if (!sat) {
   g.save();
   // Only the exterior receives the drop shadow and side wall; interior roads stay clear.
   g.clip(P.outside, 'evenodd');
@@ -1906,7 +1972,7 @@ function paintRaisedLebo(g, s, px) {
   g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
   // Narrow layered sides give the boundary thickness without flattening neighboring terrain.
   g.strokeStyle = '#7d877a'; g.lineWidth = px(1); g.stroke(P.rings);
-  g.restore();
+  g.restore(); }
   g.save(); g.clip(P.rings, 'evenodd');
   g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,252,232,.92)'; g.lineWidth = px(4); g.stroke(P.rings);
   g.restore();
@@ -2004,7 +2070,9 @@ function compass() { const x = vw - 46, y = vh - 70; ctx.save(); ctx.translate(x
   ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(5, 0); ctx.lineTo(-5, 0); ctx.closePath(); ctx.stroke(); ctx.font = '400 12px "Young Serif", serif'; ctx.textAlign = 'center'; ctx.fillText('N', 0, -30); ctx.restore(); }
 function scalebar() { const ft = [100, 250, 500, 1000, 2000, 5280], target = 110 / view.s * 3.28084; const f = ft.reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a); const px = f / 3.28084 * view.s;
   const x = 20, y = vh - 26; ctx.fillStyle = '#1f2a44'; ctx.fillRect(x, y, px, 3); ctx.fillRect(x, y - 5, 1.5, 8); ctx.fillRect(x + px - 1.5, y - 5, 1.5, 8);
-  ctx.font = '600 11px "Work Sans", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(f === 5280 ? '1 mile' : `${f.toLocaleString()} ft`, x, y - 6); ctx.textBaseline = 'middle'; }
+  ctx.font = '600 11px "Work Sans", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(f === 5280 ? '1 mile' : `${f.toLocaleString()} ft`, x, y - 6);
+  if (SAT.on) { ctx.font = '500 10px "Work Sans", sans-serif'; ctx.textBaseline = 'bottom'; halo(SAT.county ? 'Imagery: Allegheny County 2017 (PASDA), USGS' : 'Imagery: USGS', x, vh - 6); }
+  ctx.textBaseline = 'middle'; }
 
 // ---- popup ----
 const pop = document.getElementById('pop');
@@ -2128,6 +2196,8 @@ const zoomBy = f => goTo(view.cx, view.cy, view.s * f);
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.6));
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.6));
 document.getElementById('zregion').addEventListener('click', () => { closeSpot(); active = null; const b=regionData?.bbox; if(b) fit([X(b.w),Y(b.n),X(b.e),Y(b.s)],false); else fit(tb); });
+document.getElementById('satBtn').addEventListener('click', () => setSat(!SAT.on));
+if (SAT.on) setSat(true, false);
 document.getElementById('zall').addEventListener('click', () => { closeSpot(); active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); fit(tb); dirty = true; });
 
 // ---- home ----
@@ -3248,7 +3318,7 @@ function setPlace(p) {
   $d('pfDropLabel').hidden=!p?.drop;$d('pfDrop').classList.toggle('on',!!p?.drop);if(p&&!p.drop)$d('pfPlace').value=p.label;dirty=true;
 }
 function returnToPlanLocation() {
-  DADS.dropMode=false;$d('dropHint').hidden=true;cv.style.cursor='';
+  DADS.dropMode=false;satForPick(false);$d('dropHint').hidden=true;cv.style.cursor='';
   openModal('composer');cStep('where');savePlanDraft();
 }
 function pickPlanPin(mx,my) {
@@ -3257,7 +3327,7 @@ function pickPlanPin(mx,my) {
   setPlace({drop:true,x,y,label:'Dropped pin'});$d('pfPlace').value='';$d('pfDropLabel').value='';
   returnToPlanLocation();$d('pfDropLabel').focus();
 }
-$d('pfDrop').onclick=()=>{savePlanDraft();closeSpot();closeModal('composer');DADS.dropMode=true;$d('dropHint').firstChild.textContent='Tap the map to choose your meeting spot. ';$d('dropCancel').textContent='Back to event';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';cv.focus({preventScroll:true});};
+$d('pfDrop').onclick=()=>{savePlanDraft();closeSpot();closeModal('composer');DADS.dropMode=true;satForPick(true);$d('dropHint').firstChild.textContent='Tap the map to choose your meeting spot. ';$d('dropCancel').textContent='Back to event';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';cv.focus({preventScroll:true});};
 $d('dropCancel').onclick=()=>HOOD_CHOICE.picking?returnHoodChooser():PLACE_ADD.picking?returnPlaceAdd():returnToPlanLocation();
 document.addEventListener('keydown',e=>{if(HOOD_CHOICE.picking&&e.key==='Escape'){e.preventDefault();returnHoodChooser();return;}if(PLACE_ADD.picking&&e.key==='Escape'){e.preventDefault();returnPlaceAdd();return;}if(DADS.dropMode&&e.key==='Escape'){e.preventDefault();returnToPlanLocation();}});
 $d('pfPlace').oninput=e=>{setPlace(null);const ul=$d('pfPlaceRes'),t=norm(e.target.value.trim());ul.replaceChildren();savePlanDraft();if(t.length<2){ul.hidden=true;return;}
@@ -3747,9 +3817,9 @@ function openCommunityPlace(p,fly=true){
 async function loadCommunityPlaces(){try{const d=await apiCall('/api/places/community');COMMUNITY_PLACES.splice(0,COMMUNITY_PLACES.length,...d.places);const box=$d('communityPlaceList');box.replaceChildren();if(!d.places.length)box.textContent='No suggestions approved yet. Add a favorite spot above.';for(const p of d.places){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=p.name+' · '+p.category;b.onclick=()=>openCommunityPlace(p);box.append(b);}for(const p of d.places){if(!PUBLIC_PLACES.some(x=>x.key===p.key))PUBLIC_PLACES.push({key:p.key,label:p.name,kind:p.category,x:p.x,y:p.y,k:norm(p.name+' '+p.category+' '+p.address)});}dirty=true;}catch{$d('communityPlaceList').textContent='Community places could not load.';}}
 function drawCommunityPlaces(){if(!showLayer('community'))return;for(const p of COMMUNITY_PLACES){const x=sx(p.x),y=sy(p.y);if(x<0||y<0||x>vw||y>vh)continue;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#29794d';ctx.fill();}}
 function communityPlaceHit(mx,my){if(!showLayer('community'))return false;const p=COMMUNITY_PLACES.filter(p=>Math.hypot(sx(p.x)-mx,sy(p.y)-my)<15).sort((a,b)=>Math.hypot(sx(a.x)-mx,sy(a.y)-my)-Math.hypot(sx(b.x)-mx,sy(b.y)-my))[0];if(!p)return false;openCommunityPlace(p,false);return true;}
-function returnPlaceAdd(){PLACE_ADD.picking=false;$d('dropHint').hidden=true;cv.style.cursor='';$d('addPlaceLocation').textContent=PLACE_ADD.point?'Location selected ✓ — change it if needed.':'Choose an address suggestion or a map pin.';openModal('addPlaceModal');}
+function returnPlaceAdd(){PLACE_ADD.picking=false;satForPick(false);$d('dropHint').hidden=true;cv.style.cursor='';$d('addPlaceLocation').textContent=PLACE_ADD.point?'Location selected ✓ — change it if needed.':'Choose an address suggestion or a map pin.';openModal('addPlaceModal');}
 $d('addMapPlace').onclick=()=>{if(!DADS.me){openAuth();return;}$d('addPlaceError').hidden=true;openModal('addPlaceModal');};
-$d('addPlacePin').onclick=()=>{closeSpot();closeModal('addPlaceModal');PLACE_ADD.picking=true;$d('dropHint').firstChild.textContent='Tap the map at the public place. ';$d('dropCancel').textContent='Back to place';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';};
+$d('addPlacePin').onclick=()=>{closeSpot();closeModal('addPlaceModal');PLACE_ADD.picking=true;satForPick(true);$d('dropHint').firstChild.textContent='Tap the map at the public place. ';$d('dropCancel').textContent='Back to place';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';};
 $d('addPlaceAddress').oninput=e=>{PLACE_ADD.point=null;$d('addPlaceLocation').textContent='Choose an address suggestion or a map pin.';const q=norm(e.target.value),ul=$d('addPlaceResults');ul.replaceChildren();ul.hidden=q.length<2;if(ul.hidden)return;const hits=addrs.filter(a=>q.split(/\s+/).every(t=>a.k.includes(t))).slice(0,8);for(const a of hits){const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=a.a;b.onclick=()=>{PLACE_ADD.point={x:a.x,y:a.y};e.target.value=a.a;ul.hidden=true;$d('addPlaceLocation').textContent='Address selected ✓';};li.append(b);ul.append(li);}if(!hits.length)ul.innerHTML='<li class="empty">No local match. Enter the address and choose its location on the map.</li>';};
 $d('submitMapPlace').onclick=()=>busy($d('submitMapPlace'),async()=>{const err=$d('addPlaceError');err.hidden=true;try{if(!PLACE_ADD.point)throw Error('Choose an address suggestion or a map pin first.');const d=await apiCall('/api/places/submissions',{method:'POST',body:{name:$d('addPlaceName').value,category:$d('addPlaceCategory').value,address:$d('addPlaceAddress').value,website:$d('addPlaceWebsite').value,...PLACE_ADD.point}});const box=$d('addPlaceSuccess');box.hidden=false;box.replaceChildren();const msg=document.createElement('p');msg.textContent=d.duplicate?'This place is already listed or awaiting review.':'Thanks! Your place is waiting for organizer review. You can find it under My place submissions.';box.append(msg);const plan=document.createElement('button');plan.className='btn';plan.type='button';plan.textContent='Create an event here';plan.onclick=()=>{closeModal('addPlaceModal');startPlan(false);prefillPlanPlace(d.place.key.startsWith('community:')?{key:d.place.key,label:d.place.name,x:d.place.x,y:d.place.y}:{drop:true,label:d.place.name,x:d.place.x,y:d.place.y});};box.append(plan);const more=document.createElement('button');more.className='btn ghost';more.type='button';more.textContent='Add another place';more.onclick=()=>{for(const id of ['addPlaceName','addPlaceAddress','addPlaceWebsite'])$d(id).value='';PLACE_ADD.point=null;box.hidden=true;$d('addPlaceModal').querySelector('.stack').hidden=false;$d('addPlaceLocation').textContent='Choose an address suggestion or a map pin.';};box.append(more);$d('addPlaceModal').querySelector('.stack').hidden=true;}catch(e){err.textContent=e.message;err.hidden=false;}});
 async function listPersonalPlaces(mode){if(!DADS.me){openAuth();return;}const uid=DADS.me.id;$d('placeListTitle').textContent=mode==='review'?'Review suggested places':mode==='favorites'?'Saved places':'My place submissions';const box=$d('personalPlaceList');box.textContent='Loading…';openModal('placeListModal');try{const d=await apiCall('/api/places/'+mode);if(DADS.me?.id!==uid)return;box.replaceChildren();if(!d.places.length)box.textContent=mode==='favorites'?'Open any place and tap Save place to keep it here.':'No places here yet.';for(const p of d.places){const card=document.createElement('div');card.className='card';const title=document.createElement('b');title.textContent=p.name;card.append(title);const detail=document.createElement('p');detail.className='fine';detail.textContent=[p.category,p.address,p.status].filter(Boolean).join(' · ');card.append(detail);if(p.duplicates?.length){const note=document.createElement('p');note.className='fine';note.textContent='Check for duplicates: '+p.duplicates.map(x=>x.name).join(', ');card.append(note);}if(p.status!=='rejected'){const view=document.createElement('button');view.type='button';view.className='btn ghost';view.textContent='View on map';view.onclick=()=>{closeModal('placeListModal');openCommunityPlace(p);};card.append(view);}if(mode==='review'){for(const [status,label] of [['approved','Approve for map'],['rejected','Decline']]){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>busy(b,async()=>{try{await apiCall('/api/places/review',{method:'POST',body:{id:Number(p.key.slice(10)),status}});card.remove();loadCommunityPlaces();}catch(e){toast(e.message);}});card.append(b);}}box.append(card);}}catch(e){box.textContent=e.message;}}
