@@ -11,7 +11,9 @@ export function setupUpdates(config,fetcher,app,plugin=LiveUpdate) {
     if(!ready||checking)return;checking=true;lastCheck=Date.now();
     try{
       const [{channel},{bundleIds:blocked},{bundleId:current}]=await Promise.all([plugin.getChannel(),plugin.getBlockedBundles(),plugin.getCurrentBundle()]);
-      const r=await fetcher(config.apiBase+'/mobile-release.json',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+      const opts={credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)};
+      let r=/^[a-f0-9]{32}$/.test(channel||'')?await fetcher(config.apiBase+'/mobile-release/'+channel+'.json',opts):null;
+      if(!r||r.status===404)r=await fetcher(config.apiBase+'/mobile-release.json',opts);
       if(!r.ok)throw Error('Update service unavailable');const m=await r.json();
       if(m.compatibility!==channel){state.status='A store update is needed for the latest version';return;}
       if(!eligibleRelease(m,channel,config,blocked)){state.status='Keeping the working version';return;}

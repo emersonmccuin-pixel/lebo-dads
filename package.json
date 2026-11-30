@@ -11,7 +11,7 @@
     "mobile:build": "node mobile/build.mjs",
     "mobile:sync": "npm run mobile:build && cap sync && node mobile/configure.mjs",
     "test:mobile": "node --test tests/*.test.mjs",
-    "release:prepare": "npm run test:mobile && node mobile/publish.mjs",
+    "release:prepare": "npm run test:mobile && node mobile/release-all.mjs",
     "build": "npm run release:prepare",
     "test:e2e": "playwright test"
   },

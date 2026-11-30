@@ -12,5 +12,7 @@ const signature=sign('RSA-SHA256',zip,key).toString('base64');
 if(!verify('RSA-SHA256',zip,await readFile('mobile/update-public.pem'),Buffer.from(signature,'base64')))throw Error('Update signing key does not match the installed public key.');
 const bundleId='release-'+checksum.slice(0,24);
 const manifest={schema:1,bundleId,compatibility:info.compatibility,sourceSha256:info.sourceSha256,revision:info.revision,builtAt:info.builtAt,checksum,signature,url:info.apiBase+'/mobile-releases/'+bundleId+'.zip'};
-await mkdir('release',{recursive:true});await writeFile('release/'+bundleId+'.zip',zip);await writeFile('release/latest.json',JSON.stringify(manifest,null,2));
+await mkdir('release',{recursive:true});await writeFile('release/'+bundleId+'.zip',zip);if(!/^[a-f0-9]{32}$/.test(manifest.compatibility))throw Error('Unexpected compatibility channel.');
+await writeFile('release/channel-'+manifest.compatibility+'.json',JSON.stringify(manifest,null,2));
+if(process.env.LEBO_PUBLISH_LATEST!=='0')await writeFile('release/latest.json',JSON.stringify(manifest,null,2));
 console.log('Prepared signed mobile update '+bundleId+' ('+zip.length+' bytes).');

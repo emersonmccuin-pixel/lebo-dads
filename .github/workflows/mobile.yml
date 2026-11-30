@@ -156,10 +156,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --global @railway/cli@5.77.0
-      - name: Publish web and signed mobile bundle from the same revision
+      - name: Install Railway CLI (retries transient download failures)
+        run: |
+          for attempt in 1 2 3 4; do
+            npm install --global @railway/cli@5.77.0 && exit 0
+            echo "Install attempt $attempt failed; retrying"; sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Publish web and signed mobile bundles from the same revision
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: railway up --service 17813b40-9208-4734-8e6e-e2efabc74191 --environment dbbf3a9d-eef4-4665-88e7-ab3d1513198a --ci
-      - name: Check published mobile manifest
-        run: curl --fail --retry 5 --retry-delay 5 https://web-production-80b85f15.up.railway.app/mobile-release.json
+      - name: Check published Android and iPhone update manifests
+        run: |
+          npm ci --ignore-scripts
+          base=https://web-production-80b85f15.up.railway.app
+          curl --fail --retry 5 --retry-delay 5 "$base/mobile-release.json"
+          for app in app.lebodads.preview app.lebodads; do
+            channel=$(LEBO_APP_ID=$app node --input-type=module -e "import {nativeFingerprint} from './mobile/compatibility.mjs'; console.log(await nativeFingerprint())")
+            curl --fail --retry 5 --retry-delay 5 "$base/mobile-release/$channel.json"
+          done
