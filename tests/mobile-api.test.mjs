@@ -35,6 +35,9 @@ test('web and native sessions stay isolated; native logout revokes its device',a
     assert.equal((await fetch(base+'/api/me',{headers:{Cookie:cookie}})).status,200);
     const preflight=await call('/api/native/device',{method:'OPTIONS'});assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),'capacitor://localhost');
     assert.equal((await fetch(base+'/server/native.mjs')).status,404);
+  }catch(error){
+    error.message += '\nIsolated test server output:\n' + output;
+    throw error;
   }finally{
     server.kill();await new Promise(resolve=>{if(server.exitCode!==null)resolve();else server.once('exit',resolve);});
     await rm(uploads,{recursive:true,force:true});

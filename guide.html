@@ -286,7 +286,7 @@ section.sec { padding: 26px 0 8px; border-bottom: 1px solid var(--rule); scroll-
 .key input:focus-visible + i { outline: 2px solid var(--uptown); outline-offset: 2px; }
 .key label:has(input:not(:checked)) { color: var(--ink-soft); }
 .zoom { position: absolute; z-index: 2; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 14px); display: grid; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fbf7ee; }
-.zoom button { all: unset; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; font: 500 18px/1 var(--f-body); color: var(--ink); }
+.zoom button { all: unset; cursor: pointer; width: 44px; height: 44px; box-sizing:border-box; display: grid; place-items: center; font: 500 18px/1 var(--f-body); color: var(--ink); }
 .zoom button + button { border-top: 1.5px solid var(--ink); }
 .zoom button:hover { background: var(--paper-2); }
 .zoom button:focus-visible { outline: 2px solid var(--uptown); outline-offset: -3px; }
@@ -463,9 +463,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .when[hidden] { display: none !important; }
 .review { font: 400 14px/1.5 var(--f-body); background: #fff; border-radius: 10px; padding: 10px 12px; }
 .review:empty { display: none; }
-.toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); max-width: calc(100% - 32px); box-sizing: border-box; background: var(--ink); color: var(--paper); font: 500 14px/1.4 var(--f-body); padding: 11px 18px; border-radius: 999px; box-shadow: var(--shadow); text-align: center; }
+.toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); width: min(360px, calc(100vw - 32px)); max-width: calc(100vw - 32px); box-sizing: border-box; background: var(--ink); color: var(--paper); font: 500 13px/1.45 var(--f-body); padding: 12px 16px; border-radius: 12px; box-shadow: var(--shadow); text-align: left; overflow-wrap: anywhere; }
 .toast[hidden] { display: none !important; }
-.drop-hint { position: fixed; z-index: 12; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 68px); background: var(--uptown); color: #fff; font: 600 14px var(--f-body); padding: 10px 16px; border-radius: 999px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; }
+.drop-hint { position: fixed; z-index: 12; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 68px); background: var(--uptown); color: #fff; font: 600 14px var(--f-body); padding: 10px 16px; border-radius: 16px; max-width:calc(100vw - 32px); width:max-content; box-sizing:border-box; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; }
 .drop-hint[hidden] { display: none !important; }
 .drop-hint .link { color: #fff; }
 .hh-prompt { display: grid; gap: 10px; padding: 14px; border: 1.5px solid var(--parks); border-radius: 12px; background: #eef4e6; font: 500 14px/1.45 var(--f-body); }
@@ -566,7 +566,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .thread-full { display: grid; gap: 8px; padding: 16px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 14px; }
 .thread-full h2 { margin: 0; font: 400 24px/1.15 var(--f-display); text-wrap: balance; }
 .thread-full .body { font: 400 15px/1.55 var(--f-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.reply { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 10px 12px; background: #fff; border-radius: 12px; }
+.reply { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; padding: 10px 12px; background: #fff; border-radius: 12px; }
 .reply b { font: 600 13px var(--f-body); }
 .reply .op { font: 700 9px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 3px 5px; border-radius: 3px; margin-left: 4px; vertical-align: 2px; }
 .reply .rb { font: 400 14px/1.5 var(--f-body); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -815,13 +815,17 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .hp-search-tools { margin:0 0 12px; }
 .hp-search-tools > summary { padding:12px 0; cursor:pointer; font-weight:600; }
 @media(max-width:820px){#pane-happening .pane-head { margin-bottom:12px; } #pane-happening .pane-head h2{font-size:26px;} .hp-mode .seg-b{min-height:44px;box-sizing:border-box;} .plan-invite p{max-width:180px;} }
+.play-detail-row{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;margin:10px 0}.play-detail-row small{display:block}.place-rating-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}.place-rate-button{min-height:44px;font-weight:600}.place-rating-editor{padding:12px;margin:4px 0 8px;border-radius:12px;background:#eee6d7}.place-rating-editor[hidden]{display:none!important}.place-rating-label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}.place-rating-label output{font-size:18px;color:#29794d}.place-rating-editor input[type=range]{display:block;width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-y}.place-rating-editor input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(to right,#29794d var(--rating-fill),#cbbfa9 var(--rating-fill))}.place-rating-editor input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:50%;margin-top:-9.5px;background:#29794d;border:3px solid #fbf6ea;box-shadow:0 1px 4px #0003}.place-rating-editor input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:#cbbfa9}.place-rating-editor input[type=range]::-moz-range-progress{height:5px;background:#29794d}.place-rating-editor input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#29794d;border:3px solid #fbf6ea}.place-rating-editor input:focus-visible{outline:2px solid #29794d;outline-offset:2px;border-radius:8px}.place-rating-ends{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#606b7f;margin-bottom:12px}.place-save-button{min-height:40px;font-size:12px}#popCommunity{max-height:none;overflow:visible;border-top:1px solid #d9cbb0;margin-top:10px;padding-top:10px}#personalPlaceList>*{min-width:0;overflow-wrap:anywhere}#addPlaceSuccess[hidden]{display:none!important}
+#locateMe{min-width:44px;min-height:44px}#locateMe[data-state="on"]{color:#1675d1;background:#e4f1ff}#locateMe[data-state="waiting"]{color:#1675d1;background:#e4f1ff;opacity:.65}.zoom button svg{pointer-events:none}
+.pop{display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.pop>*{flex-shrink:0;min-width:0}.pop-info{max-height:none;overflow:visible;min-width:0}.pi-play{gap:8px;padding-top:10px}.playground-edit-action{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f2ecdf;font:600 13px/1.4 var(--f-body);color:var(--ink);cursor:pointer;white-space:normal;list-style:none}.playground-edit-action::-webkit-details-marker{display:none}.playground-edit-action::after{content:'+';font-size:20px;line-height:1;flex:none}.play-editor[open]>.playground-edit-action::after{content:'−'}.playground-edit-action:focus-visible{outline:2px solid var(--uptown);outline-offset:2px}
+.reply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:4px}.reply-actions .link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:8px 6px;margin:0;line-height:1.3}
 </style>
 
 <div class="app" id="app">
   <div class="mapwrap" id="mapwrap">
     <canvas id="map" tabindex="0" role="img" aria-label="Map of Mt. Lebanon. Arrow keys pan; plus and minus zoom. Use search or Explore lists to select a place."></canvas>
-    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township">⤢</button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region" style="font-size:10px;font-weight:600">Region</button></div>
-    <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Plan something here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
+    <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
+    <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Plan something here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
     <div class="key" id="key">
       <button class="key-toggle" id="keyToggle" type="button" aria-expanded="false">Map layers</button>
       <div class="key-body" id="keyBody">
@@ -856,15 +860,15 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   <aside class="sheet" id="sheet" data-size="half" aria-label="Panel">
     <div class="ux-view"><button class="link" id="uxLayout" type="button" aria-pressed="false">Expand list</button></div><button class="grip" id="grip" type="button" aria-label="Resize the panel"><span></span></button>
     <nav class="tabbar" id="tabbar" aria-label="Sections">
-      <button class="tab on" type="button" data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span>Explore</span></button>
-      <button class="tab" type="button" data-tab="happening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>What’s Happening</span><b class="badge" id="badgeNow" hidden></b></button>
+      <button class="tab on" type="button" data-tab="happening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Happening</span><b class="badge" id="badgeNow" hidden></b></button>
       <button class="tab" type="button" data-tab="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12.5h5"/></svg><span>Board</span><b class="badge" id="badgeBoard" hidden></b></button>
       <button class="tab" type="button" data-tab="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.1 4.6 1.8 5.3 4.8"/></svg><span>Members</span><b class="badge" id="badgeFriends" hidden></b></button>
+      <button class="tab" type="button" data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span>Explore</span></button>
       <button class="tab" type="button" data-tab="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/></svg><span>You</span></button>
     </nav>
 
     <!-- EXPLORE: the walking guide -->
-    <div class="pane" id="pane-explore">
+    <div class="pane" id="pane-explore" hidden>
       <div class="scroll" id="guide">
         <header class="masthead">
           <div class="kicker"><span>Your neighborhood guide</span><span>Mt. Lebanon, Pa.</span></div>
@@ -884,6 +888,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <button class="btn ghost wide" id="placeMore" type="button" hidden>Show more</button>
           </div>
         </details>
+        <div class="row-btns"><button class="btn" id="addMapPlace" type="button">+ Add a place</button><button class="btn ghost" id="savedMapPlaces" type="button">Saved places</button></div>
+        <p class="fine">Know a good spot? Add it to the map. <button class="link" id="helpPlaygrounds" type="button">Help fill in playground details →</button></p>
+        <details id="communityPlaces" class="explore-tools"><summary>Places added by dads</summary><p class="fine">Reviewed local suggestions. Tap a place to rate it, save it or plan a meetup.</p><button class="link" id="myPlaceSubmissions" type="button">My place submissions</button><div id="communityPlaceList" class="stack"></div></details>
         <details id="southHillsDestinations" class="explore-tools"><summary>Places to go</summary><p class="fine">Find a spot in Lebo and around the region, then invite other dads along.</p><div id="destinationList" class="row-btns" style="display:grid;grid-template-columns:minmax(0,1fr)"></div></details>
         <details id="walkTools" class="explore-tools"><summary>Walking directions & home</summary>
         <div class="home-tools">
@@ -898,7 +905,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           <ul class="results" id="fromRes" hidden></ul>
           <div class="dir-row"><span class="ab b">B</span><input class="search" id="to" type="search" placeholder="To: address or place" autocomplete="off" aria-label="Destination"></div>
           <ul class="results" id="toRes" hidden></ul>
-          <div class="dir-actions"><button class="btn ghost" id="fromHome" type="button" hidden>Start from my home</button><button class="btn ghost" id="swap" type="button">Swap</button><button class="btn ghost" id="clearRoute" type="button" hidden>Clear</button></div>
+          <div class="dir-actions"><button class="btn ghost" id="fromCurrent" type="button">Start from my location</button><button class="link" id="stopLocation" type="button" hidden>Turn off live location</button><button class="btn ghost" id="fromHome" type="button" hidden>Start from my home</button><button class="btn ghost" id="swap" type="button">Swap</button><button class="btn ghost" id="clearRoute" type="button" hidden>Clear</button></div>
           <div class="route" id="route" hidden>
             <div class="big" id="rTime"></div>
             <div class="stats" id="rStats"></div>
@@ -935,7 +942,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     </div>
 
     <!-- HAPPENING -->
-    <div class="pane" id="pane-happening" hidden>
+    <div class="pane" id="pane-happening">
       <div class="scroll">
         <div class="pane-head"><h2>What’s Happening</h2></div>
         <div class="plan-invite"><p>Share a plan. Get out with other Lebo dads.</p><button class="btn" id="newPost" type="button">+ Post a plan</button></div>
@@ -1092,7 +1099,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <div class="scroll"><button class="link" id="aboutLebo" type="button">What is Lebo Dads?</button><div class="block"><h2>My plans</h2><p class="fine" id="myPlansState"></p><div class="seg" id="myPlansTabs" data-filter="joined"><button class="seg-b" type="button" data-my="joined">Joining</button><button class="seg-b" type="button" data-my="hosted">Hosting</button><button class="seg-b" type="button" data-my="saved">Saved</button></div><button class="link" type="button" id="myPlansRetry">Refresh my plans</button><ul class="town-list" id="savedPlans"></ul></div>
         <div class="gate" data-gate></div>
         <div class="signed-in" hidden>
-          <div class="card" id="localProfileHelp" hidden><p>Make Lebo Dads useful for you: choose your neighborhoods and add an interest so you can find relevant people and plans.</p><div class="row-btns"><button class="btn ghost" id="setupNeighborhoods" type="button">Choose neighborhoods</button><button class="btn ghost" id="setupInterests" type="button">Add interests</button></div></div><p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
+          <div class="card" id="gettingStarted" hidden><h3>Make yourself at home</h3><p class="fine">A few optional ways to get connected. No rush.</p><ul id="gettingStartedItems"></ul><button class="link" id="dismissGettingStarted" type="button">Dismiss checklist</button></div><div class="card" id="localProfileHelp" hidden><p>Make Lebo Dads useful for you: choose your neighborhoods and add an interest so you can find relevant people and plans.</p><div class="row-btns"><button class="btn ghost" id="setupNeighborhoods" type="button">Choose neighborhoods</button><button class="btn ghost" id="setupInterests" type="button">Add interests</button></div></div><p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
           <div class="hh-prompt" id="hhPrompt" hidden><span id="hhPromptText"></span><div class="row-btns"><button class="btn" id="hhJoin" type="button">Join household</button><button class="btn ghost" id="hhNo" type="button">Not now</button></div></div>
           <div class="profile">
             <div class="face-wrap"><div class="face" id="youFace"></div><button class="face-edit" id="photoBtn" type="button" aria-label="Change profile photo">✎</button></div>
@@ -1169,7 +1176,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <button class="btn ghost" id="openBugs" type="button">Report a bug</button>
           </details>
 
-          <details class="card you-setting" id="adminWrap" hidden><summary><h3>Organizer</h3></summary><button class="btn ghost" id="adminLoad" type="button">Show reports</button><ul class="people" id="adminList"></ul></details>
+          <details class="card you-setting" id="adminWrap" hidden><summary><h3>Organizer</h3></summary><button class="btn ghost" id="reviewMapPlaces" type="button">Review suggested places</button><div id="moderationPanel">
+<p class="fine">Review reports, manage membership and keep a record of decisions. Private messages appear only when reported.</p>
+<div class="row-btns"><button class="btn ghost" id="adminMembers" type="button">Members</button><button class="btn ghost" id="adminLoad" type="button">Reports</button><button class="btn ghost" id="adminHistory" type="button">History</button></div>
+<form id="adminSearchForm"><label for="adminSearch">Find a member by name</label><input class="search" id="adminSearch" maxlength="100" type="search"><button class="btn ghost" type="submit">Search members</button></form>
+<label class="fine" id="adminResolvedWrap"><input id="adminResolved" type="checkbox"> Show resolved reports</label>
+<p id="adminStatus" class="fine" role="status" aria-live="polite"></p><ul class="people" id="adminList"></ul><button class="btn ghost" id="adminMore" type="button" hidden>Load more</button>
+</div></details>
           <p class="fine center"><a href="/privacy">How we handle your information</a></p>
         </div>
       </div>
@@ -1240,13 +1253,18 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <p class="err" id="codeErr" hidden></p>
         <div class="row-btns"><button class="link" id="codeBack" type="button">Use a different email</button><button class="link" id="codeResend" type="button">Send a new code</button></div>
       </div>
+      <div class="step" data-step="inviter" hidden>
+        <p class="stepper">Step 1 of 5</p><h2 id="obInviterTitle">Welcome to Lebo Dads</h2><div id="obInviterFace" class="face"></div>
+        <p class="dek-s" id="obInviterText"></p><p>Make a plan, meet nearby dads and keep the conversation local. Setup takes about a minute.</p>
+        <div class="row-btns"><button class="btn" id="obBegin" type="button">Get started</button><button class="btn ghost" id="obHelloLater" type="button">Say hi after setup</button></div>
+      </div>
       <div class="step" data-step="name" hidden>
-        <p class="stepper">Step 1 of 3</p>
+        <p class="stepper">Step 2 of 5</p>
         <h2>Welcome! What should dads call you?</h2>
         <div class="ob-photo"><div class="face" id="obFace"></div><button class="btn ghost" id="obPhoto" type="button">Add a photo</button><span class="fine">Optional. Location data is removed.</span></div>
         <label class="lab" for="obName">Your name</label>
         <input class="search big-in" id="obName" maxlength="40" autocomplete="given-name" placeholder="e.g. Mike R.">
-        <button class="btn wide" id="obNameNext" type="button">Continue</button>
+        <p class="fine">Keep it neighborly: be respectful, no spam, and ask before sharing photos or personal details about another family.</p><button class="btn wide" id="obNameNext" type="button">Continue</button>
         <button class="link" type="button" data-ob-later>Finish setup later</button>
         <p class="fine">If you finish later, you stay hidden from member search. You can choose your neighborhood and update your profile under You. A home address is never required.</p>
       </div>
@@ -1272,31 +1290,28 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="row-btns"><button class="btn wide" id="obCrewNext" type="button">Continue</button><button class="link" id="obCrewSkip" type="button">Skip</button></div>
       </div>
       <div class="step" data-step="local" hidden>
-        <p class="stepper">Step 2 of 3 · optional</p><h2>Make it local</h2><p class="dek-s">Choose a neighborhood and a few interests to make finding people and plans easier. No address needed.</p>
-        <label class="lab" for="obNeighborhood">Your neighborhood</label><select class="search" id="obNeighborhood"><option value="">Choose later</option></select>
-        <p class="fine">Choose where you live or spend time. No street address or home pin is needed. You can choose more neighborhoods under You.</p>
-        <details class="ux-filter-box"><summary>Choose interests (optional)</summary><div class="chips" id="obLocalInterests"></div></details>
+        <p class="stepper">Step 3 of 5 · optional</p><h2>Make it local</h2><p class="dek-s">Choose a neighborhood and a few interests to make finding people and plans easier. No address needed.</p>
+        <input type="hidden" id="obNeighborhood"><p id="obNeighborhoodName" class="fine">No neighborhood chosen yet.</p><button class="btn ghost" id="obChooseNeighborhood" type="button">Find my neighborhood</button>
+        <p class="fine">Use an address to look up the boundary, or tap the neighborhood on the map. Confirm its name before saving. Only the neighborhood name is saved.</p>
+        <details class="ux-filter-box"><summary>What would you get out for? (optional)</summary><div class="chips" id="obLocalInterests"></div></details><details class="ux-filter-box"><summary>Kids’ age ranges (optional)</summary><p class="fine">Age ranges only; no names, birthdays or schools needed.</p><div class="chips" id="obLocalKids"></div></details>
         <div class="row-btns"><button class="btn wide" id="obLocalNext" type="button">Continue</button><button class="link" id="obLocalSkip" type="button">Skip for now</button></div>
       </div>
       <div class="step" data-step="privacy" hidden>
-        <p class="stepper">Step 3 of 3</p>
+        <p class="stepper">Step 4 of 5</p>
         <h2>Who sees what</h2>
         <p class="dek-s">Your neighborhood choice does not include a street address or home pin. If you optionally add a home address later, it stays private to your household. Choose whether members can find your profile.</p>
         <label class="sw-row"><span><b>Let dads find me</b><small>Members can find your name and neighborhood, plus crew details you choose to share. You can change this under You.</small></span><input type="checkbox" class="switch" id="obDisc"></label>
-        <button class="btn wide" id="obDone" type="button">Finish and explore</button>
+        <button class="btn wide" id="obDone" type="button">Continue to notifications</button>
         <button class="link" type="button" data-ob-later>Finish setup later</button>
         <p class="fine">Finish later keeps you hidden from member search. Home, crew and alerts are optional and available under You.</p>
       </div>
       <div class="step" data-step="alerts" hidden>
-        <p class="stepper">Step 5 of 5</p>
-        <h2>Stay in the loop</h2>
-        <p class="dek-s">We'll let you know about messages, new events and meetups, new Board posts, replies, and people joining your plans. Change any of it later under You → Notification settings.</p>
-        <p class="fine"><b>Hear from</b></p>
-        <div class="sseg seg2" id="obScope" role="radiogroup" aria-label="Hear from"><button type="button" role="radio" data-v="anyone" class="on" aria-checked="true">Everyone</button><button type="button" role="radio" data-v="hood" aria-checked="false">Friends + my neighborhood</button><button type="button" role="radio" data-v="friends" aria-checked="false">Just friends</button></div>
-        <p class="fine"><b>Other neighborhoods</b> (optional) · hear about these too, e.g. the one next door</p>
-        <div class="chips ob-hoods" id="obHoods"></div>
-        <div class="card push-card" id="obPush"></div>
-        <button class="btn wide" id="obFinish" type="button">Finish</button>
+        <p class="stepper">Step 5 of 5 · optional</p><h2>Stay in the loop</h2>
+        <p class="dek-s">Useful updates, without every community post buzzing your phone.</p>
+        <ul><li>Messages, friend requests and replies: on.</li><li>Your plans: join notices, changes, cancellations and reminders on.</li><li>New neighborhood plans and discussions: in the app, with push off.</li><li>Quiet hours: 9 p.m.–8 a.m. Eastern.</li></ul>
+        <p class="fine">These defaults are set when your account is created. You can change them anytime in notification settings. Phone alerts also need your device’s permission.</p>
+        <div class="card push-card" id="obPush"></div><p class="err" id="obPushError" hidden></p>
+        <div class="row-btns"><button class="btn" id="obFinish" type="button">Explore my community</button><button class="link" id="obNotNow" type="button">Not now</button><button class="link" id="obCustomize" type="button">Customize notifications</button></div>
       </div>
     </div>
   </div>
@@ -1369,7 +1384,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <div class="step" data-step="where" hidden>
         <p class="stepper" id="cmpStep2">2 of 3</p>
         <h2>Where?</h2>
-        <input class="search big-in" id="pfPlace" type="search" placeholder="Park, shop, school or field" autocomplete="off">
+        <input class="search big-in" id="pfPlace" type="search" placeholder="Place or street address" aria-label="Meeting place or street address" autocomplete="off">
         <ul class="results" id="pfPlaceRes" hidden></ul>
         <div class="choice-grid">
           <button class="choice" type="button" id="pfDrop"><b>Drop a pin</b><small>Choose the exact meeting spot on the map</small></button>
@@ -1385,7 +1400,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           <button class="choice" type="button" data-vis="friends"><b>All my friends</b><small id="planFriendCount"></small></button>
           <button class="choice" type="button" data-vis="public" id="pfPublic"><b>All Lebo Dads</b><small>Visible to every member.</small></button>
         </div>
-        <button class="choice wide" type="button" data-vis="selected"><b>Specific friends</b><small>Only the people you choose, plus you.</small></button><div id="planSelectedFriends" hidden><label for="planFriendSearch">Find friends to invite</label><input id="planFriendSearch" class="search" type="search"><div id="planFriendList"></div></div><p class="fine" id="pfPublicNote" hidden>Meeting pins can be shared with all members. Choose a public spot, not a house.</p>
+        <button class="choice wide" type="button" data-vis="neighborhoods" id="pfNeighborhoods"><b>My neighborhoods</b><small>Members who share one of your neighborhoods: <span id="planNeighborhoodNames"></span></small></button>
+        <button class="choice wide" type="button" data-vis="selected"><b>Specific friends</b><small>Only the people you choose, plus you.</small></button><div id="planSelectedFriends" hidden><label for="planFriendSearch">Find friends to invite</label><input id="planFriendSearch" class="search" type="search"><div id="planFriendList"></div></div><p class="fine" id="pfPublicNote" hidden>Only the people you pick here see where you’re meeting. Hosting at a home? Choose friends instead of all Lebo Dads.</p>
         <div class="review" id="cmpReview"></div>
         <p class="err" id="pfErr" hidden></p>
         <div class="row-btns"><button class="btn wide" id="pfSubmit" type="button">Post it</button><button class="link" id="cmpBack3" type="button">Back</button></div>
@@ -1416,9 +1432,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     </div>
   </div>
 
+<div class="modal" id="hoodChoiceModal" hidden role="dialog" aria-modal="true" aria-labelledby="hoodChoiceTitle"><div class="modal-card"><button class="x" id="hoodChoiceClose" type="button" aria-label="Close neighborhood finder">×</button><h2 id="hoodChoiceTitle">Find your neighborhood</h2><p class="fine">Choose by location, so you don’t have to guess the name.</p><label class="lab" for="hoodLookupAddress">Look up an address (optional)</label><input class="search" id="hoodLookupAddress" placeholder="House number and street" autocomplete="off"><ul class="results" id="hoodLookupResults" hidden></ul><p class="fine">This lookup does not save your address or put your house on the map.</p><button class="btn ghost wide" id="hoodChooseMap" type="button">Choose on the map</button><p class="fine">Tap anywhere inside your neighborhood—not necessarily your house.</p><p id="hoodChosenName" role="status">No neighborhood selected.</p><p class="err" id="hoodChoiceError" hidden></p><div class="row-btns"><button class="btn" id="hoodConfirm" type="button" disabled>Confirm neighborhood</button><button class="link" id="hoodChoiceCancel" type="button">Cancel</button></div></div></div>
+<div class="modal" id="addPlaceModal" hidden role="dialog" aria-modal="true" aria-labelledby="addPlaceTitle"><div class="modal-card"><button class="x" type="button" data-close aria-label="Close">×</button><h2 id="addPlaceTitle">Add a place</h2><p class="fine">Suggest a public place in Lebo or the South Hills. An organizer checks it before it appears on everyone's map.</p><div class="stack"><label for="addPlaceName">Place name</label><input class="search" id="addPlaceName" maxlength="100" placeholder="e.g. a favorite playground"><label for="addPlaceCategory">Kind of place</label><select class="search" id="addPlaceCategory"><option>Playground</option><option>Park or trail</option><option>Food &amp; drink</option><option>Sports &amp; games</option><option>Family activity</option><option>Other</option></select><label for="addPlaceAddress">Address or nearby street</label><input class="search" id="addPlaceAddress" autocomplete="off" maxlength="200" placeholder="Start typing a local address"><ul class="results" id="addPlaceResults" hidden></ul><button class="btn ghost" id="addPlacePin" type="button">Choose location on map</button><p class="fine" id="addPlaceLocation">Choose an address suggestion or a map pin.</p><label for="addPlaceWebsite">Website (optional)</label><input class="search" id="addPlaceWebsite" type="url" maxlength="500" placeholder="https://"><p class="err" id="addPlaceError" hidden role="alert"></p><button class="btn" id="submitMapPlace" type="button">Submit place for review</button></div><div id="addPlaceSuccess" class="stack" hidden></div></div></div>
+<div class="modal" id="placeListModal" hidden role="dialog" aria-modal="true" aria-labelledby="placeListTitle"><div class="modal-card"><button class="x" type="button" data-close aria-label="Close">×</button><h2 id="placeListTitle">Places</h2><div class="stack" id="personalPlaceList"></div></div></div>
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo"><button class="x" type="button" id="lbClose" aria-label="Close">×</button><img id="lbImg" alt=""></div>
   <input type="file" id="filePick" accept="image/*" hidden>
-  <div class="drop-hint" id="dropHint" hidden>Tap the map where you'll be <button class="link" id="dropCancel" type="button">Cancel</button></div>
+  <div class="drop-hint" id="dropHint" hidden>Tap the map to choose your meeting spot. <button class="link" id="dropCancel" type="button">Back to event</button></div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
@@ -1608,14 +1627,19 @@ SECTIONS.forEach((s, si) => {
 });
 
 const SW = '#e0661f';
-const layer = { sidewalk: true, hoods: true, bus: true, events: true, joinme: true, town: true, ...Object.fromEntries(SECTIONS.map(s => ['sec-' + s.id, true])), ...(store.get('lebo-layers') || {}) };
+// Clean map by default: plans and events only. Place layers appear in context (Explore, picking a plan spot, a walking route) or when turned on.
+const LAYER_DEFAULTS = { sidewalk: false, hoods: false, bus: false, events: true, joinme: true, town: true, ...Object.fromEntries(SECTIONS.map(s => ['sec-' + s.id, false])) };
+const layer = { ...LAYER_DEFAULTS, ...(store.get('lebo-layers-v2') || {}) };
+const placesContext = () => document.getElementById('app').dataset.screen === 'explore' || !!DADS.dropMode;
+const showLayer = k => !!layer[k] || (k === 'sidewalk' ? !!rt : (k === 'hoods' || k.startsWith('sec-')) && placesContext());
+let baseLayerSig = '';
 { const box = document.getElementById('keySecs'); for (const sct of SECTIONS) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" id="k-sec-${sct.id}"><i class="dot" style="background:${sct.col}"></i>${sct.title === 'Riding the T' ? 'T stops' : sct.title}`; box.appendChild(l); } }
 const BASE_LAYERS = ['sidewalk', 'hoods', 'bus'];
 function syncLayerBoxes() { for (const k in layer) { const el = document.getElementById('k-' + k); if (el) el.checked = layer[k]; } }
 syncLayerBoxes();
-for (const k in layer) { const el = document.getElementById('k-' + k); if (el) el.addEventListener('change', e => { layer[k] = e.target.checked; if (BASE_LAYERS.includes(k)) baseStale = true; dirty = true; store.set('lebo-layers', layer); }); }
-document.getElementById('keyAll').addEventListener('click', () => { for (const k in layer) layer[k] = true; active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); syncLayerBoxes(); baseStale = true; dirty = true; store.set('lebo-layers', null); });
-const secShown = sct => layer['sec-' + sct.id] !== false;
+for (const k in layer) { const el = document.getElementById('k-' + k); if (el) el.addEventListener('change', e => { layer[k] = e.target.checked; if (BASE_LAYERS.includes(k)) baseStale = true; dirty = true; store.set('lebo-layers-v2', layer); }); }
+document.getElementById('keyAll').addEventListener('click', () => { for (const k in layer) layer[k] = true; active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); syncLayerBoxes(); baseStale = true; dirty = true; store.set('lebo-layers-v2', layer); });
+const secShown = sct => showLayer('sec-' + sct.id) || sct === active;
 const postShown = p => layer[p.kind === 'event' ? 'events' : 'joinme'] !== false;
 
 // ---- walking network ----
@@ -1683,7 +1707,7 @@ let fitted = false;
 function size() { const r = wrap.getBoundingClientRect(); vw = r.width; vh = r.height; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = vw * dpr; cv.height = vh * dpr; dirty = true; baseStale = true;
   if (!fitted && vw > 100 && vh > 100) { fitted = true; view.s = Math.max(.012, fitScale(tb)); } }
 function visibleMapBox() {
-  const top = 70, sheet = document.getElementById('sheet');
+  const top = Math.max(70, document.getElementById('topbar').getBoundingClientRect().bottom-wrap.getBoundingClientRect().top+12), sheet = document.getElementById('sheet');
   const bottom = matchMedia('(max-width: 820px)').matches ? Math.min(vh - 12, sheet.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 8) : vh - 12;
   return { top, bottom: Math.max(top + 100, bottom), height: Math.max(100, bottom - top) };
 }
@@ -1766,12 +1790,12 @@ function renderBase() {
   const rw = [Math.max(1.6, 9 * s), Math.max(2.4, 12 * s), Math.max(3.4, 16 * s)];
   g.lineCap = g.lineJoin = 'round';
   for (const pass of [0, 1, 2]) for (const m of [0, 1, 2]) {
-    if (pass === 1 && !layer.sidewalk) continue;
+    if (pass === 1 && !showLayer('sidewalk')) continue;
     g.strokeStyle = pass === 2 ? (m === 2 ? '#f4d27a' : '#fbf6ea') : pass === 1 ? SW : '#1f2a44';
     g.lineWidth = px(pass === 2 ? rw[m] : pass === 1 ? rw[m] + Math.max(3.4, 4.5 * Math.min(s, 1.2)) : rw[m] + (m ? 2.2 : 1.4));
     g.globalAlpha = pass === 0 ? .55 : 1; g.stroke(pass === 1 ? P.roadSw[m] : P.road[m]); g.globalAlpha = 1;
   }
-  if (layer.sidewalk) { const sw = Math.max(1.8, Math.min(4, 2.6 * s)); g.strokeStyle = 'rgba(251,246,234,.9)'; g.lineWidth = px(sw + 2); g.stroke(P.sidewalks); g.strokeStyle = SW; g.lineWidth = px(sw); g.stroke(P.sidewalks); }
+  if (showLayer('sidewalk')) { const sw = Math.max(1.8, Math.min(4, 2.6 * s)); g.strokeStyle = 'rgba(251,246,234,.9)'; g.lineWidth = px(sw + 2); g.stroke(P.sidewalks); g.strokeStyle = SW; g.lineWidth = px(sw); g.stroke(P.sidewalks); }
   g.restore();
   g.strokeStyle = '#2f6b3a'; g.lineWidth = px(Math.max(2, Math.min(3.6, 2.8 * s))); g.setLineDash([px(6), px(4)]); g.lineCap = 'butt'; g.stroke(P.trails); g.setLineDash([]);
   g.strokeStyle = '#1f2a44'; g.lineWidth = px(2.2); g.stroke(P.rail); g.lineWidth = px(7); g.setLineDash([px(1.5), px(7)]); g.stroke(P.rail); g.setLineDash([]);
@@ -1807,6 +1831,7 @@ function paintDestinations(g,s,px) {
   }
 }
 function destinationAt(mx,my) {
+  if (!placesContext()) return null;
   // Specific venue pins take priority over the enclosing park footprint.
   let nearest=null, distance=22;
   for(const d of DESTINATIONS)for(const p of d.points){const delta=Math.hypot(sx(p.x)-mx,sy(p.y)-my);if(delta<distance){nearest={d,p};distance=delta;}}
@@ -1818,6 +1843,7 @@ function destinationAt(mx,my) {
   return null;
 }
 function drawDestinationLabels() {
+  if (!placesContext()) return;
   ctx.save();ctx.font='600 12px "Work Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   const occupied=[];
   for(const d of DESTINATIONS)for(const [i,p] of d.points.entries()){
@@ -1858,6 +1884,7 @@ function paintRaisedLebo(g, s, px) {
 const markMoved = () => { lastMove = performance.now(); };
 
 function draw(settled) {
+  const sig = BASE_LAYERS.map(showLayer).join(); if (sig !== baseLayerSig) { baseLayerSig = sig; baseStale = true; }
   if (!base || baseStale || (settled && (base.s !== view.s || base.cx !== view.cx || base.cy !== view.cy))) renderBase();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#ebe2cf'; ctx.fillRect(0, 0, vw, vh);
@@ -1866,6 +1893,7 @@ function draw(settled) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(sheet, sx(left), sy(top), base.w * k, base.h * k);
   drawRoute();
   labels();
+  if(!HOOD_CHOICE.picking){
   drawDestinationLabels();
   if (home) { const x = sx(home.x), y = sy(home.y); ctx.fillStyle = '#d2492a'; ctx.strokeStyle = '#1f2a44'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x + 11, y - 12); ctx.lineTo(x + 8, y - 12); ctx.lineTo(x + 8, y); ctx.lineTo(x - 8, y); ctx.lineTo(x - 8, y - 12); ctx.lineTo(x - 11, y - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1882,7 +1910,10 @@ function draw(settled) {
   drawPlaces();
   drawBusStops();
   drawTown();
+  drawCommunityPlaces();
   drawDads();
+  }
+  drawCurrentLocation();
   compass(); scalebar();
   placePop();
 }
@@ -1961,9 +1992,9 @@ function openDestination(d,p=d.points[0],fly=true) {
   const addr=document.createElement('p');addr.className='fine';addr.textContent=p.address+' · Add a precise landmark in your plan.';info.append(addr);
   const directions=document.createElement('a');directions.className='btn ghost';directions.textContent='Directions to meeting point ↗';directions.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.lat+','+p.lon);directions.target='_blank';directions.rel='noopener';document.getElementById('popActs').append(directions);
   document.getElementById('popWalk').hidden=true;pop.hidden=false;pop.setAttribute('tabindex','-1');
-  if(phone())sheetEl.dataset.size='peek';if(fly){if(!d.rings.length&&!d.lines.length)focusMapPoint(p.x,p.y,.9);else fit(d.bb,false,d.id==='montour'?.15:.6);}pop.focus({preventScroll:true});dirty=true;
+  showPlaceCommunity({name:p.label,x:p.x,y:p.y});if(phone())sheetEl.dataset.size='peek';if(fly){if(!d.rings.length&&!d.lines.length)focusMapPoint(p.x,p.y,.9);else fit(d.bb,false,d.id==='montour'?.15:.6);}pop.focus({preventScroll:true});dirty=true;
 }
-function openSpot(it, fly) { document.getElementById('popWalk').hidden=false;
+function openSpot(it, fly) { showPlaceCommunity(it); document.getElementById('popWalk').hidden=false;
   if (!pop.contains(document.activeElement)) popReturnFocus = document.activeElement;
   document.getElementById('popActs').innerHTML = '';
   openIt = it; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); it.btn.classList.add('on');
@@ -1988,28 +2019,23 @@ async function spotInfo(it) {
   const base = isPlay ? it.n.replace(/ playground$/, '') : it.n, park = PARKS_INFO?.parks?.[PARK_ALIAS[base] || base];
   let h = '';
   if (park) h += `<div class="pi-park">${park.loc ? `<span>📍 ${esc(park.loc)}</span>` : ''}${park.items.length ? `<ul>${park.items.slice(0, 16).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<a href="${esc(park.url)}" target="_blank" rel="noopener">Township park page</a></div>`;
-  if (isPlay && PLAY) h += playHTML(it.n);
+  if (isPlay && PLAY) h = playHTML(it.n) + h;
   if (!h) return;
   box.innerHTML = h; box.hidden = false; if (isPlay) wirePlay(it); placePop(); fitPop();
 }
 // slide the map down so a tall popup isn't hidden under the search bar
 function fitPop() { placePop(); }
 function playHTML(spot) {
-  const f = PLAY.facts[spot] || {}, mine = PLAY.mine[spot] || {};
-  const chips = PLAY.items.map(k => { const [y, n] = f[k] || [0, 0], my = mine[k], st = y > n ? 'yes' : n > y ? 'no' : y ? 'mixed' : 'unk';
-    const tip = y || n ? `${y} dad${y === 1 ? '' : 's'} saw it${n ? `, ${n} said it's not there` : ''}${my === true ? ' (you: yes)' : my === false ? ' (you: not there)' : ''}` : 'Nobody has confirmed this yet';
-    return `<button type="button" class="pc ${st}${my != null ? ' my' : ''}" data-k="${k}" title="${esc(tip)}" aria-label="${esc(PLAY_L[k] + ': ' + tip)}">${st === 'no' ? '<s>' + PLAY_L[k] + '</s>' : PLAY_L[k]}${y && st !== 'no' ? ` <small>${y}</small>` : ''}</button>`; }).join('');
-  const any = Object.keys(f).length;
-  return `<div class="pi-play"><b>What's at this playground</b><small>${any ? 'Green means dads saw it; the number is how many. ' : 'Nothing confirmed yet. '}${DADS.me ? 'Tap what you\'ve seen. Tap again if it\'s not there, a third time to clear.' : 'Sign in to add what you\'ve seen.'}</small><div class="pcs">${chips}</div></div>`;
+  const f=PLAY.facts[spot]||{},mine=PLAY.mine[spot]||{};
+  return `<div class="pi-play"><b>Know this playground?</b><small>Share what’s here: shade, bathrooms, toddler equipment and more.</small><details class="play-editor"><summary class="playground-edit-action">${Object.keys(mine).length ? 'Update playground details' : 'Add playground details'}</summary><p class="fine">Only answer what you know. Not sure clears your answer.</p>${PLAY.items.map(k=>{const [yes,no]=f[k]||[0,0];return `<label class="play-detail-row"><span>${esc(PLAY_L[k])}<small>${yes||no?`${yes} yes · ${no} no`:'Not confirmed yet'}</small></span><select class="search" data-k="${k}" aria-label="${esc(PLAY_L[k])}"><option value="" ${mine[k]==null?'selected':''}>Not sure</option><option value="yes" ${mine[k]===true?'selected':''}>Yes</option><option value="no" ${mine[k]===false?'selected':''}>No</option></select></label>`;}).join('')}${DADS.me?'':'<button class="btn" type="button" data-play-login>Sign in to add details</button>'}</details></div>`;
 }
 function wirePlay(it) {
-  document.getElementById('popInfo').querySelectorAll('.pc').forEach(b => b.onclick = async () => {
-    if (!DADS.me) { toast('Sign in to add what you\'ve seen.'); return; }
-    const cur = PLAY.mine[it.n]?.[b.dataset.k], has = cur === undefined ? true : cur === true ? false : null;
-    try { PLAY = await apiCall('/api/playgrounds/fact', { method: 'POST', body: { spot: it.n, item: b.dataset.k, has } }); } catch (e) { toast(e.message); return; }
-    if (openIt !== it) return;
-    document.getElementById('popInfo').querySelector('.pi-play').outerHTML = playHTML(it.n); wirePlay(it); placePop();
-  });
+  const box=document.getElementById('popInfo');box.querySelector('[data-play-login]')?.addEventListener('click',()=>openAuth());
+  box.querySelectorAll('select[data-k]').forEach(b=>{b.disabled=!DADS.me;b.onchange=async()=>{
+    const k=b.dataset.k,has=b.value==='yes'?true:b.value==='no'?false:null;b.disabled=true;
+    try{PLAY=await apiCall('/api/playgrounds/fact',{method:'POST',body:{spot:it.n,item:k,has}});if(openIt!==it)return;box.querySelector('.pi-play').outerHTML=playHTML(it.n);box.querySelector('.play-editor').open=true;wirePlay(it);toast('Playground detail saved.');box.querySelector(`[data-k="${k}"]`)?.focus();}
+    catch(e){b.disabled=false;b.value=PLAY.mine[it.n]?.[k]===true?'yes':PLAY.mine[it.n]?.[k]===false?'no':'';toast(e.message);}
+  };});
 }
 let nextTimer = null;
 function stopNext() { clearTimeout(nextTimer); const n = document.getElementById('popNext'); n.hidden = true; n.innerHTML = ''; }
@@ -2026,11 +2052,11 @@ async function loadNext(token, x, y, r, rail) {
       + `<span class="nx-note">${list.some(a => a.live) ? '<b style="color:#2e9b4f">●</b> live tracking · others are the schedule' : 'Times from the schedule'}${d.live === false ? ' (live tracking is down right now)' : ''}</span>`;
   placePop(); clearTimeout(nextTimer); nextTimer = setTimeout(() => loadNext(token, x, y, r, rail), 30000);
 }
-function closeSpot() { document.getElementById('popWalk').hidden=false; const restore = pop.contains(document.activeElement); openIt = null; pop.hidden = true; stopNext(); document.getElementById('popInfo').hidden = true; document.getElementById('popActs').innerHTML = ''; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); if (restore && popReturnFocus?.isConnected) popReturnFocus.focus({ preventScroll: true }); dirty = true; }
+function closeSpot() { placeRatingRequest++;document.getElementById('popCommunity').hidden=true; document.getElementById('popWalk').hidden=false; const restore = pop.contains(document.activeElement); openIt = null; pop.hidden = true; stopNext(); document.getElementById('popInfo').hidden = true; document.getElementById('popActs').innerHTML = ''; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); if (restore && popReturnFocus?.isConnected) popReturnFocus.focus({ preventScroll: true }); dirty = true; }
 document.getElementById('popX').addEventListener('click', closeSpot);
 function placePop() {
   if (!openIt || pop.hidden) return;
-  const margin = 12, top = 70, width = Math.min(pop.offsetWidth, vw - margin * 2);
+  const margin = 12, top = visibleMapBox().top, width = Math.min(pop.offsetWidth, vw - margin * 2);
   const bottom = phone() ? Math.min(vh - margin, sheetEl.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 8) : vh - margin;
   pop.style.maxHeight = Math.max(100, bottom - top) + 'px';
   const height = Math.min(pop.offsetHeight, Math.max(100, bottom - top));
@@ -2065,7 +2091,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; const f = Math.exp(-e.deltaY * .0015), s = Math.max(.012, Math.min(6, view.s * f)); const mx = e.offsetX, my = e.offsetY, ax = wx(mx), ay = wy(my);
   view.s = s; view.cx = ax - (mx - vw / 2) / s; view.cy = ay - (my - vh / 2) / s; dirty = true; markMoved(); }, { passive: false });
 function spotAt(mx, my) { let best = null, bd = 16; for (const s of SECTIONS) { if (!secShown(s)) continue; for (const it of s.items) { const d = Math.hypot(sx(it.x) - mx, sy(it.y) - my); if (d < bd) { bd = d; best = it; } } } return best; }
-function click(mx, my) { if (dadsHit(mx, my)) return; const destination=destinationAt(mx,my); if(destination){openDestination(destination.d,destination.p,false);return;} if (typeof townHit === 'function' && townHit(mx, my)) return; if (typeof placeHit === 'function' && placeHit(mx, my)) return; if (busHit(mx, my)) return; const it = spotAt(mx, my); if (it) { if (active !== it.sec) activate(it.sec, false); openSpot(it, false); it.btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else { closeSpot(); if (HOOD && layer.hoods) { const k = HOOD.at(wx(mx), wy(my)); if (k !== 255) selectHood(k, false, true); } } }
+function click(mx, my) { if(HOOD_CHOICE.picking){pickNeighborhood(wx(mx),wy(my));return;} if(PLACE_ADD.picking){PLACE_ADD.point={x:wx(mx),y:wy(my)};returnPlaceAdd();return;} if(!DADS.dropMode&&communityPlaceHit(mx,my))return; if (DADS.dropMode) { pickPlanPin(mx,my); return; } if (dadsHit(mx, my)) return; const destination=destinationAt(mx,my); if(destination){openDestination(destination.d,destination.p,false);return;} if (typeof townHit === 'function' && townHit(mx, my)) return; if (typeof placeHit === 'function' && placeHit(mx, my)) return; if (busHit(mx, my)) return; const it = spotAt(mx, my); if (it) { if (active !== it.sec) activate(it.sec, false); openSpot(it, false); it.btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else { closeSpot(); if (HOOD && showLayer('hoods')) { const k = HOOD.at(wx(mx), wy(my)); if (k !== 255) selectHood(k, false, true); } } }
 function hoverCursor(e) { cv.style.cursor = (spotAt(e.offsetX, e.offsetY)||destinationAt(e.offsetX,e.offsetY)) ? 'pointer' : ''; }
 const zoomBy = f => goTo(view.cx, view.cy, view.s * f);
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.6));
@@ -2118,6 +2144,37 @@ function wireEnd(which) {
   return pick;
 }
 const pickFrom = wireEnd('from'), pickTo = wireEnd('to');
+// ---- device location: stays on this device; never stored in the account ----
+const GEO={point:null,watch:null,enabled:false,epoch:0,pending:null};
+const freshLocation=()=>GEO.point&&Date.now()-GEO.point.at<60000;
+function drawCurrentLocation(){
+ if(!GEO.point)return;const p=GEO.point,x=sx(p.x),y=sy(p.y);if(x< -30||y< -30||x>vw+30||y>vh+30)return;
+ const fresh=freshLocation(),radius=Math.max(12,p.accuracy*view.s);ctx.save();ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=fresh?'rgba(22,117,209,.12)':'rgba(100,110,120,.10)';ctx.fill();ctx.strokeStyle=fresh?'rgba(22,117,209,.3)':'#9ca5ae';ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle=fresh?'#1675d1':'#8793a0';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();tag(fresh?'YOU ARE HERE':'LAST LOCATION',x,y-25,fresh?'#1675d1':'#687580');ctx.restore();
+}
+function stopLiveLocation(clear=true){GEO.epoch++;if(GEO.watch!==null)navigator.geolocation?.clearWatch(GEO.watch);GEO.watch=null;GEO.pending=null;if(clear){GEO.enabled=false;GEO.point=null;}document.getElementById('locateMe').dataset.state=clear?'off':'waiting';document.getElementById('locateMe').setAttribute('aria-busy','false');document.getElementById('stopLocation').hidden=!GEO.enabled;dirty=true;}
+function watchLiveLocation(){
+ if(GEO.watch!==null)return;const epoch=++GEO.epoch;document.getElementById('locateMe').dataset.state='waiting';document.getElementById('locateMe').setAttribute('aria-busy','true');
+ GEO.watch=navigator.geolocation.watchPosition(position=>{
+  if(epoch!==GEO.epoch)return;const c=position.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude))return;
+  GEO.point={x:X(c.longitude),y:Y(c.latitude),accuracy:Number.isFinite(c.accuracy)?Math.max(0,c.accuracy):0,at:position.timestamp||Date.now(),label:'My current location',kind:'current'};
+  document.getElementById('locateMe').dataset.state='on';document.getElementById('locateMe').setAttribute('aria-busy','false');dirty=true;
+  const next=GEO.pending;GEO.pending=null;if(next)next(GEO.point);
+ },error=>{if(epoch!==GEO.epoch)return;stopLiveLocation();toast(error.code===1?(window.LEBO_NATIVE?'Location is off. In Android Settings, open Apps → Lebo Dads → Permissions → Location.':'Location is off. Allow it in your browser’s site settings, then try again.'):error.code===3?'Your location is taking too long. Try again where your device has a clearer signal.':'Your device could not find its location. Try again.');},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+}
+function requestCurrentLocation(done){
+ if(!navigator.geolocation){toast('Location is not available in this browser. You can enter a starting address instead.');return;}
+ GEO.enabled=true;document.getElementById('stopLocation').hidden=false;if(freshLocation()){done(GEO.point);watchLiveLocation();return;}GEO.pending=done;toast('Finding your location…');watchLiveLocation();
+}
+function locateOnMap(target=null){requestCurrentLocation(p=>{setMapView(true);if(phone())sheetEl.dataset.size='peek';if(target){closeSpot();focusPt={x:target.x,y:target.y,label:target.label||'Meetup',c:'#d2492a'};fit([Math.min(p.x,target.x)-70,Math.min(p.y,target.y)-70,Math.max(p.x,target.x)+70,Math.max(p.y,target.y)+70],false,1.7);}else{closeSpot();focusMapPoint(p.x,p.y,1.7);}toast('Blue dot: you. The shaded circle shows location accuracy.');});}
+function useCurrentStart(){requestCurrentLocation(p=>{if(p.x<0||p.y<0||p.x>W||p.y>H){toast('You are outside the local walking map. Use Directions in your maps app for this trip.');return;}pickFrom({...p});});}
+function showMeAndMeetup(p){showPlanMap(p);locateOnMap({x:p.x,y:p.y,label:p.place});}
+document.getElementById('locateMe').onclick=()=>locateOnMap(openIt?.post?{x:openIt.x,y:openIt.y,label:openIt.n}:ends.to);
+document.getElementById('fromCurrent').onclick=useCurrentStart;
+document.getElementById('stopLocation').onclick=()=>{stopLiveLocation();toast('Live location is off.');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(GEO.enabled)stopLiveLocation(false);}else if(GEO.enabled)watchLiveLocation();});
+addEventListener('pagehide',()=>stopLiveLocation());
+setInterval(()=>{if(GEO.point)dirty=true;},30000);
+// ---- end device location ----
 const fromHomeBtn = document.getElementById('fromHome');
 const refreshHomeBtn = () => { fromHomeBtn.hidden = !home; };
 fromHomeBtn.addEventListener('click', () => { const h = homeTarget(); if (h) pickFrom(h); });
@@ -2125,7 +2182,7 @@ document.getElementById('swap').addEventListener('click', () => { const f = ends
   document.getElementById('from').value = t ? t.label : ''; document.getElementById('to').value = f ? f.label : ''; solve(); });
 document.getElementById('clearRoute').addEventListener('click', () => { ends.from = ends.to = null; rt = null; document.getElementById('from').value = document.getElementById('to').value = ''; document.getElementById('route').hidden = true; document.getElementById('clearRoute').hidden = true; dirty = true; });
 document.getElementById('popWalk').addEventListener('click', () => { if (!openIt) return; const t = { label: openIt.n, kind: openIt.d, x: openIt.x, y: openIt.y };
-  ends.to = t; document.getElementById('to').value = t.label; if (!ends.from && home) { const h = homeTarget(); ends.from = h; document.getElementById('from').value = h.label; }
+  ends.to = t; document.getElementById('to').value = t.label; if(!ends.from&&freshLocation()&&GEO.point.x>=0&&GEO.point.y>=0&&GEO.point.x<=W&&GEO.point.y<=H){ends.from={...GEO.point};document.getElementById('from').value=ends.from.label;} if (!ends.from && home) { const h = homeTarget(); ends.from = h; document.getElementById('from').value = h.label; }
   closeSpot(); showTab('explore'); openExploreScreen('walkTools'); document.getElementById('dir').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (ends.from) solve(); else document.getElementById('from').focus(); });
 
 const fmtMi = m => { const mi = m / 1609.34; return mi < .1 ? `${Math.round(m * 3.28084 / 10) * 10} ft` : `${mi.toFixed(mi < 1 ? 2 : 1)} mi`; };
@@ -2227,7 +2284,7 @@ const HOOD = (() => {
 
 let hoodMask = null;
 function paintHoods(g, s, px) {
-  if (!HOOD || !layer.hoods) return;
+  if (!HOOD || !showLayer('hoods')) return;
   if (hoodSel != null) {
     if (!hoodMask || hoodMask.k !== hoodSel) hoodMask = { k: hoodSel, c: HOOD.mask(hoodSel) };
     g.save(); g.globalAlpha = .28; g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true;
@@ -2239,7 +2296,7 @@ function paintHoods(g, s, px) {
   if (hoodSel != null) { g.strokeStyle = '#1f2a44'; g.lineWidth = px(3); g.stroke(HOOD.per[hoodSel]); }
 }
 function hoodLabels(fits) {
-  if (!HOOD || !layer.hoods) return;
+  if (!HOOD || !showLayer('hoods')) return;
   const s = view.s; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const list = HOOD.info.filter(h => h.cells).sort((a, b) => (b.k === hoodSel) - (a.k === hoodSel) || b.cells - a.cells);
   for (const h of list) {
@@ -2372,7 +2429,7 @@ function openExploreScreen(screen = 'root', record = true) {
     if (!node || node.tagName !== 'DETAILS') return openExploreScreen('root', record);
     const marker = document.createComment('Explore category home'); node.before(marker);
     exploreMounted = { node, marker }; node.open = true;
-    document.getElementById('exploreCategoryTitle').textContent = node.querySelector(':scope > summary').textContent;
+    document.getElementById('exploreCategoryTitle').textContent = (node.querySelector(':scope > summary h2')||node.querySelector(':scope > summary')).textContent;
     document.getElementById('exploreCategoryBody').replaceChildren(node);
     target = document.getElementById('exploreCategoryView');
   }
@@ -2481,7 +2538,7 @@ const BUS = (() => {
   return { routes, all, stops, byRef: new Map(routes.map(r => [r.ref, r])) };
 })();
 function paintBus(g, s, px) {
-  if (!BUS || !layer.bus) return;
+  if (!BUS || !showLayer('bus')) return;
   g.lineCap = g.lineJoin = 'round';
   g.strokeStyle = 'rgba(251,246,234,.9)'; g.lineWidth = px(5.5); g.stroke(BUS.all);
   g.strokeStyle = busSel ? 'rgba(31,111,178,.35)' : BUSC; g.lineWidth = px(2.6); g.stroke(BUS.all);
@@ -2494,19 +2551,19 @@ function badge(t, x, y, on) {
   return w;
 }
 function busLabels(fits) {
-  if (!BUS || !layer.bus || view.s < .2) return;
+  if (!BUS || !showLayer('bus') || view.s < .2) return;
   for (const r of BUS.routes) { if (busSel && r.ref !== busSel) continue;
     for (const [mx, my] of r.marks) { const x = sx(mx), y = sy(my); if (x < 10 || x > vw - 10 || y < 10 || y > vh - 10) continue;
       ctx.font = '700 10px "Work Sans", sans-serif'; const w = Math.max(18, ctx.measureText(r.ref).width + 9);
       if (!fits([x - w / 2 - 2, y - 10, x + w / 2 + 2, y + 10])) continue; badge(r.ref, x, y, r.ref === busSel); } }
 }
 function drawBusStops() {
-  if (!BUS || !layer.bus || view.s < .4) return;
+  if (!BUS || !showLayer('bus') || view.s < .4) return;
   for (const st of BUS.stops) { if (busSel && !st.routes.includes(busSel)) continue; const x = sx(st.x), y = sy(st.y); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = BUSC; ctx.stroke(); }
 }
 function busHit(mx, my) {
-  if (!BUS || !layer.bus || view.s < .4) return false;
+  if (!BUS || !showLayer('bus') || view.s < .4) return false;
   for (const st of BUS.stops) if (Math.hypot(sx(st.x) - mx, sy(st.y) - my) < 10) { openBusStop(st); return true; }
   return false;
 }
@@ -2534,11 +2591,11 @@ const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { return awa
 
 // ---- tabs + sheetEl ----
 const sheetEl = $d('sheet'), phone = () => matchMedia('(max-width: 820px)').matches;
-let curTab = 'explore';
+let curTab = 'happening';
 const initialTab = new URLSearchParams(location.hash.slice(1)).get('tab');
 const initialExploreScreen = new URLSearchParams(location.hash.slice(1)).get('view') || 'root';
-history.replaceState({ leboTab: initialTab || 'explore', exploreScreen: initialExploreScreen }, '');
-addEventListener('popstate', ev => { const tab = ev.state?.leboTab || 'explore'; showTab(tab, false); if (tab === 'explore') { const screen = ev.state?.exploreScreen || 'root'; if (screen.startsWith('hood:')) selectHood(+screen.slice(5), false, false, false); else openExploreScreen(screen, false); } });
+history.replaceState({ leboTab: initialTab || 'happening', exploreScreen: initialExploreScreen }, '');
+addEventListener('popstate', ev => { const tab = ev.state?.leboTab || 'happening'; showTab(tab, false); if (tab === 'explore') { const screen = ev.state?.exploreScreen || 'root'; if (screen.startsWith('hood:')) selectHood(+screen.slice(5), false, false, false); else openExploreScreen(screen, false); } });
 function showTab(name, open = true) {
   const previousTab = curTab; curTab = name;
   $d('app').dataset.screen = name; setMapView(false);
@@ -2621,6 +2678,7 @@ const omni = $d('omni'), omniRes = $d('omniRes');
 function omniSearch(qs) {
   const t = norm(qs.trim()); if (t.length < 2) return [];
   const toks = t.split(/\s+/), hit = s => toks.every(x => s.includes(x)), out = [];
+  for(const p of COMMUNITY_PLACES)if(hit(norm(p.name+' '+p.category+' '+p.address)))out.push({label:p.name,sub:p.category,c:'#29794d',go:()=>openCommunityPlace(p)});
   for(const d of DESTINATIONS) if(hit(norm(d.name)))out.push({label:d.name,sub:d.category||'Places to go',c:'#29794d',go:()=>openDestination(d)});
   if (HOOD) for (const h of HOOD.info) if (h.cells && hit(norm(h.n))) out.push({ label: h.n, sub: 'Neighborhood', c: h.color, go: () => selectHood(h.k, true) });
   for (const p of placeTargets) if (out.length < 9 && hit(p.k)) out.push({ label: p.label, sub: p.kind, c: '#3e7a46', go: () => openNeighborhoodItem({ label: p.label, sub: p.kind, x: p.x, y: p.y, c: '#3e7a46' }) });
@@ -2678,7 +2736,7 @@ function closeModal(id) {
   if (trigger?.isConnected && trigger.getClientRects().length && !trigger.closest('[inert]')) trigger.focus();
   else if (modalStack.length) focusModalStep(modalStack.at(-1));
 }
-function dismissModal(m) { if (m.id === 'avatarCropModal') clearAvatarCrop(); if (m.id === 'authModal') { pendingTownAction=null;pendingPlan=false;pendingPlanPlace=null;pendingPlanDetail=null; } if (m.id === 'welcomeModal') store.set('lebo-welcome-hidden', $d('welcomeRemember').checked ? true : null); closeModal(m.id); }
+function dismissModal(m) { if(m.id==='hoodChoiceModal'){finishHoodChooser();return;} if (m.id === 'avatarCropModal') clearAvatarCrop(); if (m.id === 'authModal') { pendingTownAction=null;pendingPlan=false;pendingPlanPlace=null;pendingPlanDetail=null; } if (m.id === 'welcomeModal') store.set('lebo-welcome-hidden', $d('welcomeRemember').checked ? true : null); closeModal(m.id); }
 function showWelcome() { $d('welcomeRemember').checked = !!store.get('lebo-welcome-hidden'); openModal('welcomeModal'); }
 $d('aboutLebo').onclick = showWelcome;
 $d('welcomeBrowse').onclick = () => { dismissModal($d('welcomeModal')); showTab('explore'); };
@@ -2735,7 +2793,7 @@ async function dadsInit() {
   else if (inv) openAuth();
   setInterval(() => { if (DADS.me && !document.hidden) refresh(); }, 60000);
   setInterval(() => { if (DADS.me && !document.hidden) { dmUnread(); notifUnread(); if (curTab === 'messages' && !DM.open) loadInbox(); if (curTab === 'notifs') loadNotifs(); } }, 20000);
-  if (DADS.me) { pushResync(); goFromHash(); }
+  if (DADS.me) { pushResync(); goFromHash(); } else if (/[#&]go=/.test(location.hash)) goFromHash();
   if (!store.get('lebo-welcome-hidden') && !inv && !modalStack.length) showWelcome();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && DADS.me) { dmUnread(); notifUnread(); } });
 }
@@ -2769,8 +2827,12 @@ $d('codeBack').addEventListener('click', () => authStep('start'));
 $d('codeResend').addEventListener('click', async () => { try { await apiCall('/api/auth/email/start', { method: 'POST', body: { email: codeEmail, invite: store.get('lebo-invite') || '' } }); toast('New code sent.'); } catch (e) { $d('codeErr').textContent = e.message; $d('codeErr').hidden = false; } });
 
 // ---- first-time setup ----
-let obHome = null;
-function startOnboarding() { openModal('authModal'); $d('obFace').innerHTML = faceHTML(DADS.me); $d('obName').value = DADS.me.name || ''; $d('obDisc').checked = false; authStep('name'); $d('obName').focus(); }
+let obHome = null, obHelloAfter=false;
+function startOnboarding() { openModal('authModal'); obHelloAfter=false;$d('obFace').innerHTML=faceHTML(DADS.me);$d('obName').value=DADS.me.name||'';$d('obDisc').checked=!!DADS.me.discoverable;
+ const inv=DADS.me.inviter;$d('obInviterTitle').textContent=inv?inv.name+' invited you':'Welcome to Lebo Dads';$d('obInviterText').textContent=inv?"You’re now friends. You can say hi once you’ve finished setup.":'A local community for dads in Mt. Lebanon and nearby towns.';$d('obInviterFace').hidden=!inv;if(inv)$d('obInviterFace').innerHTML=faceHTML(inv);$d('obHelloLater').hidden=!inv;authStep('inviter');}
+function obNameStep(){authStep('name');$d('obName').focus();}
+$d('obBegin').onclick=obNameStep;$d('obHelloLater').onclick=()=>{obHelloAfter=true;obNameStep();};
+
 function onboardingError(message) {
   let el = $d('obError'); if (!el) { el = document.createElement('p'); el.id = 'obError'; el.className = 'err'; el.setAttribute('role', 'alert'); $d('authModal').querySelector('.modal-card').appendChild(el); }
   el.textContent = message; el.hidden = !message;
@@ -2781,55 +2843,76 @@ $d('obNameNext').addEventListener('click', () => busy($d('obNameNext'), async ()
   try { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { name: n } })).me; showLocalOnboarding(); }
   catch (e) { onboardingError(e.message || 'Could not save your name. Please try again.'); }
 }));
-let obLocalInterests = [];
+let obLocalInterests = [], obLocalKids=[];
+const communityAreaNames=()=>[...new Set([...(hd?.names||[]),...(neighborData?.municipalities||[]).map(m=>m.name)])].sort();
 function showLocalOnboarding() {
-  const select = $d('obNeighborhood'); select.replaceChildren(); const empty = document.createElement('option'); empty.value = ''; empty.textContent = 'Choose later'; select.append(empty);
-  for (const name of (hd?.names || []).slice().sort()) { const option = document.createElement('option'); option.value = option.textContent = name; select.append(option); }
-  select.value = DADS.me.alsoHoods?.[0] || ''; obLocalInterests = [...(DADS.me.interests || [])];
-  chipPicker('obLocalInterests', INT_L, obLocalInterests, values => obLocalInterests = values); authStep('local');
+  $d('obNeighborhood').value='';$d('obNeighborhoodName').textContent=DADS.me.hood?'From your home address: '+DADS.me.hood:'Find your neighborhood using an address or the map.';obLocalInterests=[...(DADS.me.interests||[])];
+  chipPicker('obLocalInterests', INT_L, obLocalInterests, values => obLocalInterests = values);obLocalKids=[...(DADS.me.kids||[])];chipPicker('obLocalKids',KID_L,obLocalKids,v=>obLocalKids=v); authStep('local');
 }
 $d('obLocalSkip').onclick = () => authStep('privacy');
 $d('obLocalNext').onclick = () => busy($d('obLocalNext'), async () => {
-  onboardingError(''); try { const name = $d('obNeighborhood').value; DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { alsoHoods: name ? [...new Set([...(DADS.me.alsoHoods || []), name])] : DADS.me.alsoHoods || [], interests: obLocalInterests } })).me; authStep('privacy'); }
+  onboardingError(''); try { const name = $d('obNeighborhood').value; DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { alsoHoods: name ? [...new Set([...(DADS.me.alsoHoods || []), name])] : DADS.me.alsoHoods || [], interests: obLocalInterests, kids:obLocalKids } })).me; authStep('privacy'); }
   catch (err) { onboardingError('Could not save these choices. Retry or skip for now.'); }
 });
 wireAddressSearch('obHome', 'obHomeRes', a => { obHome = { x: a.x, y: a.y, addr: a.a }; $d('obHomeSet').textContent = `Home: ${a.a}`; $d('obHomeSet').hidden = false; });
 $d('obHomeNext').addEventListener('click', async () => { if (obHome && (!DADS.me.home || DADS.me.home.addr !== obHome.addr)) await setHome({ a: obHome.addr, x: obHome.x, y: obHome.y }); showCrewStep(); });
 $d('obHomeSkip').addEventListener('click', () => showCrewStep());
-async function finishOnboarding(discoverable) {
-  onboardingError(''); const buttons = [...$d('authModal').querySelectorAll('#obDone, [data-ob-later]')]; buttons.forEach(b => b.disabled = true);
+async function finishOnboarding(discoverable,customize=false) {
+  onboardingError(''); const buttons = [...$d('authModal').querySelectorAll('#obDone, #obFinish, #obNotNow, #obCustomize, [data-ob-later]')]; buttons.forEach(b => b.disabled = true);
   try {
     DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { discoverable, onboarded: true } })).me;
     closeModal('authModal'); renderAll(); await refresh();
-    if (!resumeTownAction()) { showTab('happening'); toast('You are in. Update your neighborhoods, interests and alerts under You anytime.'); }
+    if(customize){showTab('notifs');$d('notifSettings').hidden=false;loadNotifSettings();}
+    else if(obHelloAfter&&DADS.me.inviter){await composeInviterHello();}
+    else if (!resumeTownAction()) { showTab('happening');const destination=$d('newPost').parentElement;destination.after($d('gettingStarted')); toast('You’re in. Find a plan, say hi or invite a neighbor whenever you’re ready.'); }
   } catch (e) { onboardingError(e.message || 'Could not finish setup. Please try again.'); }
   finally { buttons.forEach(b => b.disabled = false); }
 }
-$d('obDone').addEventListener('click', () => finishOnboarding($d('obDisc').checked));
+$d('obDone').addEventListener('click',()=>busy($d('obDone'),async()=>{authStep('alerts');try{Object.assign(NT,await apiCall('/api/notifications/settings'));await renderPushCard($d('obPush'));}catch(e){const el=$d('obPushError');el.hidden=false;el.textContent='Alerts are unavailable right now. You can enable them later.';}}));
 document.querySelectorAll('[data-ob-later]').forEach(b => b.addEventListener('click', () => finishOnboarding(false)));
 // extra neighborhoods: count as "my neighborhood" for alerts and the Board filter
 const myHoods = () => [DADS.me?.hood, ...(DADS.me?.alsoHoods || [])].filter(Boolean);
-const hoodChoices = () => Object.fromEntries((hd?.names || []).filter(n => n !== DADS.me?.hood).sort().map(n => [n, n]));
+const hoodChoices = () => Object.fromEntries(communityAreaNames().filter(n => n !== DADS.me?.hood).sort().map(n => [n, n]));
+function renderChosenNeighborhoods(id){
+ const box=$d(id);box.replaceChildren();for(const name of DADS.me?.alsoHoods||[]){const row=document.createElement('div');row.className='row-btns';const check=document.createElement('button');check.type='button';check.className='btn ghost';check.textContent=name+' · check/change';check.onclick=()=>openHoodChooser('profile',name);const remove=document.createElement('button');remove.type='button';remove.className='link';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+name);remove.onclick=async()=>{try{DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{alsoHoods:DADS.me.alsoHoods.filter(n=>n!==name)}})).me;renderProfileHoods();renderHoodPicks();}catch(e){toast(e.message);}};row.append(check,remove);box.append(row);}
+ const add=document.createElement('button');add.type='button';add.className='btn ghost';add.textContent='Find a neighborhood on the map';add.onclick=()=>openHoodChooser('profile');box.append(add);
+}
 function renderProfileHoods() {
-  if (!DADS.me) return;
-  $d('profileHoodNote').textContent = DADS.me.hood ? 'Neighborhood from your optional home address: ' + DADS.me.hood : 'Choose your neighborhood below. You can select more than one.';
-  chipPicker('profileHoods', hoodChoices(), DADS.me.alsoHoods || [], values => { saveProfile({ alsoHoods: values }); renderHoodPicks(); });
+ if(!DADS.me)return;$d('profileHoodNote').textContent=DADS.me.hood?'From your optional home address: '+DADS.me.hood:'Not sure about your saved neighborhood? Check its boundary on the map.';renderChosenNeighborhoods('profileHoods');
 }
 $d('setupNeighborhoods').onclick = () => openNeighborhoodPreferences();
 $d('setupInterests').onclick = () => { const section = $d('youFamilySummary').parentElement; section.open = true; $d('meInterests').scrollIntoView({ block: 'center' }); };
 function openNeighborhoodPreferences() { showTab('you'); $d('youNeighborhoods').open = true; $d('youNeighborhoods').scrollIntoView({ block: 'start' }); }
 function renderHoodPicks() {
   $d('hoodsNote').textContent = (DADS.me?.hood ? `Home: ${DADS.me.hood}. ` : '') + 'Add others to hear about them too, like ones next door or where your kids\' friends live.';
-  chipPicker('alsoHoods', hoodChoices(), DADS.me?.alsoHoods, v => { DADS.me.alsoHoods = v; $d('noHoodNote').hidden = !!(DADS.me.hood || v.length); saveProfile({ alsoHoods: v }); });
+  renderChosenNeighborhoods('alsoHoods');$d('noHoodNote').hidden=!!myHoods().length;
 }
-let obAlso = [];
-$d('obScope').querySelectorAll('button').forEach(b => b.onclick = () => $d('obScope').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }));
-$d('obFinish').addEventListener('click', async () => {
-  const v = $d('obScope').querySelector('.on').dataset.v;
-  await apiCall('/api/notifications/settings', { method: 'PATCH', body: { prefs: { dm: v, events: v, board: v, replies: v, joins: v } } }).catch(() => {});
-  if (obAlso.length) try { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { alsoHoods: obAlso } })).me; } catch {}
-  closeModal('authModal'); renderAll(); refresh(); showTab('friends'); toast(`You're in, ${DADS.me.name}. Invite a dad you know to get started.`);
-});
+$d('obFinish').onclick=()=>finishOnboarding($d('obDisc').checked);
+$d('obNotNow').onclick=()=>finishOnboarding($d('obDisc').checked);
+$d('obCustomize').onclick=()=>finishOnboarding($d('obDisc').checked,true);
+async function composeInviterHello(){const inv=DADS.me?.inviter;if(!inv)return;const {id}=await apiCall('/api/dm/start',{method:'POST',body:{userId:inv.id}});showTab('messages');await openChat(id);if(DM.open?.id===id&&!$d('chatIn').value){$d('chatIn').value='Hey '+inv.name+' — thanks for inviting me! Glad to be here.';retainChatDraft();}$d('chatIn').focus();toast('Edit your hello, then tap Send.');}
+function renderGettingStarted(){const m=DADS.me,box=$d('gettingStarted');box.hidden=!m||!!m.checklist?.dismissed;if(box.hidden)return;const list=$d('gettingStartedItems');list.replaceChildren();
+ const tasks=[['Add a profile photo',!!m.avatar,()=> $d('photoBtn').click()],...(m.inviter?[['Say hi to '+m.inviter.name,!!m.checklist?.hello,composeInviterHello]]:[]),['Find a plan to join',!!m.checklist?.joined,()=>showTab('happening')],['Invite a neighbor',!!m.checklist?.invited,()=>openInvite('network')]];
+ for(const [label,done,action]of tasks){const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='link';b.textContent=(done?'✓ ':'')+label;b.disabled=done;b.onclick=()=>safeCommunity(action,b);li.append(b);list.append(li);}
+}
+$d('dismissGettingStarted').onclick=()=>safeCommunity(async()=>{DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{checklistDismissed:true}})).me;renderGettingStarted();});
+
+// Neighborhoods are chosen from a location and explicitly confirmed; only the name is sent.
+const HOOD_CHOICE={context:'profile',replace:null,name:null,picking:false};
+function openHoodChooser(context,replace=null){
+ HOOD_CHOICE.context=context;HOOD_CHOICE.replace=replace;HOOD_CHOICE.name=null;$d('hoodLookupAddress').value='';$d('hoodLookupResults').hidden=true;$d('hoodChoiceError').hidden=true;$d('hoodChosenName').textContent=replace?'Check the boundary for '+replace+'.':'No neighborhood selected.';$d('hoodConfirm').disabled=true;
+ if(context==='onboarding')closeModal('authModal');openModal('hoodChoiceModal');
+}
+function returnHoodChooser(){HOOD_CHOICE.picking=false;dirty=true;$d('dropHint').hidden=true;cv.style.cursor='';openModal('hoodChoiceModal');}
+function finishHoodChooser(){HOOD_CHOICE.picking=false;dirty=true;cv.style.cursor='';$d('hoodLookupAddress').value='';$d('dropHint').hidden=true;closeModal('hoodChoiceModal');if(HOOD_CHOICE.context==='onboarding'){openModal('authModal');authStep('local');}else{openNeighborhoodPreferences();}}
+function neighborhoodAtPoint(x,y){const k=HOOD?.at(x,y);if(k!==undefined&&k!==255&&HOOD.info[k])return {name:HOOD.info[k].n,k,bb:HOOD.info[k].bb};const town=neighbors.find(m=>inNeighbor(m,x,y));return town?{name:town.name,k:null,bb:bbox(town.rings.flat())}:null;}
+function pickNeighborhood(x,y){const found=neighborhoodAtPoint(x,y);if(!found){HOOD_CHOICE.name=null;$d('hoodConfirm').disabled=true;$d('hoodChosenName').textContent='No neighborhood selected.';toast('Tap inside a labeled neighborhood or nearby town.');return;}HOOD_CHOICE.name=found.name;hoodSel=found.k;focusPt=null;baseStale=true;dirty=true;fit(found.bb,false,1.3);$d('hoodChosenName').textContent='Selected neighborhood: '+found.name;$d('hoodConfirm').disabled=false;$d('hoodChoiceError').hidden=true;if(HOOD_CHOICE.picking)returnHoodChooser();}
+$d('hoodChooseMap').onclick=()=>{closeModal('hoodChoiceModal');closeSpot();DADS.dropMode=false;PLACE_ADD.picking=false;HOOD_CHOICE.picking=true;setMapView(true);layer.hoods=true;baseStale=true;dirty=true;if(phone())sheetEl.dataset.size='peek';const current=HOOD?.info.find(h=>h.n===HOOD_CHOICE.replace);if(current)fit(current.bb,false,1);else fit(tb,false);$d('dropHint').firstChild.textContent='Tap your neighborhood to check its name. ';$d('dropCancel').textContent='Back';$d('dropHint').hidden=false;cv.style.cursor='crosshair';};
+$d('hoodConfirm').onclick=()=>busy($d('hoodConfirm'),async()=>{const name=HOOD_CHOICE.name;if(!name)return;try{if(HOOD_CHOICE.context==='onboarding'){$d('obNeighborhood').value=name;$d('obNeighborhoodName').textContent='Confirmed: '+name;}else{const old=DADS.me.alsoHoods||[];const values=HOOD_CHOICE.replace?old.map(n=>n===HOOD_CHOICE.replace?name:n):[...old,name];DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{alsoHoods:[...new Set(values)]}})).me;renderProfileHoods();renderHoodPicks();toast('Neighborhood confirmed: '+name);}HOOD_CHOICE.name=null;$d('hoodLookupAddress').value='';finishHoodChooser();}catch(e){$d('hoodChoiceError').textContent=e.message;$d('hoodChoiceError').hidden=false;}});
+$d('hoodChoiceClose').onclick=finishHoodChooser;$d('hoodChoiceCancel').onclick=finishHoodChooser;
+$d('obChooseNeighborhood').onclick=()=>openHoodChooser('onboarding');
+wireAddressSearch('hoodLookupAddress','hoodLookupResults',a=>pickNeighborhood(a.x,a.y));
+$d('hoodLookupAddress').addEventListener('input',()=>{HOOD_CHOICE.name=null;$d('hoodConfirm').disabled=true;$d('hoodChosenName').textContent='Choose an address result or tap the map to confirm your neighborhood.';});
 
 // ---- shared address search (used by setup and the You tab) ----
 function wireAddressSearch(inputId, listId, onPick) {
@@ -2906,7 +2989,7 @@ async function postAction(p, a) {
 }
 function walkTo(t) {
   ends.to = t; document.getElementById('to').value = t.label;
-  if (!ends.from && home) { const h = homeTarget(); ends.from = h; document.getElementById('from').value = h.label; }
+  if(!ends.from&&freshLocation()&&GEO.point.x>=0&&GEO.point.y>=0&&GEO.point.x<=W&&GEO.point.y<=H){ends.from={...GEO.point};document.getElementById('from').value=ends.from.label;} if (!ends.from && home) { const h = homeTarget(); ends.from = h; document.getElementById('from').value = h.label; }
   showTab('explore'); closeSpot(); openExploreScreen('walkTools'); document.getElementById('dir').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (ends.from) solve(); else document.getElementById('from').focus();
 }
 // a person row; with an id, tapping the row (not its buttons) opens their profile
@@ -2937,6 +3020,7 @@ function renderFriends() {
   $d('frOutgoing').textContent = DADS.outgoing.length ? `Waiting on: ${DADS.outgoing.map(o => o.name).join(', ')}` : '';
 }
 function renderMe() {
+  renderGettingStarted();
   const m = DADS.me;
   $d('youFace').innerHTML = faceHTML(m); $d('photoRemove').hidden = !m.avatar; if (document.activeElement !== $d('meName')) $d('meName').value = m.name;
   $d('youSub').textContent = [m.hood || (m.home ? '' : 'No home set'), m.isAdmin ? 'Organizer' : null].filter(Boolean).join(' · ');
@@ -2964,6 +3048,7 @@ $d('meDisc').addEventListener('change', async e => { const control = e.target, w
   catch (err) { control.checked = previous; toast('Privacy setting was not saved. ' + err.message); } finally { control.disabled = false; }
 });
 function resetCommunityState() {
+  placeRatingRequest++;$d('popCommunity').replaceChildren();$d('popCommunity').hidden=true;$d('personalPlaceList').replaceChildren();PLACE_ADD.picking=false;PLACE_ADD.point=null;for(const id of ['addPlaceModal','placeListModal'])if(!$d(id).hidden)closeModal(id);for(const id of ['addPlaceName','addPlaceAddress','addPlaceWebsite'])$d(id).value='';$d('addPlaceSuccess').hidden=true;$d('addPlaceModal').querySelector('.stack').hidden=false;
   refreshRequest++; clearTimeout(saveT); profileSaveEpoch++; profileSaveActive = false;
   Object.keys(profilePending).forEach(k => delete profilePending[k]); Object.keys(profileFailed).forEach(k => delete profileFailed[k]); profileSaveStatus('');
   clearTimeout(findT); findRequest++; findRan = false; findPage = 1;
@@ -2982,7 +3067,7 @@ function resetCommunityState() {
   for (const id of ['ideaList','bugMine','bugAll','adminList']) $d(id)?.replaceChildren();
   if (typeof resetPlanAccountState === 'function') resetPlanAccountState();
 }
-const signedOut = msg => { window.LEBO_NATIVE?.clearSession().catch(() => {}); resetCommunityState(); clearInterval(DM.poll); DM.open = null; STATS = null; renderHoodTotal(); DADS.me = null; DADS.posts = []; DADS.friends = []; DADS.incoming = []; home = null; store.set('lebo-home', null); showHome(); clearRouteAll(); renderAll(); dirty = true; showTab('explore'); toast(msg); };
+const signedOut = msg => { window.LEBO_NATIVE?.clearSession().catch(() => {}); resetCommunityState(); clearInterval(DM.poll); DM.open = null; STATS = null; renderHoodTotal(); DADS.me = null; renderGettingStarted(); DADS.posts = []; DADS.friends = []; DADS.incoming = []; home = null; store.set('lebo-home', null); showHome(); clearRouteAll(); renderAll(); dirty = true; showTab('explore'); toast(msg); };
 function clearRouteAll() { try { document.getElementById('clearRoute').click(); } catch {} }
 $d('signOut').addEventListener('click', () => busy($d('signOut'), async () => {
   try { await apiCall('/api/logout', { method: 'POST', body: {} }); }
@@ -3001,42 +3086,69 @@ $d('hhJoin').addEventListener('click', async () => { try { DADS.me = (await apiC
   if (DADS.me.home) { home = { a: DADS.me.home.addr, x: DADS.me.home.x, y: DADS.me.home.y }; store.set('lebo-home', home); showHome(false); } renderAll(); refresh(); toast('You joined the household.'); } catch (e) { toast(e.message); } });
 $d('hhNo').addEventListener('click', () => { store.set('lebo-invite', null); $d('hhPrompt').hidden = true; });
 $d('hhLeave').addEventListener('click', async () => { if (!confirm('Leave this household? You will no longer share its home or family details. Your account and friendships remain.')) return; try { DADS.me = (await apiCall('/api/household/leave', { method: 'POST', body: {} })).me; home = null; store.set('lebo-home', null); showHome(); renderAll(); refresh(); toast('You left the household. Set your own home any time.'); } catch (err) { toast('Could not leave the household. ' + err.message); } });
-$d('adminLoad').addEventListener('click', async () => { const { reports } = await apiCall('/api/admin/reports'); const ul = $d('adminList'); ul.innerHTML = reports.length ? '' : '<li class="dads-empty">No open reports.</li>';
-  for (const r of reports) { const li = person(r.title || r.about_user || 'Report', [r.reason, r.message_text].filter(Boolean).join(' — ')); if (r.post_comment_id || r.post_id || r.thread_id || r.reply_id) { const b = document.createElement('button'); b.className = 'btn ghost'; b.type = 'button'; b.textContent = 'Remove it'; b.onclick = async () => { if (r.post_comment_id) await apiCall('/api/admin/remove-comment', { method: 'POST', body: { commentId: r.post_comment_id } }); else if (r.post_id) await apiCall('/api/admin/cancel-plan', { method: 'POST', body: { postId: r.post_id } }); else await apiCall(r.thread_id ? `/api/board/${r.thread_id}` : `/api/board/replies/${r.reply_id}`, { method: 'DELETE', body: {} }); await apiCall('/api/admin/resolve', { method: 'POST', body: { id: r.id } }); li.remove(); refresh(); }; li.appendChild(b); }
-    const d = document.createElement('button'); d.className = 'link'; d.type = 'button'; d.textContent = 'Dismiss'; d.onclick = async () => { await apiCall('/api/admin/resolve', { method: 'POST', body: { id: r.id } }); li.remove(); }; li.appendChild(d); ul.appendChild(li); } });
+// Organizer dashboard: every mutation requires a reason; all strings use textContent.
+const MOD={view:'members',next:null,request:0};
+function modButton(parent,label,fn){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>safeCommunity(fn,b);parent.append(b);return b;}
+function modDecision(parent,label,path,payload){modButton(parent,label,async()=>{
+  if(parent.querySelector('[data-decision]'))return;
+  const box=document.createElement('div');box.dataset.decision='1';box.style.cssText='flex-basis:100%;width:100%';
+  const title=document.createElement('p');title.textContent=label;box.append(title);
+  const why=document.createElement('textarea');why.maxLength=500;why.placeholder='Reason for this decision';why.setAttribute('aria-label','Reason for '+label);box.append(why);
+  const error=document.createElement('p');error.className='fine';error.setAttribute('role','alert');box.append(error);
+  modButton(box,'Confirm '+label.toLowerCase(),async()=>{if(why.value.trim().length<3){error.textContent='Enter a reason of at least 3 characters.';why.focus();return;}try{await apiCall('/api/admin/moderation/'+path,{method:'POST',body:{...payload,reason:why.value.trim()}});toast(label+' saved.');await loadModeration(MOD.view);refresh();}catch(e){error.textContent=e.message;}});
+  modButton(box,'Cancel',async()=>box.remove());parent.append(box);why.focus();
+});}
+async function loadModeration(view='members',more=false){
+ if(!DADS.me?.isAdmin)return;MOD.view=view;const request=++MOD.request;$d('adminSearchForm').hidden=view!=='members';$d('adminResolvedWrap').hidden=view!=='reports';
+ const ul=$d('adminList'),status=$d('adminStatus');if(!more)ul.replaceChildren();status.textContent='Loading '+view+'…';$d('adminMore').hidden=true;
+ const params=new URLSearchParams();if(more&&MOD.next)params.set('before',MOD.next);if(view==='members')params.set('q',$d('adminSearch').value);if(view==='reports')params.set('resolved',$d('adminResolved').checked);
+ try{const data=await apiCall('/api/admin/moderation/'+view+'?'+params);if(MOD.request!==request)return;MOD.next=data.next;
+ const rows=data.members||data.reports||data.actions||[];
+ for(const r of rows){const li=document.createElement('li');li.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid #ddd';const heading=document.createElement('strong');heading.style.cssText='flex-basis:100%;overflow-wrap:anywhere';li.append(heading);const info=document.createElement('p');info.className='fine';info.style.cssText='flex-basis:100%;white-space:pre-wrap;overflow-wrap:anywhere';li.append(info);
+ if(view==='members'){const suspended=r.suspended_until&&new Date(r.suspended_until)>new Date();heading.textContent=r.display_name;info.textContent=r.is_admin?'Organizer':r.banned?'Banned':suspended?'Suspended until '+new Date(r.suspended_until).toLocaleString():'Active member';
+ if(!r.is_admin&&r.id!==DADS.me.id){if(r.banned||suspended)modDecision(li,'Restore access','member',{id:r.id,action:'restore'});else for(const days of [1,7,30])modDecision(li,'Suspend '+days+' day'+(days===1?'':'s'),'member',{id:r.id,action:'suspend',days});if(!r.banned)modDecision(li,'Ban member','member',{id:r.id,action:'ban'});}}
+ else if(view==='reports'){heading.textContent=r.title;info.textContent=[r.reported_name?'Member: '+r.reported_name:'', 'Reported by '+(r.reporter||'Former member')+' · '+new Date(r.created_at).toLocaleString(),r.reason,r.excerpt].filter(Boolean).join('\n');
+ if(r.target_type!=='member'&&r.target_id)modDecision(li,r.removed?'Restore content':'Hide content','content',{id:r.target_id,target:r.target_type,action:r.removed?'restore':'hide'});
+ modDecision(li,r.resolved?'Reopen report':'Resolve report','report',{id:r.id,action:r.resolved?'reopen':'resolve'});
+ if(r.user_id)modButton(li,'Manage member',async()=>{$d('adminSearch').value=r.reported_name||'';await loadModeration('members');});}
+ else {heading.textContent=r.action+' · '+r.target_type+' #'+r.target_id;info.textContent=[r.actor||'Former organizer',new Date(r.created_at).toLocaleString(),r.details?.name,r.reason].filter(Boolean).join('\n');if(['post','thread','reply','comment'].includes(r.target_type)&&r.action==='hide')modDecision(li,'Restore content','content',{id:r.target_id,target:r.target_type,action:'restore'});}
+ ul.append(li);}
+ status.textContent=ul.children.length?view[0].toUpperCase()+view.slice(1)+' · '+ul.children.length+' shown':'No '+view+' found.';$d('adminMore').hidden=!MOD.next;
+ }catch(e){if(MOD.request===request)status.textContent='Could not load '+view+'. '+e.message;}
+}
+$d('adminMembers').onclick=()=>loadModeration('members');$d('adminLoad').onclick=()=>loadModeration('reports');$d('adminHistory').onclick=()=>loadModeration('history');
+$d('adminSearchForm').onsubmit=e=>{e.preventDefault();loadModeration('members');};$d('adminResolved').onchange=()=>loadModeration('reports');$d('adminMore').onclick=()=>loadModeration(MOD.view,true);
 
 // ---- invites (network or household) ----
-let invMode = 'network';
+let invMode = 'network', inviteRequest=0, preparedInvite=null;
 function openInvite(mode) {
-  invMode = mode; $d('invErr').hidden = true; $d('invLinkBox').hidden = true; $d('invEmail').value = $d('invNote').value = '';
+  invMode = mode; preparedInvite=null; $d('invErr').hidden = true; $d('invLinkBox').hidden = true; $d('invEmail').value = $d('invNote').value = '';
   const house = mode === 'household', email = DADS.cfg.emailEnabled;
   $d('invTitle').textContent = house ? 'Add someone you live with' : 'Invite a dad';
   $d('invDek').textContent = house ? 'They\'ll join your household: you share one home (private to your household) and see each other\'s plans.' : 'They\'ll join Lebo Dads and start out as your friend.';
   $d('invEmailForm').hidden = !email; $d('invOr').hidden = !email;
-  $d('invShare').textContent = navigator.share ? 'Share an invite link' : 'Get an invite link';
+  $d('invShare').textContent = navigator.share ? 'Share invite' : 'Copy invite link';
   $d('invFine').textContent = house ? 'Household links work once and expire in 3 days.' : 'Links work for 5 people over 14 days. Emailed invites work once.';
-  openModal('inviteModal'); (email ? $d('invEmail') : $d('invShare')).focus();
+  openModal('inviteModal'); (email ? $d('invEmail') : $d('invShare')).focus(); prepareInviteLink();
 }
 $d('inviteBtn').addEventListener('click', () => openInvite('network'));
 $d('hhInvite').addEventListener('click', () => openInvite('household'));
 $d('invEmailForm').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => {
   try { await apiCall('/api/invites/email', { method: 'POST', body: { email: $d('invEmail').value.trim(), note: $d('invNote').value, household: invMode === 'household' } }); closeModal('inviteModal'); toast(`Invite sent to ${$d('invEmail').value.trim()}.`); }
   catch (err) { $d('invErr').textContent = err.message; $d('invErr').hidden = false; } }); });
-$d('invShare').addEventListener('click', () => busy($d('invShare'), async () => {
-  try { const { code } = await apiCall(invMode === 'household' ? '/api/household/invite' : '/api/invites', { method: 'POST', body: {} });
-    const link = `${window.LEBO_NATIVE?.publicUrl || location.origin}/?invite=${code}`, text = invMode === 'household' ? `Join our household on ${DADS.cfg.appName || 'Lebo Dads'}` : `Join me on ${DADS.cfg.appName || 'Lebo Dads'}, a map of Mt. Lebanon for dads`;
-    $d('invLink').value = link; $d('invLinkBox').hidden = false;
-    if (navigator.share) { try { await navigator.share({ title: DADS.cfg.appName || 'Lebo Dads', text, url: link }); } catch {} }
-  } catch (err) { $d('invErr').textContent = err.message; $d('invErr').hidden = false; } }));
-$d('invCopy').addEventListener('click', () => { const i = $d('invLink'); navigator.clipboard?.writeText(i.value).then(() => toast('Link copied.'), () => i.select()); });
+async function prepareInviteLink(){const request=++inviteRequest,mode=invMode;$d('invShare').disabled=true;try{const {code}=await apiCall(mode==='household'?'/api/household/invite':'/api/invites',{method:'POST',body:{}});if(request!==inviteRequest)return;const url=`${window.LEBO_NATIVE?.publicUrl||location.origin}/?invite=${code}`;const text=mode==='household'?'Join our household on Lebo Dads':"I joined Lebo Dads—local dads making plans and keeping in touch. Join me:";preparedInvite={title:'Lebo Dads',text,url};$d('invLink').value=url;$d('invLinkBox').hidden=false;$d('invShare').disabled=false;
+}catch(e){if(request!==inviteRequest)return;$d('invErr').hidden=false;$d('invErr').textContent='Could not create an invite. '+e.message;$d('invShare').disabled=false;$d('invShare').textContent='Retry creating link';}}
+async function copyInviteLink(){if(!preparedInvite)return;try{if(!navigator.clipboard)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(preparedInvite.url);toast('Invite link copied. Paste it into a message to your neighbor.');}catch{$d('invLink').focus();$d('invLink').select();toast('Select and copy the invite link above.');}}
+$d('invShare').onclick=()=>{if(!preparedInvite){prepareInviteLink();return;}if(navigator.share){navigator.share(preparedInvite).catch(e=>{if(e.name!=='AbortError')toast('Sharing is unavailable. Use Copy link instead.');});}else copyInviteLink();};
+$d('invCopy').onclick=copyInviteLink;
 
 // ---- composer: kind -> what/when -> where -> who ----
 const PUBLIC_PLACES = (() => { const m = new Map();
-  for(const d of DESTINATIONS)for(const p of d.points)m.set(p.key,{key:p.key,label:p.label,kind:d.name,x:p.x,y:p.y});
+  for(const d of DESTINATIONS)for(const p of d.points)m.set(p.key,{key:p.key,label:p.label,kind:d.name,address:p.address,x:p.x,y:p.y});
   for (const p of data.pois) if (p.n && !m.has(p.n)) m.set(p.n, { key: p.n, label: p.n, kind: p.k.replace(/_/g, ' '), x: X(p.p[0]), y: Y(p.p[1]) });
   for (const a of areas) if (a.n && a.c === 'park' && !m.has(a.n)) m.set(a.n, { key: a.n, label: a.n, kind: 'park', x: (a.bb[0] + a.bb[2]) / 2, y: (a.bb[1] + a.bb[3]) / 2 });
-  return [...m.values()].map(p => ({ ...p, k: norm(p.label + ' ' + p.kind) })); })();
-const F = { kind: 'joinme', place: null, hours: 2, dur: 2, vis: '', recipients: [], editId: null, prefilled: false };
+  return [...m.values()].map(p => ({ ...p, k: norm(p.label + ' ' + p.kind + ' ' + (p.address || '')) })); })();
+const F = { kind: 'joinme', place: null, hours: 2, dur: 2, vis: '', neighborhoods: [], recipients: [], editId: null, prefilled: false };
 const planDraftKey = () => DADS.me ? 'lebo-plan-draft-' + DADS.me.id : null;
 function savePlanDraft() { const key = planDraftKey(); if (!key || F.editId) return; try { sessionStorage.setItem(key, JSON.stringify({ ...F, title: $d('pfTitle').value, body: $d('pfBody').value, start: $d('pfStart').value, pinLabel: $d('pfDropLabel').value, repeatWeeks: $d('pfRepeat').value })); } catch {} }
 function clearPlanDraft() { try { const key = planDraftKey(); if (key) sessionStorage.removeItem(key); } catch {} }
@@ -3059,7 +3171,7 @@ function setPlanKind(kind) {
 }
 function startPlan(restore = true, editId = null) {
   if (!DADS.me) { pendingPlan = true; openAuth(); return; }
-  Object.assign(F, {kind:'joinme',place:null,vis:'',recipients:[],prefilled:false,hours:2,dur:2,editId,originalStartInput:null,originalStartsAt:null});
+  Object.assign(F, {kind:'joinme',place:null,vis:'',neighborhoods:[],recipients:[],prefilled:false,hours:2,dur:2,editId,originalStartInput:null,originalStartsAt:null});
   for (const id of ['pfTitle','pfBody','pfPlace','pfStart','pfDropLabel','planFriendSearch']) $d(id).value = '';
   $d('pfRepeat').value = '1'; $d('pfErr').hidden = true; $d('pfPlaceRes').hidden = true; $d('pfPlaceRes').replaceChildren();
   let draft = null; if (restore) { try { draft = JSON.parse(sessionStorage.getItem(planDraftKey()) || 'null'); } catch {} }
@@ -3075,7 +3187,7 @@ function prefillPlanPlace(place) { F.prefilled = true; setPlace(place); $d('pfPl
 $d('popPlan').onclick = () => {
   if (!openIt) return; const label = openIt.n || openIt.place || 'Meetup spot';
   const known = PUBLIC_PLACES.find(p => norm(p.label) === norm(label) && Math.hypot(p.x-openIt.x,p.y-openIt.y)<500);
-  const place = known || {drop:true,x:openIt.x,y:openIt.y,label};
+  const place = openIt.communityKey ? {key:openIt.communityKey,label,x:openIt.x,y:openIt.y} : known || {drop:true,x:openIt.x,y:openIt.y,label};
   if (!DADS.me) { pendingPlan=true; pendingPlanPlace=place; openAuth(); return; }
   startPlan(false); prefillPlanPlace(place);
 };
@@ -3089,6 +3201,7 @@ function validPlan(requirePlace = true, requireAudience = false) {
   if (!message && requirePlace && !F.place) {message='Choose a place or drop a meeting pin.';target='pfPlace';}
   if (!message && requirePlace && F.place?.drop && (!$d('pfDropLabel').value.trim() || $d('pfDropLabel').value.trim()==='Dropped pin')) {message='Name the meeting spot so others can find you.';target='pfDropLabel';}
   if (!message && requireAudience && !F.vis) {message='Choose who can see and join this plan.';target='pfPublic';}
+  if (!message && requireAudience && F.vis==='neighborhoods' && !F.neighborhoods?.length) {message='Choose your neighborhoods under You first. No home address is needed.';target='pfNeighborhoods';}
   if (!message && requireAudience && F.vis==='selected' && !F.recipients.length) {message='Choose at least one friend.';target='planFriendSearch';}
   if (!message && requireAudience && F.vis==='friends' && !DADS.friends.length) {message='You have no friends added yet. Choose All Lebo Dads or add a friend first.';target='pfPublic';}
   if (message) {toast(message); const el=$d(target); if (!el.getClientRects().length) cStep(['pfTitle','pfStart'].includes(target)?'what':['pfPlace','pfDropLabel'].includes(target)?'where':'who');el.focus();return false;} return true;
@@ -3103,14 +3216,30 @@ function setPlace(p) {
   $d('planChangePlace').hidden=!p;$d('pfPlaceNow').hidden=!p;$d('pfPlaceNow').textContent=p?`✓ ${p.label}${p.drop?' · meeting pin':''}`:'';
   $d('pfDropLabel').hidden=!p?.drop;$d('pfDrop').classList.toggle('on',!!p?.drop);if(p&&!p.drop)$d('pfPlace').value=p.label;dirty=true;
 }
-$d('pfDrop').onclick=()=>{savePlanDraft();DADS.dropMode=true;closeModal('composer');$d('dropHint').hidden=false;if(phone())sheetEl.dataset.size='peek';};
-$d('dropCancel').onclick=()=>{DADS.dropMode=false;$d('dropHint').hidden=true;openModal('composer');};
-$d('pfPlace').oninput=e=>{setPlace(null);const ul=$d('pfPlaceRes'),t=norm(e.target.value.trim());ul.replaceChildren();if(t.length<2){ul.hidden=true;return;} const toks=t.split(/\s+/),hits=PUBLIC_PLACES.filter(p=>toks.every(x=>p.k.includes(x))).slice(0,8);ul.hidden=false;
-  if(!hits.length){ul.innerHTML='<li class="empty">No matching place. Use Drop a pin to choose a meeting spot.</li>';return;}
-  for(const h of hits){const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=h.label+' · '+h.kind;b.onclick=()=>{setPlace(h);ul.hidden=true;savePlanDraft();};li.append(b);ul.append(li);}
+function returnToPlanLocation() {
+  DADS.dropMode=false;$d('dropHint').hidden=true;cv.style.cursor='';
+  openModal('composer');cStep('where');savePlanDraft();
+}
+function pickPlanPin(mx,my) {
+  const x=wx(mx),y=wy(my);
+  if(x<0||y<0||x>W||y>H){toast('Choose a pin inside the Lebo map, or use a listed regional place.');return;}
+  setPlace({drop:true,x,y,label:'Dropped pin'});$d('pfPlace').value='';$d('pfDropLabel').value='';
+  returnToPlanLocation();$d('pfDropLabel').focus();
+}
+$d('pfDrop').onclick=()=>{savePlanDraft();closeSpot();closeModal('composer');DADS.dropMode=true;$d('dropHint').firstChild.textContent='Tap the map to choose your meeting spot. ';$d('dropCancel').textContent='Back to event';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';cv.focus({preventScroll:true});};
+$d('dropCancel').onclick=()=>HOOD_CHOICE.picking?returnHoodChooser():PLACE_ADD.picking?returnPlaceAdd():returnToPlanLocation();
+document.addEventListener('keydown',e=>{if(HOOD_CHOICE.picking&&e.key==='Escape'){e.preventDefault();returnHoodChooser();return;}if(PLACE_ADD.picking&&e.key==='Escape'){e.preventDefault();returnPlaceAdd();return;}if(DADS.dropMode&&e.key==='Escape'){e.preventDefault();returnToPlanLocation();}});
+$d('pfPlace').oninput=e=>{setPlace(null);const ul=$d('pfPlaceRes'),t=norm(e.target.value.trim());ul.replaceChildren();savePlanDraft();if(t.length<2){ul.hidden=true;return;}
+  const toks=t.split(/\s+/),matches=k=>toks.every(x=>k.includes(x));
+  const places=PUBLIC_PLACES.filter(p=>matches(p.k)).slice(0,6);
+  const addresses=addrs.filter(a=>a.x>=0&&a.y>=0&&a.x<=W&&a.y<=H&&matches(a.k)).sort((a,b)=>a.a.localeCompare(b.a,undefined,{numeric:true})).slice(0,8).map(a=>({drop:true,label:a.a,kind:'Street address',x:a.x,y:a.y}));
+  const hits=/^\d/.test(t)?[...addresses,...places]:[...places,...addresses];ul.hidden=false;
+  if(!hits.length){ul.innerHTML='<li class="empty">No match yet. Try a house number and street name, a place name, or drop a pin.</li>';return;}
+  const seen=new Set();for(const h of hits){if(seen.has(h.label))continue;seen.add(h.label);const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=h.label+' · '+h.kind;b.onclick=()=>{setPlace(h);$d('pfPlace').value=h.label;$d('pfDropLabel').value=h.drop?h.label:'';ul.hidden=true;savePlanDraft();};li.append(b);ul.append(li);}
 };
-$d('cmpNext2').onclick=()=>{if(!validPlan(true))return;$d('pfPublicNote').hidden=!F.place.drop;renderPlanAudience();review();cStep('who');};
+$d('cmpNext2').onclick=()=>{if(!validPlan(true))return;$d('pfErr').hidden=true;$d('pfPublicNote').hidden=!F.place.drop;renderPlanAudience();review();cStep('who');};
 function renderPlanAudience() {
+  $d('planNeighborhoodNames').textContent=(F.vis==='neighborhoods'?F.neighborhoods:myHoods())?.join(', ') || 'Choose neighborhoods under You first. No address needed.';
   document.querySelectorAll('#composer [data-vis]').forEach(b=>{b.classList.toggle('on',b.dataset.vis===F.vis);b.setAttribute('aria-pressed',String(b.dataset.vis===F.vis));});
   $d('planFriendCount').textContent=`${DADS.friends.length} friend${DADS.friends.length===1?'':'s'} · includes friends you add later`;
   $d('planSelectedFriends').hidden=F.vis!=='selected';const q=norm($d('planFriendSearch').value),box=$d('planFriendList');box.replaceChildren();
@@ -3118,10 +3247,10 @@ function renderPlanAudience() {
   if(!box.children.length)box.textContent=DADS.friends.length?'No matching friends.':'Add friends in Members to invite specific people.';
 }
 $d('planFriendSearch').oninput=renderPlanAudience;
-document.querySelectorAll('#composer [data-vis]').forEach(b=>b.onclick=()=>{F.vis=b.dataset.vis;renderPlanAudience();review();savePlanDraft();});
+document.querySelectorAll('#composer [data-vis]').forEach(b=>b.onclick=()=>{F.vis=b.dataset.vis;if(F.vis==='neighborhoods')F.neighborhoods=[...myHoods()];renderPlanAudience();review();savePlanDraft();});
 function review(){
   const start=F.kind==='event'?new Date($d('pfStart').value):new Date();const whenText=Number.isFinite(+start)?`${F.kind==='joinme'?'Now':start.toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${F.kind==='joinme'?F.hours:F.dur} hours`:'Choose a time';
-  const names=F.recipients.map(id=>DADS.friends.find(f=>f.id===id)?.name||'Selected friend');const audience=F.vis==='public'?'All Lebo Dads':F.vis==='friends'?`All ${DADS.friends.length} friends`:F.vis==='selected'?names.join(', ')||'Choose friends':'Choose an audience';
+  const names=F.recipients.map(id=>DADS.friends.find(f=>f.id===id)?.name||'Selected friend');const audience=F.vis==='neighborhoods'?'Members in '+(F.neighborhoods||[]).join(', '):F.vis==='public'?'All Lebo Dads':F.vis==='friends'?`All ${DADS.friends.length} friends`:F.vis==='selected'?names.join(', ')||'Choose friends':'Choose an audience';
   $d('cmpReview').innerHTML=`<b>${esc($d('pfTitle').value.trim())}</b><br>${esc(whenText)}<br>${esc(F.place?.drop?$d('pfDropLabel').value:F.place?.label||'Choose a place')}<br><b>Visible to:</b> ${esc(audience)}${F.kind==='event'&&+$d('pfRepeat').value>1&&!F.editId?'<br>Weekly, '+$d('pfRepeat').value+' occurrences. Each can be edited or canceled separately.':''}${F.editId?'<p>Changes to time, location or cancellation notify attendees. Review the audience before saving.</p>':''}`;
 }
 for(const id of ['pfTitle','pfBody','pfStart','pfDropLabel','pfRepeat'])$d(id).addEventListener('input',savePlanDraft);
@@ -3129,7 +3258,7 @@ $d('pfSubmit').onclick=()=>busy($d('pfSubmit'),async()=>{
   if(!validPlan(true,true))return;const err=$d('pfErr');err.hidden=true;
   const place=F.place.drop?{x:F.place.x,y:F.place.y,label:$d('pfDropLabel').value.trim()}:{key:F.place.key};
   const start=F.kind==='event'?new Date(F.editId && $d('pfStart').value===F.originalStartInput ? F.originalStartsAt : $d('pfStart').value):null;
-  const body={kind:F.kind,title:$d('pfTitle').value.trim(),body:$d('pfBody').value,place,visibility:F.vis,recipientIds:F.vis==='selected'?F.recipients:[],hours:F.hours,startsAt:start?.toISOString(),endsAt:start?new Date(+start+F.dur*3600e3).toISOString():undefined,repeatWeeks:F.editId?1:+$d('pfRepeat').value};
+  const body={kind:F.kind,title:$d('pfTitle').value.trim(),body:$d('pfBody').value,place,visibility:F.vis,neighborhoods:F.vis==='neighborhoods'?F.neighborhoods:[],recipientIds:F.vis==='selected'?F.recipients:[],hours:F.hours,startsAt:start?.toISOString(),endsAt:start?new Date(+start+F.dur*3600e3).toISOString():undefined,repeatWeeks:F.editId?1:+$d('pfRepeat').value};
   if(F.editId && F.kind==='event' && $d('pfStart').value===F.originalStartInput)delete body.startsAt;
   try {const r=await apiCall(F.editId?`/api/posts/${F.editId}`:'/api/posts',{method:F.editId?'PATCH':'POST',body});const id=F.editId||r.id;if(!F.editId)clearPlanDraft();closeModal('composer');F.place=null;chooseHpMode('dads');await refresh();await syncAccountPlans();toast(F.editId?'Plan updated.':'Your plan is posted.');showTab('happening');await openPlanDetail(id);}catch(e){err.textContent=e.message;err.hidden=false;}
 });
@@ -3554,10 +3683,54 @@ function openPlace(p) {
   const acts = $d('popActs'); acts.innerHTML = '';
   if (p.p) { const c = document.createElement('a'); c.className = 'btn ghost'; c.href = 'tel:' + p.p.replace(/\D/g, ''); c.textContent = 'Call'; acts.appendChild(c); }
   if (p.s) { const c = document.createElement('a'); c.className = 'btn ghost'; c.href = p.s; c.target = '_blank'; c.rel = 'noopener'; c.textContent = /instagram/.test(p.s) ? 'Instagram' : 'Facebook'; acts.appendChild(c); }
-  pop.hidden = false; pop.setAttribute('tabindex', '-1'); pop.focus({ preventScroll: true }); dirty = true;
+  showPlaceCommunity(p);pop.hidden = false; pop.setAttribute('tabindex', '-1'); pop.focus({ preventScroll: true }); dirty = true;
 }
 $d('placesRetry').onclick = loadPlaces;
 loadPlaces();
+
+// Community places: submitted locations, private favorites and star-only ratings.
+const PLACE_ADD={point:null,picking:false},COMMUNITY_PLACES=[];let placeRatingRequest=0;
+function placeRef(p){return p.key?.startsWith('community:')?{key:p.key}:{name:p.name||p.n,x:p.x,y:p.y};}
+async function showPlaceCommunity(p){
+ const box=$d('popCommunity'),request=++placeRatingRequest,uid=DADS.me?.id;box.hidden=false;box.textContent='Loading ratings…';
+ try{const d=await apiCall('/api/places/details?'+new URLSearchParams(placeRef(p)));if(request!==placeRatingRequest||uid!==DADS.me?.id)return;renderPlaceCommunity(d,p);}
+ catch(e){if(request===placeRatingRequest){box.textContent='Ratings unavailable for this spot.';}}
+}
+function renderPlaceCommunity(d,p){
+ const box=$d('popCommunity');box.hidden=false;box.replaceChildren();
+ const heading=document.createElement('div');heading.className='place-rating-summary';const title=document.createElement('span');title.textContent=d.count?`★ ${d.average} · ${d.count} rating${d.count===1?'':'s'}`:'No ratings yet';heading.append(title);box.append(heading);
+ const rate=document.createElement('button');rate.type='button';rate.className='link place-rate-button';rate.textContent=d.mine?'Edit rating':'Rate this place';rate.setAttribute('aria-expanded','false');rate.setAttribute('aria-controls','placeRatingEditor');heading.append(rate);
+ if(!DADS.me){rate.onclick=openAuth;return;}
+ const editor=document.createElement('div');editor.id='placeRatingEditor';editor.className='place-rating-editor';editor.hidden=true;
+ const label=document.createElement('label');label.htmlFor='placeRatingSlider';label.className='place-rating-label';label.textContent='Your rating';const value=document.createElement('output');value.htmlFor='placeRatingSlider';label.append(value);
+ const slider=document.createElement('input');slider.type='range';slider.id='placeRatingSlider';slider.min='1';slider.max='5';slider.step='1';slider.value=String(d.mine||3);
+ const preview=()=>{value.textContent=slider.value+' / 5';slider.setAttribute('aria-valuetext',slider.value+' out of 5 stars');slider.style.setProperty('--rating-fill',((+slider.value-1)/4*100)+'%');};slider.oninput=preview;preview();
+ const ends=document.createElement('div');ends.className='place-rating-ends';ends.innerHTML='<span>1 · Not great</span><span>5 · Loved it</span>';
+ const buttons=document.createElement('div');buttons.className='row-btns';const submit=document.createElement('button');submit.type='button';submit.className='btn';submit.textContent='Save rating';const cancel=document.createElement('button');cancel.type='button';cancel.className='link';cancel.textContent='Cancel';
+ const toggle=open=>{if(open&&phone())sheetEl.dataset.size='peek';editor.hidden=!open;rate.setAttribute('aria-expanded',String(open));placePop();if(open)slider.focus({preventScroll:true});else rate.focus({preventScroll:true});};
+ rate.onclick=()=>{slider.value=String(d.mine||3);preview();toggle(editor.hidden);};cancel.onclick=()=>toggle(false);
+ const update=async(b,path,body)=>{const request=placeRatingRequest;b.disabled=true;try{const uid=DADS.me?.id,next=await apiCall(path,{method:'PUT',body:{key:d.place.key,name:p.name||p.n,...body}});if(uid!==DADS.me?.id)return;if(!pop.hidden&&request===placeRatingRequest){renderPlaceCommunity(next,p);box.querySelector('.place-rate-button')?.focus({preventScroll:true});}}catch(e){toast(e.message);b.disabled=false;}};
+ submit.onclick=()=>update(submit,'/api/places/rating',{stars:+slider.value});buttons.append(submit,cancel);
+ if(d.mine){const clear=document.createElement('button');clear.type='button';clear.className='link';clear.textContent='Remove rating';clear.onclick=()=>update(clear,'/api/places/rating',{stars:null});buttons.append(clear);}
+ editor.append(label,slider,ends,buttons);box.append(editor);
+ const save=document.createElement('button');save.type='button';save.className='link place-save-button';save.textContent=d.saved?'Saved ✓ — remove':'Save place';save.onclick=()=>update(save,'/api/places/favorite',{saved:!d.saved});box.append(save);placePop();
+}
+function openCommunityPlace(p,fly=true){
+ closeSpot();openIt={x:p.x,y:p.y,n:p.name,d:p.category,communityKey:p.key?.startsWith('community:')?p.key:null};$d('popK').textContent=p.category||'Place';$d('popT').textContent=p.name;$d('popM').textContent=[p.address,p.status==='pending'?'Awaiting organizer review':''].filter(Boolean).join(' · ');$d('popA').hidden=!p.website;if(p.website){$d('popA').href=p.website;$d('popA').textContent='Place website ↗';}$d('popWalk').hidden=false;pop.hidden=false;
+ if(p.status!=='pending'){showPlaceCommunity(p);if(p.category==='Playground'){openIt.sec={id:'play'};spotInfo(openIt);}}if(phone())sheetEl.dataset.size='peek';if(fly)focusMapPoint(p.x,p.y,.9);pop.setAttribute('tabindex','-1');pop.focus({preventScroll:true});dirty=true;
+}
+async function loadCommunityPlaces(){try{const d=await apiCall('/api/places/community');COMMUNITY_PLACES.splice(0,COMMUNITY_PLACES.length,...d.places);const box=$d('communityPlaceList');box.replaceChildren();if(!d.places.length)box.textContent='No suggestions approved yet. Add a favorite spot above.';for(const p of d.places){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=p.name+' · '+p.category;b.onclick=()=>openCommunityPlace(p);box.append(b);}for(const p of d.places){if(!PUBLIC_PLACES.some(x=>x.key===p.key))PUBLIC_PLACES.push({key:p.key,label:p.name,kind:p.category,x:p.x,y:p.y,k:norm(p.name+' '+p.category+' '+p.address)});}dirty=true;}catch{$d('communityPlaceList').textContent='Community places could not load.';}}
+function drawCommunityPlaces(){for(const p of COMMUNITY_PLACES){const x=sx(p.x),y=sy(p.y);if(x<0||y<0||x>vw||y>vh)continue;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#29794d';ctx.fill();}}
+function communityPlaceHit(mx,my){const p=COMMUNITY_PLACES.filter(p=>Math.hypot(sx(p.x)-mx,sy(p.y)-my)<15).sort((a,b)=>Math.hypot(sx(a.x)-mx,sy(a.y)-my)-Math.hypot(sx(b.x)-mx,sy(b.y)-my))[0];if(!p)return false;openCommunityPlace(p,false);return true;}
+function returnPlaceAdd(){PLACE_ADD.picking=false;$d('dropHint').hidden=true;cv.style.cursor='';$d('addPlaceLocation').textContent=PLACE_ADD.point?'Location selected ✓ — change it if needed.':'Choose an address suggestion or a map pin.';openModal('addPlaceModal');}
+$d('addMapPlace').onclick=()=>{if(!DADS.me){openAuth();return;}$d('addPlaceError').hidden=true;openModal('addPlaceModal');};
+$d('addPlacePin').onclick=()=>{closeSpot();closeModal('addPlaceModal');PLACE_ADD.picking=true;$d('dropHint').firstChild.textContent='Tap the map at the public place. ';$d('dropCancel').textContent='Back to place';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';};
+$d('addPlaceAddress').oninput=e=>{PLACE_ADD.point=null;$d('addPlaceLocation').textContent='Choose an address suggestion or a map pin.';const q=norm(e.target.value),ul=$d('addPlaceResults');ul.replaceChildren();ul.hidden=q.length<2;if(ul.hidden)return;const hits=addrs.filter(a=>q.split(/\s+/).every(t=>a.k.includes(t))).slice(0,8);for(const a of hits){const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=a.a;b.onclick=()=>{PLACE_ADD.point={x:a.x,y:a.y};e.target.value=a.a;ul.hidden=true;$d('addPlaceLocation').textContent='Address selected ✓';};li.append(b);ul.append(li);}if(!hits.length)ul.innerHTML='<li class="empty">No local match. Enter the address and choose its location on the map.</li>';};
+$d('submitMapPlace').onclick=()=>busy($d('submitMapPlace'),async()=>{const err=$d('addPlaceError');err.hidden=true;try{if(!PLACE_ADD.point)throw Error('Choose an address suggestion or a map pin first.');const d=await apiCall('/api/places/submissions',{method:'POST',body:{name:$d('addPlaceName').value,category:$d('addPlaceCategory').value,address:$d('addPlaceAddress').value,website:$d('addPlaceWebsite').value,...PLACE_ADD.point}});const box=$d('addPlaceSuccess');box.hidden=false;box.replaceChildren();const msg=document.createElement('p');msg.textContent=d.duplicate?'This place is already listed or awaiting review.':'Thanks! Your place is waiting for organizer review. You can find it under My place submissions.';box.append(msg);const plan=document.createElement('button');plan.className='btn';plan.type='button';plan.textContent='Create an event here';plan.onclick=()=>{closeModal('addPlaceModal');startPlan(false);prefillPlanPlace(d.place.key.startsWith('community:')?{key:d.place.key,label:d.place.name,x:d.place.x,y:d.place.y}:{drop:true,label:d.place.name,x:d.place.x,y:d.place.y});};box.append(plan);const more=document.createElement('button');more.className='btn ghost';more.type='button';more.textContent='Add another place';more.onclick=()=>{for(const id of ['addPlaceName','addPlaceAddress','addPlaceWebsite'])$d(id).value='';PLACE_ADD.point=null;box.hidden=true;$d('addPlaceModal').querySelector('.stack').hidden=false;$d('addPlaceLocation').textContent='Choose an address suggestion or a map pin.';};box.append(more);$d('addPlaceModal').querySelector('.stack').hidden=true;}catch(e){err.textContent=e.message;err.hidden=false;}});
+async function listPersonalPlaces(mode){if(!DADS.me){openAuth();return;}const uid=DADS.me.id;$d('placeListTitle').textContent=mode==='review'?'Review suggested places':mode==='favorites'?'Saved places':'My place submissions';const box=$d('personalPlaceList');box.textContent='Loading…';openModal('placeListModal');try{const d=await apiCall('/api/places/'+mode);if(DADS.me?.id!==uid)return;box.replaceChildren();if(!d.places.length)box.textContent=mode==='favorites'?'Open any place and tap Save place to keep it here.':'No places here yet.';for(const p of d.places){const card=document.createElement('div');card.className='card';const title=document.createElement('b');title.textContent=p.name;card.append(title);const detail=document.createElement('p');detail.className='fine';detail.textContent=[p.category,p.address,p.status].filter(Boolean).join(' · ');card.append(detail);if(p.duplicates?.length){const note=document.createElement('p');note.className='fine';note.textContent='Check for duplicates: '+p.duplicates.map(x=>x.name).join(', ');card.append(note);}if(p.status!=='rejected'){const view=document.createElement('button');view.type='button';view.className='btn ghost';view.textContent='View on map';view.onclick=()=>{closeModal('placeListModal');openCommunityPlace(p);};card.append(view);}if(mode==='review'){for(const [status,label] of [['approved','Approve for map'],['rejected','Decline']]){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>busy(b,async()=>{try{await apiCall('/api/places/review',{method:'POST',body:{id:Number(p.key.slice(10)),status}});card.remove();loadCommunityPlaces();}catch(e){toast(e.message);}});card.append(b);}}box.append(card);}}catch(e){box.textContent=e.message;}}
+$d('savedMapPlaces').onclick=()=>listPersonalPlaces('favorites');$d('myPlaceSubmissions').onclick=()=>listPersonalPlaces('submissions');$d('reviewMapPlaces').onclick=()=>listPersonalPlaces('review');
+$d('helpPlaygrounds').onclick=()=>{showTab('explore');openExploreScreen('sec-play');const s=SECTIONS.find(s=>s.id==='play');activate(s,true);toast('Choose a playground, then tap Add playground details.');};
+loadCommunityPlaces();
 
 // ---- happening: dads' plans + township, library and school calendars in one filterable feed ----
 const TOWNEV = { all: [], sources: {}, loaded: false, error: false };
@@ -3601,13 +3774,15 @@ async function openPlanDetail(id){
 function renderPlanDetail(){
  const d=PLAN.data;if(!d)return;const p=d.post;
  $d('planDetailTitle').textContent=p.title;$d('planDetailStatus').textContent=p.cancelled?'Cancelled'+(p.cancelReason?': '+p.cancelReason:''):new Date(p.endsAt)<new Date()?'Past plan':'Upcoming plan';
- const audience=p.visibility==='public'?'All Lebo Dads':p.visibility==='selected'?'Specific friends':'Host’s friends';
+ const audience=p.visibility==='neighborhoods'?'Neighborhoods: '+(p.neighborhoods||[]).join(', '):p.visibility==='public'?'All Lebo Dads':p.visibility==='selected'?'Specific friends':'Host’s friends';
  $d('planDetailBody').innerHTML=`<p><b>${esc(when(p))}</b><br>${esc(p.place)}</p><p>${esc(p.body||'').replace(/\n/g,'<br>')}</p><p class="fine">Hosted by ${esc(p.author.name)} · ${esc(audience)}</p>`;
  const actions=$d('planDetailActions');actions.replaceChildren();
  const action=(label,fn,cls='btn ghost')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=()=>busy(b,async()=>{try{await fn();}catch(e){$d('planDetailError').textContent=e.message;$d('planDetailError').hidden=false;}});actions.append(b);return b;};
  if(!p.mine&&!p.cancelled&&new Date(p.endsAt)>new Date())action(p.imGoing?'Leave plan':'Join plan',async()=>{await postAction(p,'go');await refreshPlanDetail();});
+ action('Show me + meetup',()=>{closeModal('planDetailModal');showMeAndMeetup(p);});
  action('Show on map',()=>{closeModal('planDetailModal');showPlanMap(p);});if(p.x<0||p.y<0||p.x>W||p.y>H){const a=document.createElement('a');a.className='btn ghost';a.textContent='Directions ↗';a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((B.n-p.y/H*(B.n-B.s))+','+(B.w+p.x/W*(B.e-B.w)));a.target='_blank';a.rel='noopener';actions.append(a);}else action('Walking directions',()=>{closeModal('planDetailModal');walkTo({label:p.place,kind:'meetup',x:p.x,y:p.y});});
  if(p.mine&&!p.cancelled&&new Date(p.endsAt)>new Date()){action('Edit plan',()=>editPlan(p,d.recipients));action('Cancel plan',()=>{$d('planCancelBox').hidden=false;$d('planCancelReason').focus();});}
+ if(!p.cancelled&&new Date(p.endsAt)>new Date())action('Share',()=>sharePlan(p),'btn');
  if(p.mine&&p.visibility==='public'&&!p.cancelled)action('Share to Board',async()=>{await apiCall(`/api/posts/${p.id}/share-board`,{method:'POST',body:{}});toast('Shared to Board. Discussion stays with this plan.');});
  if(!p.mine)action('Report plan',()=>postAction(p,'rep'));
  $d('planParticipants').replaceChildren();for(const member of d.participants||[])$d('planParticipants').append(person(member.name||member.displayName,'',member.avatar,member.id));
@@ -3616,6 +3791,13 @@ function renderPlanDetail(){
  $d('planCommentsEarlier').hidden=!d.nextBefore;const box=$d('planComments');box.replaceChildren();for(const c of d.comments||[]){const row=document.createElement('article');row.className='plan-comment';row.innerHTML=`<b>${esc(c.author?.name||'Member')}</b> <small>${esc(ago(c.at||c.createdAt))}</small><p>${esc(c.body).replace(/\n/g,'<br>')}</p>`;
  const b=document.createElement('button');b.type='button';b.className='link';b.textContent=c.mine?'Delete reply':'Report reply';b.onclick=()=>busy(b,async()=>{try{if(c.mine){if(!confirm('Delete this reply?'))return;await apiCall(`/api/posts/${p.id}/comments/${c.id}`,{method:'DELETE',body:{}});}else{const reason=prompt('What should the organizer know about this reply?');if(reason===null)return;await apiCall(`/api/posts/${p.id}/comments/${c.id}/report`,{method:'POST',body:{reason}});toast('Reply reported.');}await refreshPlanDetail();}catch(e){toast(e.message);}});row.append(b);box.append(row);}
  if(!box.children.length)box.innerHTML='<p class="fine">No discussion yet. Ask a question or share a meeting detail.</p>';$d('planCommentForm').hidden=false;
+}
+// Link opens the plan for members; non-members get sign-in, then the plan.
+async function sharePlan(p){
+ const url=`${window.LEBO_NATIVE?.publicUrl||location.origin}/#go=${encodeURIComponent(JSON.stringify({post:p.id}))}`;
+ const text=`${p.title}\n${when(p)}${p.place?' · '+p.place:''}\nJoin in on ${DADS.cfg.appName||'Lebo Dads'}:`;
+ if(navigator.share){try{await navigator.share({title:p.title,text,url});return;}catch(e){if(e?.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(text+' '+url);toast('Plan link copied. Paste it in a text or group chat.');}catch{prompt('Copy this link to share the plan:',url);}
 }
 async function refreshPlanDetail(){const id=PLAN.id,req=++PLAN.request;const d=await apiCall(`/api/posts/${id}`);if(req===PLAN.request&&PLAN.id===id){PLAN.data=d;renderPlanDetail();}}
 $d('planCommentsEarlier').onclick=()=>busy($d('planCommentsEarlier'),async()=>{
@@ -3628,8 +3810,8 @@ $d('planCommentText').oninput=()=>{if(PLAN.id!=null)PLAN.drafts.set(PLAN.id,$d('
 $d('planCommentForm').onsubmit=e=>{e.preventDefault();const id=PLAN.id,text=$d('planCommentText').value.trim();if(!text)return;busy(e.submitter,async()=>{try{await apiCall(`/api/posts/${id}/comments`,{method:'POST',body:{body:text}});PLAN.drafts.delete(id);if(PLAN.id===id){$d('planCommentText').value='';await refreshPlanDetail();}}catch(err){toast(err.message);}});};
 $d('planMute').onclick=()=>busy($d('planMute'),async()=>{try{const id=PLAN.id;await apiCall(`/api/posts/${id}/mute`,{method:'POST',body:{muted:!PLAN.data.muted}});if(PLAN.id===id)await refreshPlanDetail();}catch(e){toast(e.message);}});
 $d('planConfirmCancel').onclick=()=>busy($d('planConfirmCancel'),async()=>{try{const id=PLAN.id;await apiCall(`/api/posts/${id}/cancel`,{method:'POST',body:{reason:$d('planCancelReason').value}});$d('planCancelBox').hidden=true;await refresh();await syncAccountPlans();if(PLAN.id===id)await refreshPlanDetail();toast('Plan canceled. Attendees have been notified.');}catch(e){toast(e.message);}});
-function editPlan(p,recipients=[]){closeModal('planDetailModal');startPlan(false,p.id);F.editId=p.id;F.prefilled=true;F.kind='event';F.vis=p.visibility;F.recipients=(p.recipientIds||recipients.map(x=>typeof x==='number'?x:x.id));F.dur=Math.max(1,(new Date(p.endsAt)-new Date(p.startsAt))/3600e3);$d('pfTitle').value=p.title;$d('pfBody').value=p.body||'';const date=new Date(p.startsAt);$d('pfStart').value=new Date(date-date.getTimezoneOffset()*60e3).toISOString().slice(0,16);F.originalStartInput=$d('pfStart').value;F.originalStartsAt=p.startsAt;const known=PUBLIC_PLACES.find(x=>norm(x.label)===norm(p.place)&&Math.hypot(x.x-p.x,x.y-p.y)<500);setPlace(known||{drop:true,x:p.x,y:p.y,label:p.place});$d('pfDropLabel').value=p.place;setPlanKind('event');renderPlanAudience();cStep('what');}
-function showPlanMap(p){setMapView(true);closeSpot();openIt={x:p.x,y:p.y,dy:20,n:p.place,post:p};$d('popK').textContent=p.cancelled?'Cancelled plan':'Dad’s plan';$d('popT').textContent=p.title;$d('popM').textContent=`${when(p)} · ${p.place}`;$d('popA').hidden=true;$d('popActs').innerHTML='<button type="button" class="btn">Details & discussion</button>';$d('popActs').querySelector('button').onclick=()=>openPlanDetail(p.id);pop.hidden=false;goTo(p.x,p.y,Math.max(view.s,1.3));dirty=true;}
+function editPlan(p,recipients=[]){closeModal('planDetailModal');startPlan(false,p.id);F.editId=p.id;F.prefilled=true;F.kind='event';F.vis=p.visibility;F.neighborhoods=p.neighborhoods||[];F.recipients=(p.recipientIds||recipients.map(x=>typeof x==='number'?x:x.id));F.dur=Math.max(1,(new Date(p.endsAt)-new Date(p.startsAt))/3600e3);$d('pfTitle').value=p.title;$d('pfBody').value=p.body||'';const date=new Date(p.startsAt);$d('pfStart').value=new Date(date-date.getTimezoneOffset()*60e3).toISOString().slice(0,16);F.originalStartInput=$d('pfStart').value;F.originalStartsAt=p.startsAt;const known=PUBLIC_PLACES.find(x=>norm(x.label)===norm(p.place)&&Math.hypot(x.x-p.x,x.y-p.y)<500);setPlace(known||{drop:true,x:p.x,y:p.y,label:p.place});$d('pfDropLabel').value=p.place;setPlanKind('event');renderPlanAudience();cStep('what');}
+function showPlanMap(p){setMapView(true);closeSpot();openIt={x:p.x,y:p.y,dy:20,n:p.place,post:p};$d('popK').textContent=p.cancelled?'Cancelled plan':'Dad’s plan';$d('popT').textContent=p.title;$d('popM').textContent=`${when(p)} · ${p.place}`;$d('popA').hidden=true;$d('popActs').innerHTML='<button type="button" class="btn">Details & discussion</button>';$d('popActs').querySelector('button').onclick=()=>openPlanDetail(p.id);const locate=document.createElement('button');locate.type='button';locate.className='btn ghost';locate.textContent='Show me + meetup';locate.onclick=()=>locateOnMap({x:p.x,y:p.y,label:p.place});$d('popActs').append(locate);pop.hidden=false;goTo(p.x,p.y,Math.max(view.s,1.3));dirty=true;}
 
 const eventCancelled = e => typeof e.cancelled === 'boolean' ? e.cancelled : /^\s*(?:\[|\()?cancell?ed\b/i.test(e.title || '');
 const HP = { mode: 'dads', when: 'any', what: 'all', from: 'all', q: '', limit: 50 };
@@ -3726,7 +3908,7 @@ function renderFeed() {
     if (day !== last) { const h = document.createElement('li'); h.className = 'town-day'; h.textContent = day; ul.appendChild(h); last = day; }
     const li = document.createElement('li'); li.dataset.eventId = String(e.id); li.className = 'tev' + (expanded.has(String(e.id)) ? ' open' : '') + (e.dad ? ' dad' : '') + (e.noschool ? ' notice' : '');
     const p = e.post, timeTxt = e.dad ? (live ? 'Now' : evWhen(e)) : ongoing ? 'until ' + new Date(e.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) : evWhen(e);
-    const srcTag = e.dad ? `<span class="tag2 dad">${p.kind === 'event' ? 'Dad event' : 'Join me'}${e.friends ? ' · friends' : ''}</span>` : e.noschool ? '<span class="tag2 ns">No school</span>' : `<span class="tag2">${{ library: 'Library', township: 'Township', schools: 'Schools', lebomag: 'Lebo Mag', region: 'Nearby' }[e.src] || 'Town'}</span>`;
+    const srcTag = e.dad ? `<span class="tag2 dad">${p.kind === 'event' ? 'Dad event' : 'Join me'}${p.visibility==='neighborhoods'?' · neighborhoods':e.friends ? ' · friends' : ''}</span>` : e.noschool ? '<span class="tag2 ns">No school</span>' : `<span class="tag2">${{ library: 'Library', township: 'Township', schools: 'Schools', lebomag: 'Lebo Mag', region: 'Nearby' }[e.src] || 'Town'}</span>`;
     li.innerHTML = `<div class="tt"><b>${esc(e.title)}</b><span class="tm">${esc(timeTxt)}</span></div>
       <span class="tp">${esc(e.place || '')}</span>${e.dad ? `<span class="who"><button class="link" type="button" data-a="prof" data-uid="${p.author.id}">${esc(p.author.name)}</button>${p.author.hood ? ' · ' + esc(p.author.hood) : ''} · ${p.going} going</span>` : ''}
       <span class="tags">${srcTag}${!e.dad && e.cat && !/^(library|township|other|school|no school)$/i.test(e.cat) ? `<span class="tag2">${esc(e.cat)}</span>` : ''}${e.kids && !e.noschool ? '<span class="tag2 kid">Kids & family</span>' : ''}${e.teens ? '<span class="tag2">Teens</span>' : ''}${e.ages ? `<span class="tag2">Ages ${esc(e.ages.replace(/^ages?\s*/i, ''))}</span>` : ''}${e.reg ? '<span class="tag2">Registration required</span>' : ''}</span>${e.summary && e.summary !== e.about ? `<span class="tp">${esc(e.summary)}</span>` : ''}
@@ -3804,10 +3986,13 @@ const PREF_L = [
   ['friends', 'Friend requests', 'Requests, and when someone accepts yours'],
   ['reminders', 'Event reminders', 'An hour before events you\'re going to'],
   ['updates', 'Ideas and bug updates', 'When the organizer updates something you suggested, voted for or reported'],
-  ['quiet', 'Quiet hours (9pm–7am)', 'No phone alerts overnight. They still show up in this list.']];
+  ['pushEvents','Push for new plans','Off keeps new plans in the app without phone alerts'],
+  ['pushBoard','Push for new Board posts','Off keeps new discussions in the app without phone alerts'],
+  ['quiet', 'Quiet hours', 'No phone alerts overnight. They still show up in this list.']];
 const NT = { prefs: null, pushKey: '', devices: 0 };
 function goLink(l) {
-  if (!l || !DADS.me) return;
+  if (!l) return;
+  if (!DADS.me) { if (l.post) { showTab('happening'); openPlanDetail(+l.post); } return; }
   if (l.dm) { showTab('messages'); openChat(l.dm); return; }
   if (l.thread) { showTab('board'); openThread(l.thread); return; }
   if (l.post) { showTab('happening'); openPlanDetail(+l.post); return; }
@@ -3845,6 +4030,7 @@ async function loadNotifSettings() {
     row.innerHTML = `<span><b>${esc(l)}</b><small>${esc(sub)}</small></span><input type="checkbox" class="switch"${NT.prefs[k] ? ' checked' : ''}>`;
     row.querySelector('input').onchange = async e => { try { NT.prefs = (await apiCall('/api/notifications/settings', { method: 'PATCH', body: { prefs: { [k]: e.target.checked } } })).prefs; } catch (err) { e.target.checked = !e.target.checked; toast(err.message); } };
     box.appendChild(row); }
+  for(const [key,label] of [['quietStart','Quiet hours start'],['quietEnd','Quiet hours end']]){const row=document.createElement('label');row.className='sw-row';row.textContent=label+' (Eastern)';const select=document.createElement('select');select.setAttribute('aria-label',label);for(let hour=0;hour<24;hour++){const option=document.createElement('option');option.value=hour;option.textContent=(hour%12||12)+(hour<12?' a.m.':' p.m.');select.append(option);}select.value=NT.prefs[key];select.onchange=async()=>{try{NT.prefs=(await apiCall('/api/notifications/settings',{method:'PATCH',body:{prefs:{[key]:Number(select.value)}}})).prefs;}catch(e){select.value=NT.prefs[key];toast(e.message);}};row.append(select);box.append(row);}
   $d('noHoodNote').hidden = !!(DADS.me?.hood || DADS.me?.alsoHoods?.length);
   renderHoodPicks();
   renderPushCard();
@@ -3880,7 +4066,7 @@ async function renderPushCard(c = $d('pushCard')) {
     c.querySelector('[data-test]').onclick = e => busy(e.target, async () => { try { await apiCall('/api/push/subscribe', { method: 'POST', body: sub.toJSON() }); await apiCall('/api/push/test', { method: 'POST', body: {} }); toast('Sent. It should pop up in a few seconds.'); } catch (err) { toast(err.message); } });
     c.querySelector('[data-off]').onclick = () => pushOff(c);
   } else {
-    c.innerHTML = '<h3>Get alerts on this device</h3><p class="fine">Messages, friend requests, people joining your plans and events in your neighborhood, even when the app is closed. You choose which in Settings.</p><div class="row-btns"><button class="btn" type="button" data-on>Turn on alerts</button></div>';
+    c.innerHTML = '<h3>Get alerts on this device</h3><p class="fine">Get messages, replies and updates about your plans, even when the app is closed. Your notification settings and quiet hours still apply.</p><div class="row-btns"><button class="btn" type="button" data-on>Turn on alerts</button></div>';
     c.querySelector('[data-on]').onclick = e => busy(e.target, () => pushOn(c));
   }
 }
@@ -3896,7 +4082,7 @@ function bugDevice() {
     browser: navigator.userAgent, installed: matchMedia('(display-mode: standalone)').matches ? 'yes (home screen app)' : 'no', online: navigator.onLine ? 'yes' : 'no',
     screenWas: BUGS.from || curTab, chatOpen: DM.open ? 'yes' : 'no' };
 }
-const BUGS = { from: 'explore', filter: 'open' };
+const BUGS = { from: 'happening', filter: 'open' };
 function bugPreview() { $d('bugDevPreview').textContent = $d('bugDev').checked ? JSON.stringify(bugDevice(), null, 1).replace(/[{}"]/g, '').trim() + (RECENT_ERR.length ? '\n\nRecent errors:\n' + RECENT_ERR.join('\n') : '\n\nNo recent errors.') : 'Nothing but your words and screenshots.'; }
 $d('bugDev').addEventListener('change', bugPreview);
 $d('openBugs').addEventListener('click', () => showTab('bugs'));
@@ -3994,7 +4180,7 @@ async function openThread(id) {
   const ul = $d('replyList'); ul.innerHTML = '';
   if (!d.replies.length) ul.innerHTML = '<li class="dads-empty">No replies yet.</li>';
   for (const r of d.replies) { const li = document.createElement('li'); li.className = 'reply';
-    li.innerHTML = `<span class="mini-face">${r.author.avatar ? `<img src="${esc(r.author.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(r.author.name))}</span><span><b>${esc(r.author.name)}</b>${r.op ? '<span class="op">Posted</span>' : ''} <span class="rm">${ago(r.createdAt)}${r.editedAt ? ' · edited' : ''}</span>${r.body ? `<div class="rb">${esc(r.body)}</div>` : ''}${galleryHTML(r.images)}${r.mine ? '<button class="link" type="button" data-a="redit">Edit</button>' : ''}${r.mine || DADS.me.isAdmin ? '<button class="link danger" type="button" data-a="rdel">Delete</button>' : '<button class="link" type="button" data-a="rrep">Report</button>'}${t.mine && !r.mine ? ' <button class="link" type="button" data-a="rdm">Message</button>' : ''}</span>`;
+    li.innerHTML = `<span class="mini-face">${r.author.avatar ? `<img src="${esc(r.author.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(r.author.name))}</span><span><b>${esc(r.author.name)}</b>${r.op ? '<span class="op">Posted</span>' : ''} <span class="rm">${ago(r.createdAt)}${r.editedAt ? ' · edited' : ''}</span>${r.body ? `<div class="rb">${esc(r.body)}</div>` : ''}${galleryHTML(r.images)}<div class="reply-actions">${r.mine ? '<button class="link" type="button" data-a="redit">Edit</button>' : ''}${r.mine || DADS.me.isAdmin ? '<button class="link danger" type="button" data-a="rdel">Delete</button>' : '<button class="link" type="button" data-a="rrep">Report</button>'}${t.mine && !r.mine ? ' <button class="link" type="button" data-a="rdm">Message</button>' : ''}</div></span>`;
     li.onclick = e => safeCommunity(async () => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'redit') { editCommunityText(null, r.body, 'Edit reply', async (_, body) => { await apiCall('/api/board/replies/' + r.id, { method: 'PATCH', body: { body } }); await openThread(t.id); }); } if (a === 'rdel') { if (!confirm('Delete this reply?')) return; await apiCall('/api/board/replies/' + r.id, { method: 'DELETE', body: {} }); openThread(t.id); } if (a === 'rrep') { await apiCall('/api/report', { method: 'POST', body: { replyId: r.id, reason: 'Reported reply' } }); toast('Thanks. The organizer will take a look.'); } if (a === 'rdm') startChat(r.author.id, t.id); });
     ul.appendChild(li); }
   $d('replyIn').placeholder = t.cat === 'free' && !t.mine ? 'e.g. I\'d love this if it\'s still around' : 'Write a reply';
@@ -4030,7 +4216,7 @@ function drawDads() {
     if (live) { ctx.beginPath(); ctx.arc(x + 8, y - 26, 4, 0, 7); ctx.fillStyle = '#d2492a'; ctx.fill(); } }
 }
 function dadsHit(mx, my) {
-  if (DADS.dropMode) { DADS.dropMode = false; $d('dropHint').hidden = true; setPlace({ drop: true, x: wx(mx), y: wy(my), label: 'Dropped pin' }); openModal('composer'); cStep('where'); return true; }
+
   if (!DADS.me) return false;
   for (const p of DADS.posts) if (postShown(p) && p.x != null && Math.hypot(sx(p.x) - mx, sy(p.y) - 18 - my) < 14) { openPost(p); return true; }
   for (const f of DADS.friends) if (f.home && Math.hypot(sx(f.home.x) - mx, sy(f.home.y) - 8 - my) < 12) { openFriendHome(f); return true; }
@@ -4046,7 +4232,7 @@ if (window.LEBO_NATIVE) {
   window.addEventListener('online', () => { if (!DADS.on) dadsInit(); });
   window.LEBO_NATIVE.setRouteHandler(link => { if (!DADS.me) return false; goLink(link); return true; });
   window.addEventListener('lebo-native-resume', () => { if (!DADS.on) { dadsInit(); return; } if (DADS.me) { refresh(); pushResync(); } });
-  window.addEventListener('lebo-native-back', () => { if (modalStack.length) dismissModal(modalStack.at(-1)); else if (curTab !== 'explore') showTab('explore'); });
+  window.addEventListener('lebo-native-back', () => { if (modalStack.length) dismissModal(modalStack.at(-1)); else if (curTab !== 'happening') showTab('happening'); });
   if (window.LEBO_NATIVE.platform === 'ios') {
     const apple = document.createElement('button'); apple.type = 'button'; apple.className = 'btn ghost'; apple.textContent = 'Link Sign in with Apple';
     apple.onclick = () => busy(apple, async () => { try { await window.LEBO_NATIVE.login('apple', '', true); toast('Apple sign-in is linked to your account.'); } catch (e) { toast(e.message); } });
@@ -4055,7 +4241,8 @@ if (window.LEBO_NATIVE) {
 }
 dadsInit();
 if (['explore', 'happening', 'board', 'friends', 'you'].includes(initialTab)) showTab(initialTab, false);
-if ((!initialTab || initialTab === 'explore') && initialExploreScreen !== 'root') { if (initialExploreScreen.startsWith('hood:') && HOOD?.info[+initialExploreScreen.slice(5)]) selectHood(+initialExploreScreen.slice(5), false, false, false); else openExploreScreen(initialExploreScreen, false); }
+else if (initialExploreScreen !== 'root') showTab('explore', false);
+if ((initialTab === 'explore' || (!initialTab && initialExploreScreen !== 'root')) && initialExploreScreen !== 'root') { if (initialExploreScreen.startsWith('hood:') && HOOD?.info[+initialExploreScreen.slice(5)]) selectHood(+initialExploreScreen.slice(5), false, false, false); else openExploreScreen(initialExploreScreen, false); }
 
 // ---- loop ----
 addEventListener('resize', size); new ResizeObserver(size).observe(wrap); size();
@@ -4065,8 +4252,8 @@ if (mapUnavailable || buildingsUnavailable || elevationUnavailable) {
   const notice = document.createElement('div'); notice.className = 'map-recovery'; notice.setAttribute('role', 'status');
   notice.append(document.createTextNode(mapUnavailable ? 'The map is unavailable. You can still use plans, Board and Members. ' : buildingsUnavailable ? 'Addresses are temporarily unavailable. ' : 'Terrain data is unavailable; walking times may be less accurate. '));
   const retry = document.createElement('button'); retry.className = 'link'; retry.type = 'button'; retry.textContent = 'Retry map'; retry.onclick = () => location.reload(); notice.append(retry);
-  document.getElementById('guide').prepend(notice);
-  if (mapUnavailable) { const loading = document.getElementById('loading'); loading.textContent = 'Map unavailable — use Retry map in Explore.'; loading.style.pointerEvents = 'none'; }
+  document.querySelector('#pane-happening .scroll').prepend(notice);
+  if (mapUnavailable) { const loading = document.getElementById('loading'); loading.textContent = 'Map unavailable — use Retry map in Happening.'; loading.style.pointerEvents = 'none'; }
 }
 
 $d('app').dataset.screen = curTab; setMapView(false);

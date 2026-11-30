@@ -1,3 +1,6 @@
+import {PREF_DEFAULTS,RECOMMENDED_PREFS,prefsOf,validPref,allowsPush} from './server/notification-preferences.mjs';
+import {createModeration} from './server/moderation.mjs';
+import {createPlaceCommunity} from './server/place-community.mjs';
 import {mobileReleaseRoute} from './server/mobile-release.mjs';
 // Lebo, on foot: serves the guide and its data, plus the dad-network API (Google sign-in, households, friends, pins, invites).
 import webpush from 'web-push';
@@ -95,6 +98,7 @@ await q(`CREATE TABLE IF NOT EXISTS users (
   is_admin BOOLEAN NOT NULL DEFAULT FALSE, banned BOOLEAN NOT NULL DEFAULT FALSE, invited_by INT,
   discoverable BOOLEAN NOT NULL DEFAULT FALSE, hood TEXT, home_x REAL, home_y REAL, home_addr TEXT, home_shared BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_until TIMESTAMPTZ`);
 await q(`CREATE TABLE IF NOT EXISTS households (id SERIAL PRIMARY KEY, home_enc TEXT, hood TEXT, home_shared BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS household_id INT REFERENCES households(id) ON DELETE SET NULL`);
 await q(`CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`);
@@ -113,6 +117,7 @@ await q(`CREATE TABLE IF NOT EXISTS reports (id SERIAL PRIMARY KEY, reporter INT
 await q(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`);
 await q(`ALTER TABLE users ALTER COLUMN google_sub DROP NOT NULL`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarded BOOLEAN NOT NULL DEFAULT FALSE`);
+await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS checklist_dismissed BOOLEAN NOT NULL DEFAULT FALSE`);
 await q(`CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower ON users (lower(email))`);
 await q(`ALTER TABLE invites ADD COLUMN IF NOT EXISTS email TEXT`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT NOT NULL DEFAULT '[]'`);
@@ -161,6 +166,7 @@ await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS cancelled BOOLEAN NOT NULL D
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS cancel_reason TEXT NOT NULL DEFAULT ''`);
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`);
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS series_id TEXT`);
+await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS audience_hoods TEXT NOT NULL DEFAULT '[]'`);
 await q(`CREATE TABLE IF NOT EXISTS post_recipients (post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (post_id,user_id))`);
 await q(`CREATE TABLE IF NOT EXISTS post_comments (id SERIAL PRIMARY KEY, post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, removed BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
 await q(`CREATE INDEX IF NOT EXISTS post_comments_post ON post_comments(post_id,id)`);
@@ -221,7 +227,7 @@ function onAHouse(x, y, margin = 8) {
 const native = await createNative(q, canSendNative);
 if (nativeEnabled) setInterval(() => native.drain().catch(() => console.error('native delivery worker failed')), 2000).unref();
 async function canSendNative(uid, n) {
-  const r = (await q('SELECT x.*,h.hood AS home_hood FROM users x LEFT JOIN households h ON h.id=x.household_id WHERE x.id=$1 AND NOT x.banned',[uid]))[0];
+  const r = (await q('SELECT x.*,h.hood AS home_hood FROM users x LEFT JOIN households h ON h.id=x.household_id WHERE x.id=$1 AND NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())',[uid]))[0];
   if (!r) return false;
   if (n.test) return true;
   if (n.actor && (n.actor === uid || (await blockedEither(n.actor)).has(uid))) return false;
@@ -229,7 +235,7 @@ async function canSendNative(uid, n) {
   if (n.link?.post && !await visiblePost(+n.link.post,uid)) return false;
   if (n.link?.thread && !await visibleThread(+n.link.thread,uid)) return false;
   const prefs=prefsOf(r.notif_prefs), want=prefs[n.pref];
-  if (prefs.quiet && quietNow()) return false;
+  if (!allowsPush(prefs,n.pref)) return false;
   if (typeof PREF_DEFAULTS[n.pref] !== 'string') return want === true;
   const lv=SCOPES.indexOf(want), friends=n.actor ? (await friendIds(n.actor)).includes(uid) : false;
   const hood=n.hood !== undefined ? n.hood : (await q('SELECT h.hood FROM users x JOIN households h ON h.id=x.household_id WHERE x.id=$1',[n.actor || 0]))[0]?.hood;
@@ -246,16 +252,6 @@ if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
 webpush.setVapidDetails(DEV_LOGIN ? 'https://localhost' : process.env.APP_URL || 'https://web-production-80b85f15.up.railway.app', VAPID_PUBLIC, VAPID_PRIVATE);
 // "who" settings: none < friends < hood (friends + my neighborhood) < anyone; the rest are on/off
 const SCOPES = ['none', 'friends', 'hood', 'anyone'];
-const PREF_DEFAULTS = { dm: 'anyone', events: 'anyone', board: 'anyone', replies: 'anyone', joins: 'anyone', friends: true, reminders: true, updates: true, quiet: true };
-const prefsOf = raw => { let p = {}; try { p = JSON.parse(raw || '{}'); } catch {}
-  // older on/off settings carry over
-  if (typeof p.dm === 'boolean') p.dm = p.dm ? 'anyone' : 'none';
-  if (typeof p.replies === 'boolean') p.replies = p.replies ? 'anyone' : 'none';
-  if (typeof p.joins === 'boolean') p.joins = p.joins ? 'anyone' : 'none';
-  if (!p.events && ('hoodEvents' in p || 'friendPosts' in p)) p.events = p.hoodEvents ? 'hood' : p.friendPosts ? 'friends' : 'none';
-  if (!p.board && 'hoodBoard' in p) p.board = p.hoodBoard ? 'hood' : 'friends';
-  return Object.fromEntries(Object.entries(PREF_DEFAULTS).map(([k, d]) => [k, typeof d === 'string' ? (SCOPES.includes(p[k]) ? p[k] : d) : (typeof p[k] === 'boolean' ? p[k] : d)])); };
-const quietNow = () => { const h = +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/New_York' }).format(new Date()); return h >= 21 || h < 7; };
 async function pushTo(uid, payload) {
   for (const sub of await q(`SELECT * FROM push_subs WHERE user_id = $1`, [uid])) {
     try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), { TTL: 6 * 3600, urgency: 'normal' }); }
@@ -266,8 +262,8 @@ async function pushTo(uid, payload) {
 async function notify(uids, n) {
   uids = [...new Set(uids.map(Number))].filter(id => id && id !== n.actor); if (!uids.length) return;
   const blocked = n.actor ? await blockedEither(n.actor) : new Set();
-  const rows = await q(`SELECT x.id, x.notif_prefs, x.also_hoods, h.hood FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = ANY($1::int[]) AND NOT x.banned`, [uids.filter(id => !blocked.has(id))]);
-  const link = JSON.stringify(n.link || {}), quiet = quietNow();
+  const rows = await q(`SELECT x.id, x.notif_prefs, x.also_hoods, h.hood FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = ANY($1::int[]) AND NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())`, [uids.filter(id => !blocked.has(id))]);
+  const link = JSON.stringify(n.link || {});
   // scoped kinds: is the recipient a friend of whoever caused it, or in the same neighborhood (the event's/post's, or the sender's)?
   const scoped = typeof PREF_DEFAULTS[n.pref] === 'string';
   const afr = scoped && n.actor ? new Set(await friendIds(n.actor)) : new Set();
@@ -283,8 +279,8 @@ async function notify(uids, n) {
       const upd = n.group ? await q(`UPDATE notifications SET title = $1, body = $2, actor_id = $3, created_at = now() WHERE user_id = $4 AND group_key = $5 AND NOT read RETURNING id`, [n.title, n.body || '', n.actor || null, r.id, n.group]) : [];
       if (!upd.length) await q(`INSERT INTO notifications (user_id, kind, title, body, link, actor_id, group_key) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.id, n.pref, n.title, n.body || '', link, n.actor || null, n.group || null]);
     }
-    if (nativeEnabled && !(p.quiet && quiet)) await native.enqueue(r.id, n);
-    if (!(p.quiet && quiet)) pushTo(r.id, { title: n.title, body: (n.body || '').slice(0, 160), tag: n.group || undefined, url: '/#go=' + encodeURIComponent(link) }).catch(() => {});
+    if (nativeEnabled && allowsPush(p,n.pref)) await native.enqueue(r.id, n);
+    if (allowsPush(p,n.pref)) pushTo(r.id, { title: n.title, body: (n.body || '').slice(0, 160), tag: n.group || undefined, url: '/#go=' + encodeURIComponent(link) }).catch(() => {});
   }
 }
 const fire = (uids, n) => { notify(uids, n).catch(e => console.error('notify failed', e.message)); };
@@ -292,6 +288,7 @@ const fire = (uids, n) => { notify(uids, n).catch(e => console.error('notify fai
 const HOODGRID = await (async () => { try { const h = JSON.parse(await readFile('data/hoods.json', 'utf8')), g = new Uint8Array(h.cols * h.rows); let i = 0;
   for (const row of h.rle) for (let k = 0; k < row.length; k += 2) { g.fill(row[k], i, i + row[k + 1]); i += row[k + 1]; } return { ...h, g }; } catch { return null; } })();
 const hoodAt = (x, y) => { const H = HOODGRID; if (!H) return null; const c = Math.floor((x - H.x0) / H.cell), r = Math.floor((y - H.y0) / H.cell); if (c < 0 || r < 0 || c >= H.cols || r >= H.rows) return null; const k = H.g[r * H.cols + c]; return k === 255 ? null : H.names[k] || null; };
+const COMMUNITY_AREAS=[...new Set([...(HOODGRID?.names||[]),...JSON.parse(await readFile('data/region-municipalities-v2.json','utf8')).municipalities.map(m=>m.name)])];
 const whenTxt = d => new Date(d).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 // reminders an hour before events people are going to
 async function remindSoon() {
@@ -688,19 +685,27 @@ const str = (v, max) => String(v ?? '').replace(/[\u0000-\u001f​-‏‪-‮]/g
 const pair = (u, v) => u < v ? [u, v] : [v, u];
 async function currentUser(req) {
   const mobile = nativeRequest(req), t = mobile ? bearer(req) : cookies(req).sid; if (!t) return null;
-  const r = await q(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > now() AND NOT u.banned AND s.kind=$2`, [sha(t), mobile ? 'native' : 'web']);
+  const r = await q(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > now() AND NOT u.banned AND (u.suspended_until IS NULL OR u.suspended_until<=now()) AND s.kind=$2`, [sha(t), mobile ? 'native' : 'web']);
   return r[0] || null;
 }
 const household = async id => id ? (await q(`SELECT * FROM households WHERE id = $1`, [id]))[0] || null : null;
 async function meOut(u) {
+  const inviter=u.invited_by?(await q(`SELECT x.id,x.display_name AS name,x.avatar FROM users x WHERE x.id=$1 AND NOT x.banned
+    AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=$2) OR (blocker=$2 AND blocked=$1))
+    AND EXISTS(SELECT 1 FROM friendships WHERE a=least($1::int,$2::int) AND b=greatest($1::int,$2::int) AND status='accepted')`,[u.invited_by,u.id]))[0]||null:null;
+  const progress=(await q(`SELECT EXISTS(SELECT 1 FROM messages m JOIN convos c ON c.id=m.convo_id WHERE m.sender=$1 AND (c.a=$2 OR c.b=$2)) AS hello,
+    EXISTS(SELECT 1 FROM rsvps r JOIN posts p ON p.id=r.post_id WHERE r.user_id=$1 AND p.user_id<>$1 AND NOT p.removed AND NOT p.cancelled) AS joined,
+    EXISTS(SELECT 1 FROM users WHERE invited_by=$1 AND NOT banned) AS invited`,[u.id,inviter?.id||0]))[0];
+
   const h = await household(u.household_id), home = h && unseal(h.home_enc);
   const members = h ? (await q(`SELECT id, display_name FROM users WHERE household_id = $1 AND NOT banned ORDER BY id`, [h.id])).map(m => ({ id: m.id, name: m.display_name, you: m.id === u.id })) : [];
-  return { id: u.id, name: u.display_name, avatar: u.avatar, email: u.email, isAdmin: u.is_admin, discoverable: u.discoverable, hood: h?.hood || null, alsoHoods: arr(u.also_hoods), onboarded: u.onboarded, methods: { google: !!u.google_sub, email: true },
+  return { inviter, checklist:{...progress,dismissed:!!u.checklist_dismissed}, id: u.id, name: u.display_name, avatar: u.avatar, email: u.email, isAdmin: u.is_admin, discoverable: u.discoverable, hood: h?.hood || null, alsoHoods: arr(u.also_hoods), onboarded: u.onboarded, methods: { google: !!u.google_sub, email: true },
     home: home ? { x: home.x, y: home.y, addr: home.addr } : null, homeShared: false, household: members,
     kids: arr(h?.kids), schools: arr(h?.schools), activities: arr(h?.activities), interests: arr(u.interests), openTo: arr(u.open_to), about: u.about || '', prompts: obj(u.prompts), profileVis: u.profile_vis };
 }
 // the shareable profile details, from a row that joins users x + households h
 const crewOut = r => ({ kids: arr(r.kids), schools: arr(r.schools), activities: arr(r.activities), interests: arr(r.interests), openTo: arr(r.open_to), about: r.about, prompts: obj(r.prompts) });
+async function userHoods(uid) { const u=(await q(`SELECT u.also_hoods,h.hood FROM users u LEFT JOIN households h ON h.id=u.household_id WHERE u.id=$1`,[uid]))[0]; return [...new Set([u?.hood,...arr(u?.also_hoods)].filter(Boolean))]; }
 async function friendIds(uid) { return (await q(`SELECT CASE WHEN a = $1 THEN b ELSE a END AS id FROM friendships WHERE (a = $1 OR b = $1) AND status = 'accepted'`, [uid])).map(r => r.id); }
 async function blockedEither(uid) { return new Set((await q(`SELECT blocked AS id FROM blocks WHERE blocker = $1 UNION SELECT blocker FROM blocks WHERE blocked = $1`, [uid])).map(r => r.id)); }
 async function befriend(x, y, by) { if (x === y) return; const [a, b] = pair(x, y); await q(`INSERT INTO friendships (a, b, requested_by, status) VALUES ($1,$2,$3,'accepted') ON CONFLICT (a, b) DO UPDATE SET status = 'accepted'`, [a, b, by]); }
@@ -713,6 +718,7 @@ function postAccess(alias = 'p', viewer = '$1') {
     AND NOT EXISTS (SELECT 1 FROM blocks bl WHERE (bl.blocker = ${viewer} AND bl.blocked = ${alias}.user_id) OR (bl.blocked = ${viewer} AND bl.blocker = ${alias}.user_id))
     AND (${alias}.user_id = ${viewer} OR ${alias}.visibility = 'public'
       OR (${alias}.visibility = 'friends' AND EXISTS (SELECT 1 FROM friendships fr WHERE fr.status = 'accepted' AND ((fr.a = ${viewer} AND fr.b = ${alias}.user_id) OR (fr.b = ${viewer} AND fr.a = ${alias}.user_id))))
+      OR (${alias}.visibility = 'neighborhoods' AND EXISTS (SELECT 1 FROM users neighbor LEFT JOIN households nh ON nh.id=neighbor.household_id WHERE neighbor.id=${viewer} AND EXISTS(SELECT 1 FROM jsonb_array_elements_text(${alias}.audience_hoods::jsonb) ah(name) WHERE ah.name=nh.hood OR neighbor.also_hoods::jsonb ? ah.name)))
       OR (${alias}.visibility = 'selected' AND EXISTS (SELECT 1 FROM post_recipients pr WHERE pr.post_id = ${alias}.id AND pr.user_id = ${viewer})))`;
 }
 function threadAccess(alias='t',viewer='$1') { return `NOT ${alias}.removed AND EXISTS(SELECT 1 FROM users host WHERE host.id=${alias}.user_id AND NOT host.banned)
@@ -725,7 +731,7 @@ async function visiblePost(id, uid) { return (await q(`SELECT p.*, x.display_nam
   EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$1) AS mine_going
   FROM posts p JOIN users x ON x.id=p.user_id LEFT JOIN households h ON h.id=x.household_id
   WHERE p.id=$2 AND ${postAccess()}`, [uid,id]))[0] || null; }
-const postOut = (r,uid) => ({ id:r.id,kind:r.kind,title:r.title,body:r.body,place:r.place_label,x:r.x,y:r.y,atHome:false,visibility:r.visibility,
+const postOut = (r,uid) => ({ id:r.id,kind:r.kind,title:r.title,body:r.body,place:r.place_label,x:r.x,y:r.y,atHome:false,visibility:r.visibility,neighborhoods:arr(r.audience_hoods),
   startsAt:r.starts_at,endsAt:r.ends_at,author:{id:r.user_id,name:r.display_name,avatar:r.avatar,hood:r.hood},going:r.going || 0,imGoing:!!r.mine_going,mine:r.user_id===uid,townId:r.town_id || null,
   cancelled:r.cancelled,cancelReason:r.cancel_reason || '',updatedAt:r.updated_at,seriesId:r.series_id || null });
 async function postAudience(id) { return (await q(`SELECT v.id FROM users v JOIN posts p ON p.id=$1 WHERE NOT v.banned AND ${postAccess('p','v.id')}`, [id])).map(r=>r.id); }
@@ -741,24 +747,30 @@ async function postDetail(id, uid, before = 0) {
     comments:page.map(r=>({id:r.id,body:r.body,at:r.created_at,mine:r.user_id===uid,author:{id:r.user_id,name:r.display_name,avatar:r.avatar}})),
     nextBefore:more ? page[0].id : null, muted:!!(await q(`SELECT 1 FROM post_mutes WHERE post_id=$1 AND user_id=$2`,[id,uid])).length};
 }
-function meetingPlace(place) {
+async function meetingPlace(place,uid) {
+  if(place?.key?.startsWith('community:')) {const p=await placeCommunity.resolve(place,uid);if(!p)throw Object.assign(new Error('This place is unavailable.'),{code:400});if(p.status==='pending'&&onAHouse(p.x,p.y))throw Object.assign(new Error('This location needs review before hosting. For now, drop a meeting pin at a nearby public spot.'),{code:400});return {x:p.x,y:p.y,label:p.name};}
   if (place?.home) throw Object.assign(new Error('Choose a public meeting spot, not a home.'),{code:400});
   if (place?.key && PLACES.has(place.key)) { const p=PLACES.get(place.key); return {x:p.x,y:p.y,label:p.label}; }
   if (typeof place?.x!=='number' || typeof place?.y!=='number' || !Number.isFinite(place.x) || !Number.isFinite(place.y) || !inMap(place.x,place.y)) throw Object.assign(new Error('Pick a listed place or drop a meeting pin within the map.'),{code:400});
-  if (onAHouse(place.x,place.y)) throw Object.assign(new Error('That pin is on a house. Choose a street corner, park or other public spot.'),{code:400});
   const label=str(place.label,60); if (label.length<3 || label==='Dropped pin') throw Object.assign(new Error('Give the meeting spot a short name so people can find you.'),{code:400});
   return {x:place.x,y:place.y,label};
 }
 async function planInput(b,uid,existing=null) {
   const kind=b.kind===undefined ? existing?.kind || 'event' : b.kind==='joinme' ? 'joinme' : 'event';
   const visibility=b.visibility===undefined ? existing?.visibility || 'friends' : b.visibility;
-  if (!['public','friends','selected'].includes(visibility)) throw Object.assign(new Error('Choose who can see this plan.'),{code:400});
+  if (!['public','friends','selected','neighborhoods'].includes(visibility)) throw Object.assign(new Error('Choose who can see this plan.'),{code:400});
   const title=str(b.title===undefined ? existing?.title : b.title,80); if(title.length<3) throw Object.assign(new Error('Give the plan a short title.'),{code:400});
-  const place=b.place===undefined && existing ? {x:existing.x,y:existing.y,label:existing.place_label} : meetingPlace(b.place);
+  const place=b.place===undefined && existing ? {x:existing.x,y:existing.y,label:existing.place_label} : await meetingPlace(b.place,uid);
   const now=Date.now(), start=b.startsAt!==undefined ? Date.parse(b.startsAt) : existing ? +new Date(existing.starts_at) : kind==='joinme' ? now : NaN;
   const end=b.endsAt!==undefined ? Date.parse(b.endsAt) : existing && b.startsAt===undefined ? +new Date(existing.ends_at) : start+(kind==='joinme' ? Math.min(6,Math.max(1,+b.hours || 2)) : 2)*3600e3;
   if(!Number.isFinite(start)||start>now+60*86400e3||(!existing && start<now-60000)||(existing && b.startsAt!==undefined && start<now-60000)) throw Object.assign(new Error('Choose a future start time within the next 60 days.'),{code:400});
   if(!Number.isFinite(end)||end<=start||end-start>14*3600e3) throw Object.assign(new Error('The plan must end after it starts and last no more than 14 hours.'),{code:400});
+  let neighborhoods=[];
+  if(visibility==='neighborhoods') {
+    const allowed=await userHoods(uid);
+    neighborhoods=b.neighborhoods===undefined ? (existing?.visibility==='neighborhoods' ? arr(existing.audience_hoods) : allowed) : [...new Set(Array.isArray(b.neighborhoods)?b.neighborhoods:[])];
+    if(!neighborhoods.length || neighborhoods.some(h=>!allowed.includes(h))) throw Object.assign(new Error('Choose your neighborhoods under You before sharing with them.'),{code:400});
+  }
   let recipients=[];
   if(visibility==='selected') {
     recipients=b.recipientIds===undefined && existing ? (await q(`SELECT user_id FROM post_recipients WHERE post_id=$1`,[existing.id])).map(r=>r.user_id) : [...new Set((Array.isArray(b.recipientIds)?b.recipientIds:[]).map(Number))];
@@ -767,7 +779,7 @@ async function planInput(b,uid,existing=null) {
     if(b.recipientIds!==undefined || !existing) { const friends=new Set(await friendIds(uid)),blocked=await blockedEither(uid); const valid=(await q(`SELECT id FROM users WHERE id=ANY($1::int[]) AND NOT banned`,[recipients])).map(r=>r.id);
       if(recipients.some(id=>!friends.has(id)||blocked.has(id)||!valid.includes(id))) throw Object.assign(new Error('Choose current friends who are available to receive this plan.'),{code:400}); }
   }
-  return {kind,visibility,title,body:String(b.body===undefined ? existing?.body || '' : b.body).replace(/\r/g,'').trim().slice(0,500),place,start,end,recipients};
+  return {kind,visibility,title,body:String(b.body===undefined ? existing?.body || '' : b.body).replace(/\r/g,'').trim().slice(0,500),place,start,end,recipients,neighborhoods};
 }
 function weeklyStart(ms,weeks) {
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).map(p=>[p.type,p.value]));
@@ -789,7 +801,7 @@ const clientIp = req => { const xf = (req.headers['x-forwarded-for'] || '').spli
 const limited = (req, bucket, n) => { const k = bucket + '|' + clientIp(req), now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < 60000); h.push(now); hits.set(k, h); return h.length > n; };
 setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (!h.some(t => now - t < 60000)) hits.delete(k); }, 300000).unref();
 
-async function findInvite(code) { return code ? (await q(`SELECT i.*, u.display_name AS from_name FROM invites i LEFT JOIN users u ON u.id = i.created_by WHERE i.code = $1 AND i.expires_at > now() AND i.uses < i.max_uses`, [code]))[0] || null : null; }
+async function findInvite(code) { return code ? (await q(`SELECT i.*, u.display_name AS from_name FROM invites i LEFT JOIN users u ON u.id = i.created_by WHERE (u.id IS NULL OR (NOT u.banned AND (u.suspended_until IS NULL OR u.suspended_until<=now()))) AND i.code = $1 AND i.expires_at > now() AND i.uses < i.max_uses`, [code]))[0] || null : null; }
 async function joinHousehold(u, inv) {
   const n = (await q(`SELECT count(*)::int AS n FROM users WHERE household_id = $1`, [inv.household_id]))[0].n;
   if (n >= HOUSEHOLD_MAX) throw Object.assign(new Error('That household is full.'), { code: 400 });
@@ -809,12 +821,14 @@ async function signIn(req, res, { sub, email, name, avatar }, inviteCode, mobile
   }
   if (!u && provider === 'google') { u = (await q(`SELECT * FROM users WHERE lower(email) = $1`, [email]))[0]; if (u && sub && !u.google_sub) { await q(`UPDATE users SET google_sub = $1, avatar = coalesce(avatar, $2) WHERE id = $3`, [sub, avatar || null, u.id]); u.google_sub = sub; } }
   if (u && u.banned) return fail(res, 403, 'This account has been removed.');
+  if (u?.suspended_until && new Date(u.suspended_until)>new Date()) return fail(res,403,'This account is temporarily suspended.');
   if (!u) {
     const claim = process.env.ADMIN_CLAIM_CODE && inviteCode === process.env.ADMIN_CLAIM_CODE && !(await q(`SELECT 1 FROM users WHERE is_admin LIMIT 1`)).length;
     const isAdmin = ADMIN_EMAILS.includes(String(email).toLowerCase()) || (DEV_LOGIN && sub === 'dev:admin') || !!claim;
-    const inv = isAdmin ? null : (await findInvite(inviteCode)) || (await q(`SELECT i.*, x.display_name AS from_name FROM invites i LEFT JOIN users x ON x.id = i.created_by WHERE lower(i.email) = $1 AND i.expires_at > now() AND i.uses < i.max_uses ORDER BY i.created_at DESC LIMIT 1`, [email]))[0];
+    const inv = isAdmin ? null : (await findInvite(inviteCode)) || (await q(`SELECT i.*, x.display_name AS from_name FROM invites i LEFT JOIN users x ON x.id = i.created_by WHERE (x.id IS NULL OR (NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now()))) AND lower(i.email) = $1 AND i.expires_at > now() AND i.uses < i.max_uses ORDER BY i.created_at DESC LIMIT 1`, [email]))[0];
     if (!isAdmin && !inv) return fail(res, 403, 'You need an invite from a dad who is already a member.');
     u = (await q(`INSERT INTO users (google_sub, email, display_name, avatar, is_admin, invited_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`, [provider === 'google' ? sub || null : null, email, str(name, 60) || email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40) || 'Dad', avatar || null, isAdmin, inv?.created_by || null]))[0];
+    await q(`UPDATE users SET notif_prefs=$1 WHERE id=$2`,[JSON.stringify(RECOMMENDED_PREFS),u.id]);
     if (inv) {
       if (inv.household_id) await joinHousehold(u, inv); else await q(`UPDATE invites SET uses = uses + 1 WHERE code = $1`, [inv.code]);
       if (inv.created_by) await befriend(inv.created_by, u.id, inv.created_by);
@@ -833,6 +847,8 @@ function sameOrigin(req) {
   const o = req.headers.origin; if (!o) return true; // same-origin fetches from older browsers may omit it; the custom header still applies
   try { return new URL(o).host === req.headers.host; } catch { return false; }
 }
+const moderation = await createModeration(q,{body,send,fail});
+const placeCommunity = await createPlaceCommunity(q,{MAP,X,Y,PLACES,body,send,fail,limited,onAHouse});
 async function api(req, res, url) {
   const m = req.method;
   if (m !== 'GET' && (req.headers['x-lebo'] !== '1' || !(nativeRequest(req) || sameOrigin(req)))) return fail(res, 403, 'Request refused.');
@@ -862,9 +878,10 @@ async function api(req, res, url) {
     const b = await body(req), email = str(b.email, 200).toLowerCase(), invite = str(b.invite, 40);
     if (!validEmail(email)) return fail(res, 400, 'That doesn\'t look like an email address.');
     if (limited(req, 'code-' + email, 3)) return fail(res, 429, 'We just sent a code. Give it a minute before asking for another.');
-    const member = (await q(`SELECT banned FROM users WHERE lower(email) = $1`, [email]))[0];
+    const member = (await q(`SELECT banned,suspended_until FROM users WHERE lower(email) = $1`, [email]))[0];
     if (member?.banned) return fail(res, 403, 'This account has been removed.');
-    const invited = (await findInvite(invite)) || (await q(`SELECT 1 FROM invites WHERE lower(email) = $1 AND expires_at > now() AND uses < max_uses`, [email]))[0];
+    if(member?.suspended_until && new Date(member.suspended_until)>new Date()) return fail(res,403,'This account is temporarily suspended.');
+    const invited = (await findInvite(invite)) || (await q(`SELECT 1 FROM invites i LEFT JOIN users x ON x.id=i.created_by WHERE lower(i.email) = $1 AND i.expires_at > now() AND i.uses < i.max_uses AND (x.id IS NULL OR (NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())))`, [email]))[0];
     const claim = process.env.ADMIN_CLAIM_CODE && invite === process.env.ADMIN_CLAIM_CODE;
     if (!member && !invited && !claim && !ADMIN_EMAILS.includes(email)) return fail(res, 403, 'You need an invite from a dad who is already a member.');
     const code = String(100000 + (randomBytes(4).readUInt32BE() % 900000));
@@ -892,6 +909,8 @@ async function api(req, res, url) {
 
   if (url === '/api/parks' && m === 'GET') { res.setHeader('Cache-Control', 'public, max-age=3600'); return send(res, 200, PARKS); }
   const u = await currentUser(req);
+  if(await moderation(req,res,url,u))return;
+  if(await placeCommunity.route(req,res,url,u))return;
   if (url === '/api/playgrounds' && m === 'GET') return send(res, 200, await playFacts(u?.id));
   if (url === '/api/playgrounds/fact' && m === 'POST') {
     if (!u) return fail(res, 401, 'Sign in to add what you\'ve seen.');
@@ -911,11 +930,12 @@ async function api(req, res, url) {
     if ('name' in b) f.display_name = str(b.name, 40) || u.display_name;
     if ('discoverable' in b) f.discoverable = !!b.discoverable;
     if ('onboarded' in b) f.onboarded = !!b.onboarded;
+    if ('checklistDismissed' in b) f.checklist_dismissed = b.checklistDismissed===true;
     if ('interests' in b) f.interests = JSON.stringify(pickTags(b.interests, INTERESTS));
     if ('openTo' in b) f.open_to = JSON.stringify(pickTags(b.openTo, OPEN_TO));
     if ('about' in b) f.about = str(b.about, 160);
     if ('prompts' in b) { const o = {}; for (const k of PROMPTS) { const t = str(b.prompts?.[k], 100); if (t) o[k] = t; } f.prompts = JSON.stringify(o); }
-    if ('alsoHoods' in b) f.also_hoods = JSON.stringify(pick(b.alsoHoods, HOODGRID?.names || [], 10));
+    if ('alsoHoods' in b) f.also_hoods = JSON.stringify(pick(b.alsoHoods, COMMUNITY_AREAS, 10));
     if ('profileVis' in b) f.profile_vis = b.profileVis === 'friends' ? 'friends' : 'members';
     if ('avatarImage' in b) {
       if (b.avatarImage === null) f.avatar = null;
@@ -1196,7 +1216,7 @@ async function api(req, res, url) {
     if (b.all) await q(`UPDATE notifications SET read = TRUE WHERE user_id = $1 AND NOT read`, [u.id]); else if (ids.length) await q(`UPDATE notifications SET read = TRUE WHERE user_id = $1 AND id = ANY($2::int[])`, [u.id, ids]);
     return send(res, 200, { ok: true }); }
   if (url === '/api/notifications/settings') {
-    if (m === 'PATCH') { const b = await body(req), cur = prefsOf(u.notif_prefs); for (const [k, d] of Object.entries(PREF_DEFAULTS)) { const v = b.prefs?.[k]; if (typeof d === 'string' ? SCOPES.includes(v) : typeof v === 'boolean') cur[k] = v; }
+    if (m === 'PATCH') { const b = await body(req), cur = prefsOf(u.notif_prefs); for (const [k, d] of Object.entries(PREF_DEFAULTS)) { const v = b.prefs?.[k]; if (validPref(k,v)) cur[k] = v; }
       await q(`UPDATE users SET notif_prefs = $1 WHERE id = $2`, [JSON.stringify(cur), u.id]); u.notif_prefs = JSON.stringify(cur); }
     return send(res, 200, { prefs: prefsOf(u.notif_prefs), pushKey: VAPID_PUBLIC, devices: (await q(`SELECT count(*)::int AS n FROM push_subs WHERE user_id = $1`, [u.id]))[0].n });
   }
@@ -1405,10 +1425,10 @@ async function api(req, res, url) {
     const series=weeks>1?randomBytes(12).toString('hex'):null,ids=[];
     // Each occurrence is independent; all inputs are validated before inserting any occurrence.
     for(let i=0;i<weeks;i++) {
-      const r=(await q(`WITH plan AS (INSERT INTO posts(user_id,kind,title,body,place_label,x,y,visibility,starts_at,ends_at,series_id)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id), recipients AS (
+      const r=(await q(`WITH plan AS (INSERT INTO posts(user_id,kind,title,body,place_label,x,y,visibility,starts_at,ends_at,series_id,audience_hoods)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$13) RETURNING id), recipients AS (
         INSERT INTO post_recipients(post_id,user_id) SELECT plan.id,r FROM plan CROSS JOIN unnest($12::int[]) r), attendance AS (
-        INSERT INTO rsvps(post_id,user_id) SELECT plan.id,$1 FROM plan) SELECT id FROM plan`,[u.id,draft.kind,draft.title,draft.body,draft.place.label,draft.place.x,draft.place.y,draft.visibility,new Date(weeklyStart(draft.start,i)),new Date(weeklyStart(draft.start,i)+draft.end-draft.start),series,draft.recipients]))[0]; ids.push(r.id);
+        INSERT INTO rsvps(post_id,user_id) SELECT plan.id,$1 FROM plan) SELECT id FROM plan`,[u.id,draft.kind,draft.title,draft.body,draft.place.label,draft.place.x,draft.place.y,draft.visibility,new Date(weeklyStart(draft.start,i)),new Date(weeklyStart(draft.start,i)+draft.end-draft.start),series,draft.recipients,JSON.stringify(draft.neighborhoods)]))[0]; ids.push(r.id);
     }
     fire(await postAudience(ids[0]),{pref:'events',actor:u.id,hood:hoodAt(draft.place.x,draft.place.y),title:`${weeks>1?'Weekly plan':'New plan'}: ${draft.title}`,body:`${whenTxt(draft.start)} · ${draft.place.label}${weeks>1?` · ${weeks} weeks`:''}`,link:{post:ids[0]}});
     return send(res,200,{id:ids[0],ids});
@@ -1422,9 +1442,9 @@ async function api(req, res, url) {
       if(p.cancelled) return fail(res,409,'This plan is canceled. Create a new plan instead.');
       const b=await body(req),d=await planInput(b,u.id,p),previousAudience=new Set(await postAudience(id));
       if(p.town_id && (b.place!==undefined||b.startsAt!==undefined||b.endsAt!==undefined)) return fail(res,400,'The organizer sets this calendar event’s time and place. You can edit your invitation and audience.');
-      await q(`WITH updated AS (UPDATE posts SET kind=$2,title=$3,body=$4,place_label=$5,x=$6,y=$7,visibility=$8,starts_at=$9,ends_at=$10,updated_at=now(),reminded=CASE WHEN starts_at<>$9 THEN FALSE ELSE reminded END WHERE id=$1 RETURNING id), removed_recipients AS (
+      await q(`WITH updated AS (UPDATE posts SET kind=$2,title=$3,body=$4,place_label=$5,x=$6,y=$7,visibility=$8,starts_at=$9,ends_at=$10,audience_hoods=$12,updated_at=now(),reminded=CASE WHEN starts_at<>$9 THEN FALSE ELSE reminded END WHERE id=$1 RETURNING id), removed_recipients AS (
         DELETE FROM post_recipients WHERE post_id=$1 AND NOT(user_id=ANY($11::int[])))
-        INSERT INTO post_recipients(post_id,user_id) SELECT updated.id,r FROM updated CROSS JOIN unnest($11::int[]) r ON CONFLICT DO NOTHING`,[id,d.kind,d.title,d.body,d.place.label,d.place.x,d.place.y,d.visibility,new Date(d.start),new Date(d.end),d.recipients]);
+        INSERT INTO post_recipients(post_id,user_id) SELECT updated.id,r FROM updated CROSS JOIN unnest($11::int[]) r ON CONFLICT DO NOTHING`,[id,d.kind,d.title,d.body,d.place.label,d.place.x,d.place.y,d.visibility,new Date(d.start),new Date(d.end),d.recipients,JSON.stringify(d.neighborhoods)]);
       // Remove stale public Board shares when a host narrows the audience.
       if(d.visibility!=='public') await q(`UPDATE threads SET removed=TRUE WHERE post_id=$1`,[id]);
       else await q(`UPDATE threads SET title=$2,active_at=now() WHERE post_id=$1 AND NOT removed`,[id,d.title]);
@@ -1499,7 +1519,7 @@ async function api(req, res, url) {
     if(!(await q(`SELECT 1 FROM reports WHERE post_comment_id=$1`,[id])).length) return fail(res,404,'Reported comment not found.');
     await q(`UPDATE post_comments SET removed=TRUE WHERE id=$1`,[id]); return send(res,200,{ok:true});
   }
-  if (url === '/api/admin/ban' && m === 'POST' && u.is_admin) { const id = +(await body(req)).userId; if (id !== u.id) { await q(`UPDATE users SET banned = TRUE WHERE id = $1`, [id]); await q(`DELETE FROM sessions WHERE user_id = $1`, [id]); } return send(res, 200, { ok: true }); }
+  if (url === '/api/admin/ban' && m === 'POST' && u.is_admin) return fail(res,410,'Use the Organizer dashboard to record a reason for this action.');
   if (url === '/api/admin/resolve' && m === 'POST' && u.is_admin) { await q(`UPDATE reports SET resolved = TRUE WHERE id = $1`, [+(await body(req)).id]); return send(res, 200, { ok: true }); }
   return fail(res, 404, 'Not found.');
 }
@@ -1507,7 +1527,8 @@ async function api(req, res, url) {
 async function serveImage(req, res, id) {
   const deny = () => { res.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end('Not found'); };
   if (!/^[a-f0-9]{32}$/.test(id)) return deny();
-  const u = await currentUser(req); if (!u) return deny();
+  const u = await currentUser(req);
+  if(await placeCommunity.route(req,res,url,u))return; if (!u) return deny();
   const img = (await q(`SELECT * FROM images WHERE id = $1`, [id]))[0]; if (!img) return deny();
   const blocked = await blockedEither(u.id); if (blocked.has(img.user_id)) return deny();
   if (img.kind === 'dm') {

@@ -1,0 +1,34 @@
+import {RECOMMENDED_PREFS} from '../server/notification-preferences.mjs';
+import {spawn} from 'node:child_process';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const port=5200,base=`http://127.0.0.1:${port}`,root=new URL('../',import.meta.url);
+const env={...process.env};
+for(const k of ['DATABASE_URL','RAILWAY_ENVIRONMENT','RAILWAY_PROJECT_ID','RESEND_API_KEY','EMAIL_FROM','OPENAI_API_KEY','ANTHROPIC_API_KEY','GOOGLE_CLIENT_ID','ADMIN_EMAILS','ADMIN_CLAIM_CODE','HOME_KEY','VAPID_PUBLIC','VAPID_PRIVATE','NODE_OPTIONS']) delete env[k];
+Object.assign(env,{DEV_LOGIN:'1',PORT:String(port),HOST:'127.0.0.1',APP_URL:base,UPLOAD_DIR:'tools/lifecycle-test-data',APP_NAME:'Lebo Dads - isolated lifecycle tests'});
+try { await fetch(base+'/api/config'); throw Error('Refusing to reuse occupied test port'); } catch(e) {if(e.message==='Refusing to reuse occupied test port') throw e;}
+const server=spawn(process.execPath,['serve.mjs'],{cwd:root,env,windowsHide:true,stdio:['ignore','pipe','pipe']});
+let log='';server.stdout.on('data',b=>log+=b);server.stderr.on('data',b=>log+=b);
+let checks=0;
+const check=(condition,message)=>{assert.ok(condition,message);checks++;};
+async function call(path,user,method='GET',body,expected=200){const r=await fetch(base+path,{method,headers:{'x-lebo':'1','content-type':'application/json',...(user?.cookie?{cookie:user.cookie}:{}),'x-forwarded-for':user?.ip||'127.0.0.1'},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await r.json();assert.equal(r.status,expected,`${method} ${path}: ${JSON.stringify(data)}`);return {...data,cookie:r.headers.get('set-cookie')?.split(';')[0]};}
+async function login(name,invite){const r=await call('/api/auth/dev',null,'POST',{name,invite});return {id:r.me.id,cookie:r.cookie,ip:`127.0.0.${r.me.id+10}`};}
+try{
+ for(let i=0;i<120;i++){try{const c=await call('/api/config');if(c.devLogin&&c.appName===env.APP_NAME)break;}catch{}if(server.exitCode!==null)throw Error(log);if(i===119)throw Error(log);await new Promise(r=>setTimeout(r,100));}
+ const a=await login('admin');const inv=await call('/api/invites',a,'POST',{});const b=await login('new-neighbor',inv.code);
+ const settings=await call('/api/notifications/settings',b);assert.deepEqual(settings.prefs,RECOMMENDED_PREFS);
+ let me=(await call('/api/me',b)).me;
+ assert.equal(me.inviter.id,a.id);assert.deepEqual(Object.keys(me.inviter).sort(),['avatar','id','name']);assert.equal(me.checklist.hello,false);
+ const dm=await call('/api/dm/start',b,'POST',{userId:a.id});assert.equal((await call('/api/me',b)).me.checklist.hello,false);
+ await call('/api/dm/'+dm.id,b,'POST',{body:'Hello neighbor'});assert.equal((await call('/api/me',b)).me.checklist.hello,true);
+ me=(await call('/api/me',b,'PATCH',{alsoHoods:['South Park Twp.'],onboarded:true,checklistDismissed:true})).me;
+ assert.deepEqual(me.alsoHoods,['South Park Twp.']);assert.equal(me.onboarded,true);assert.equal(me.checklist.dismissed,true);
+ const thread=await call('/api/board',a,'POST',{cat:'question',title:'Local onboarding test',body:'In-app notification check',visibility:'members'});
+ let inbox;for(let i=0;i<30;i++){inbox=await call('/api/notifications',b);if(inbox.items.some(n=>n.link.thread===thread.id))break;await new Promise(r=>setTimeout(r,50));}
+ assert.ok(inbox.items.some(n=>n.link.thread===thread.id),'broad push off preserves eligible in-app notifications');
+ await call('/api/notifications/settings',b,'PATCH',{prefs:{pushBoard:true,quietStart:22,quietEnd:9,dm:'friends'}});
+ const b2=await login('new-neighbor');const p=(await call('/api/notifications/settings',b2)).prefs;
+ assert.equal(p.pushBoard,true);assert.equal(p.quietStart,22);assert.equal(p.dm,'friends');assert.equal((await call('/api/me',b2)).me.checklist.dismissed,true);
+ await call('/api/notifications/settings',b2,'PATCH',{prefs:{quietStart:99}});assert.equal((await call('/api/notifications/settings',b2)).prefs.quietStart,22);
+ console.log('Onboarding: recommended settings, inviter friendship, greeting progress, nearby town, persisted choices and dismissal verified.');
+}finally{server.kill();}

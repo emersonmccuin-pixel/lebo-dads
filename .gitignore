@@ -16,6 +16,8 @@ google-services.json
 GoogleService-Info.plist
 tools/ux-backup/
 tools/ux-local-data/
+tools/*-local-data/
+tools/*-live.html
 /src/
 android/.gradle/
 android/local.properties
