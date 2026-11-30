@@ -826,7 +826,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <canvas id="map" tabindex="0" role="img" aria-label="Map of Mt. Lebanon. Arrow keys pan; plus and minus zoom. Use search or Explore lists to select a place."></canvas>
     <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
     <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Plan something here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
-    <div class="key" id="key">
+    <div class="key" id="key" style="display:none">
       <button class="key-toggle" id="keyToggle" type="button" aria-expanded="false">Map layers</button>
       <div class="key-body" id="keyBody">
         <label><input type="checkbox" id="k-sidewalk" checked><i style="--k:#e0661f"></i>Confirmed sidewalks</label>
@@ -1630,8 +1630,9 @@ const SW = '#e0661f';
 // Clean map by default: plans and events only. Place layers appear in context (Explore, picking a plan spot, a walking route) or when turned on.
 const LAYER_DEFAULTS = { sidewalk: false, hoods: false, bus: false, events: true, joinme: true, town: true, ...Object.fromEntries(SECTIONS.map(s => ['sec-' + s.id, false])) };
 const layer = { ...LAYER_DEFAULTS, ...(store.get('lebo-layers-v2') || {}) };
-const placesContext = () => document.getElementById('app').dataset.screen === 'explore' || !!DADS.dropMode;
-const showLayer = k => !!layer[k] || (k === 'sidewalk' ? !!rt : (k === 'hoods' || k.startsWith('sec-')) && placesContext());
+// Main map shows only dads' plans. Places, layers and town calendar pins stay off the map for now.
+const placesContext = () => false;
+const showLayer = k => k === 'events' || k === 'joinme';
 let baseLayerSig = '';
 { const box = document.getElementById('keySecs'); for (const sct of SECTIONS) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" id="k-sec-${sct.id}"><i class="dot" style="background:${sct.col}"></i>${sct.title === 'Riding the T' ? 'T stops' : sct.title}`; box.appendChild(l); } }
 const BASE_LAYERS = ['sidewalk', 'hoods', 'bus'];
@@ -1639,8 +1640,8 @@ function syncLayerBoxes() { for (const k in layer) { const el = document.getElem
 syncLayerBoxes();
 for (const k in layer) { const el = document.getElementById('k-' + k); if (el) el.addEventListener('change', e => { layer[k] = e.target.checked; if (BASE_LAYERS.includes(k)) baseStale = true; dirty = true; store.set('lebo-layers-v2', layer); }); }
 document.getElementById('keyAll').addEventListener('click', () => { for (const k in layer) layer[k] = true; active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); syncLayerBoxes(); baseStale = true; dirty = true; store.set('lebo-layers-v2', layer); });
-const secShown = sct => showLayer('sec-' + sct.id) || sct === active;
-const postShown = p => layer[p.kind === 'event' ? 'events' : 'joinme'] !== false;
+const secShown = sct => sct === active;
+const postShown = () => true;
 
 // ---- walking network ----
 const toLon = x => B.w + x / W * (B.e - B.w), toLat = y => B.n - y / H * (B.n - B.s);
@@ -3720,8 +3721,8 @@ function openCommunityPlace(p,fly=true){
  if(p.status!=='pending'){showPlaceCommunity(p);if(p.category==='Playground'){openIt.sec={id:'play'};spotInfo(openIt);}}if(phone())sheetEl.dataset.size='peek';if(fly)focusMapPoint(p.x,p.y,.9);pop.setAttribute('tabindex','-1');pop.focus({preventScroll:true});dirty=true;
 }
 async function loadCommunityPlaces(){try{const d=await apiCall('/api/places/community');COMMUNITY_PLACES.splice(0,COMMUNITY_PLACES.length,...d.places);const box=$d('communityPlaceList');box.replaceChildren();if(!d.places.length)box.textContent='No suggestions approved yet. Add a favorite spot above.';for(const p of d.places){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=p.name+' · '+p.category;b.onclick=()=>openCommunityPlace(p);box.append(b);}for(const p of d.places){if(!PUBLIC_PLACES.some(x=>x.key===p.key))PUBLIC_PLACES.push({key:p.key,label:p.name,kind:p.category,x:p.x,y:p.y,k:norm(p.name+' '+p.category+' '+p.address)});}dirty=true;}catch{$d('communityPlaceList').textContent='Community places could not load.';}}
-function drawCommunityPlaces(){for(const p of COMMUNITY_PLACES){const x=sx(p.x),y=sy(p.y);if(x<0||y<0||x>vw||y>vh)continue;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#29794d';ctx.fill();}}
-function communityPlaceHit(mx,my){const p=COMMUNITY_PLACES.filter(p=>Math.hypot(sx(p.x)-mx,sy(p.y)-my)<15).sort((a,b)=>Math.hypot(sx(a.x)-mx,sy(a.y)-my)-Math.hypot(sx(b.x)-mx,sy(b.y)-my))[0];if(!p)return false;openCommunityPlace(p,false);return true;}
+function drawCommunityPlaces(){if(!showLayer('community'))return;for(const p of COMMUNITY_PLACES){const x=sx(p.x),y=sy(p.y);if(x<0||y<0||x>vw||y>vh)continue;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#29794d';ctx.fill();}}
+function communityPlaceHit(mx,my){if(!showLayer('community'))return false;const p=COMMUNITY_PLACES.filter(p=>Math.hypot(sx(p.x)-mx,sy(p.y)-my)<15).sort((a,b)=>Math.hypot(sx(a.x)-mx,sy(a.y)-my)-Math.hypot(sx(b.x)-mx,sy(b.y)-my))[0];if(!p)return false;openCommunityPlace(p,false);return true;}
 function returnPlaceAdd(){PLACE_ADD.picking=false;$d('dropHint').hidden=true;cv.style.cursor='';$d('addPlaceLocation').textContent=PLACE_ADD.point?'Location selected ✓ — change it if needed.':'Choose an address suggestion or a map pin.';openModal('addPlaceModal');}
 $d('addMapPlace').onclick=()=>{if(!DADS.me){openAuth();return;}$d('addPlaceError').hidden=true;openModal('addPlaceModal');};
 $d('addPlacePin').onclick=()=>{closeSpot();closeModal('addPlaceModal');PLACE_ADD.picking=true;$d('dropHint').firstChild.textContent='Tap the map at the public place. ';$d('dropCancel').textContent='Back to place';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';};
@@ -3957,12 +3958,12 @@ function townVenues() { const until = Date.now() + 7 * 86400e3, m = new Map();
   return [...m.values()]; }
 const townVenueOf = e => townVenues().find(v => v.evs.includes(e)) || { x: e.x, y: e.y, place: (e.place || '').split(' · ')[0], evs: [e] };
 function drawTown() {
-  if (layer.town === false || !TOWNEV.all.length) return;
+  if (!showLayer('town') || !TOWNEV.all.length) return;
   for (const v of townVenues()) { const x = sx(v.x), y = sy(v.y); if (x < -30 || x > vw + 30 || y < -30 || y > vh + 30) continue;
     ctx.save(); ctx.translate(x, y - 16); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#1f7a7a'; ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 2; ctx.fillRect(-8, -8, 16, 16); ctx.strokeRect(-8, -8, 16, 16); ctx.restore();
     ctx.fillStyle = '#fbf6ea'; ctx.font = '700 10px "Work Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v.evs.length > 9 ? '9+' : v.evs.length, x, y - 16); }
 }
-function townHit(mx, my) { if (layer.town === false) return false; for (const v of townVenues()) if (Math.hypot(sx(v.x) - mx, sy(v.y) - 16 - my) < 14) { openTownVenue(v); return true; } return false; }
+function townHit(mx, my) { if (!showLayer('town')) return false; for (const v of townVenues()) if (Math.hypot(sx(v.x) - mx, sy(v.y) - 16 - my) < 14) { openTownVenue(v); return true; } return false; }
 function openTownVenue(v) {
   closeSpot(); openIt = { x: v.x, y: v.y, dy: 30, n: v.place, d: 'event' };
   pop.style.setProperty('--c', '#1f7a7a'); $d('popK').textContent = 'Around town · next 7 days'; $d('popT').textContent = v.place || 'Event';
