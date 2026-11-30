@@ -2,7 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 process.chdir(resolve(import.meta.dirname,'..'));
 const appId=process.env.LEBO_APP_ID || 'app.lebodads.preview';
-if(!/^[a-zA-Z][\w]*(\.[a-zA-Z][\w]*){2,}$/.test(appId))throw Error('Invalid app identifier');
+if(!/^[a-zA-Z][\w]*(\.[a-zA-Z][\w]*){1,}$/.test(appId))throw Error('Invalid app identifier');
 const iosClient=process.env.LEBO_GOOGLE_IOS_CLIENT_ID || '';
 if(iosClient && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(iosClient))throw Error('Invalid iOS Google client ID');
 let project=await readFile('ios/App/App.xcodeproj/project.pbxproj','utf8');
