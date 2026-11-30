@@ -1,0 +1,21 @@
+import {defineConfig} from '@playwright/test';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+const port = 5191;
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 60_000,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', {open: 'never', outputFolder: 'playwright-report'}]] : 'list',
+  use: {baseURL: `http://127.0.0.1:${port}`, viewport: {width: 390, height: 844}, trace: 'retain-on-failure'},
+  webServer: {
+    command: 'node serve.mjs',
+    url: `http://127.0.0.1:${port}/api/config`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    // In-memory database, local test sign-in, no background jobs or outside services.
+    env: {PORT: String(port), HOST: '127.0.0.1', DEV_LOGIN: '1', BACKGROUND_JOBS: '0', UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'lebo-e2e-')), DATABASE_URL: '', RAILWAY_ENVIRONMENT: '', RAILWAY_PROJECT_ID: ''},
+  },
+});

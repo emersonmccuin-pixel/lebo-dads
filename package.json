@@ -12,7 +12,8 @@
     "mobile:sync": "npm run mobile:build && cap sync && node mobile/configure.mjs",
     "test:mobile": "node --test tests/*.test.mjs",
     "release:prepare": "npm run test:mobile && node mobile/publish.mjs",
-    "build": "npm run release:prepare"
+    "build": "npm run release:prepare",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -39,6 +40,7 @@
     "@electric-sql/pglite": "^0.2.17",
     "@fontsource/work-sans": "5.3.0",
     "@fontsource/young-serif": "5.3.0",
+    "@playwright/test": "1.64.1",
     "esbuild": "0.28.2",
     "sharp": "0.35.6",
     "typescript": "7.0.2"

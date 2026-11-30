@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +20,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:mobile
+      - name: Browser tests of core journeys
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: web-mobile-version
@@ -80,7 +92,7 @@ jobs:
         if: env.CERTIFICATE_PRIVATE_KEY != ''
         run: |
           xcodebuild -version
-          pipx install codemagic-cli-tools
+          pipx install codemagic-cli-tools==0.73.2
       - name: Fetch App Store certificate and profile
         if: env.CERTIFICATE_PRIVATE_KEY != ''
         run: |
@@ -99,7 +111,7 @@ jobs:
         run: keychain use-login || true
   android:
     needs: validate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -137,7 +149,7 @@ jobs:
   deploy:
     needs: [validate, android, ios]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/android-map-parity-design'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
