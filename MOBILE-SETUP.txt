@@ -13,11 +13,16 @@ Temporary stay-awake setting restored to its original value (off).
 
 SOURCE AND BUILD
 Private repo: https://github.com/emersonmccuin-pixel/lebo-dads
-Release branch: codex/android-map-parity-design
-Physical-device build checkout: E:\Claude Code Projects\Personal\lebo-dads-phone-build
+Release branch: main (default). Old codex/* branches are retired.
+Physical-device build checkout: E:\Claude Code Projects\Personal\lebo-dads-phone-build (on main)
+iPhone: App Store app app.lebodads (Apple app 6841120652, team 2RSQMUS78Z). Every push to main
+uploads a TestFlight build (signing via codemagic-cli-tools; secrets ASC_KEY_ID, ASC_ISSUER_ID,
+ASC_KEY_P8, IOS_DIST_CERT_KEY). Key files: %USERPROFILE%\.appstoreconnect\private_keys (back up).
+Over-the-air updates are published per native build at /mobile-release/<compatibility>.json.
+Browser tests: npm run test:e2e (Playwright, run in CI before any deploy).
 APK: android/app/build/outputs/apk/debug/app-debug.apk within that checkout.
 COORDINATED RELEASES
-Push reviewed changes to codex/android-map-parity-design. GitHub Actions runs mobile
+Push reviewed changes to main. GitHub Actions runs mobile
 integration tests, Android builds, and iOS simulator compilation on a hosted Mac, then
 uses the project-scoped RAILWAY_TOKEN secret to deploy web and signed mobile assets
 from the same commit. Other branches validate but do not publish production.

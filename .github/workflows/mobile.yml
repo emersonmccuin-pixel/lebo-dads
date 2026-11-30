@@ -2,7 +2,7 @@ name: Coordinated app validation
 on:
   workflow_dispatch:
   push:
-    branches: [codex/capacitor-mobile, codex/android-map-parity-design]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
           retention-days: 7
   ios-testflight:
     needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/android-map-parity-design'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -148,7 +148,7 @@ jobs:
           retention-days: 14
   deploy:
     needs: [validate, android, ios]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/android-map-parity-design'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
