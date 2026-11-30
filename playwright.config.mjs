@@ -4,13 +4,14 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const port = 5191;
+const remote = process.env.E2E_BASE_URL; // set to check a deployed site instead of a local server
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', {open: 'never', outputFolder: 'playwright-report'}]] : 'list',
-  use: {baseURL: `http://127.0.0.1:${port}`, viewport: {width: 390, height: 844}, trace: 'retain-on-failure'},
-  webServer: {
+  use: {baseURL: remote || `http://127.0.0.1:${port}`, viewport: {width: 390, height: 844}, trace: 'retain-on-failure'},
+  webServer: remote ? undefined : {
     command: 'node serve.mjs',
     url: `http://127.0.0.1:${port}/api/config`,
     reuseExistingServer: false,

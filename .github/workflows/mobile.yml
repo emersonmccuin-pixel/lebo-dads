@@ -146,11 +146,51 @@ jobs:
           name: android-store-bundle-unsigned
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 14
-  deploy:
+  deploy-staging:
     needs: [validate, android, ios]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: staging
+    env:
+      BASE: https://web-staging-c19dfa62.up.railway.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install Railway CLI (retries transient download failures)
+        run: |
+          for attempt in 1 2 3 4; do
+            npm install --global @railway/cli@5.77.0 && exit 0
+            echo "Install attempt $attempt failed; retrying"; sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Deploy to staging
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+        run: railway up --service 17813b40-9208-4734-8e6e-e2efabc74191 --environment 2e40ef4c-8f41-4b65-beef-4328438f3af1 --ci
+      - run: npm ci
+      - name: Check staging update manifests
+        run: |
+          curl --fail --retry 10 --retry-delay 6 "$BASE/mobile-release.json"
+          for app in app.lebodads.preview app.lebodads; do
+            channel=$(LEBO_APP_ID=$app node --input-type=module -e "import {nativeFingerprint} from './mobile/compatibility.mjs'; console.log(await nativeFingerprint())")
+            curl --fail --retry 5 --retry-delay 5 "$BASE/mobile-release/$channel.json"
+          done
+      - name: Browser checks against staging
+        env:
+          E2E_BASE_URL: ${{ env.BASE }}
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+  deploy:
+    needs: [deploy-staging]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -46,6 +46,7 @@ test('opens on Happening with a clean map and no layer controls', async ({page})
 });
 
 test('a dad can post a plan at a home address and share it', async ({page}) => {
+  test.skip(!!process.env.E2E_BASE_URL, 'Needs the local test sign-in, which deployed sites disable.');
   await page.goto('/');
   await signIn(page);
   await postPlan(page, {title: 'Poker night', address: '710 Washington'});
