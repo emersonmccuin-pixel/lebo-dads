@@ -140,6 +140,7 @@ await q(`CREATE TABLE IF NOT EXISTS convos (id SERIAL PRIMARY KEY, a INT NOT NUL
   thread_id INT REFERENCES threads(id) ON DELETE SET NULL, last_at TIMESTAMPTZ NOT NULL DEFAULT now(), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (a, b), CHECK (a < b))`);
 await q(`CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, convo_id INT NOT NULL REFERENCES convos(id) ON DELETE CASCADE, sender INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
 await q(`CREATE INDEX IF NOT EXISTS messages_convo ON messages (convo_id, id)`);
+await q(`ALTER TABLE messages ADD COLUMN IF NOT EXISTS share JSONB`); // an event or plan sent with "Send to dads"
 await q(`CREATE TABLE IF NOT EXISTS convo_reads (convo_id INT NOT NULL REFERENCES convos(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, read_id INT NOT NULL DEFAULT 0, PRIMARY KEY (convo_id, user_id))`);
 await q(`ALTER TABLE images ADD COLUMN IF NOT EXISTS message_id INT REFERENCES messages(id) ON DELETE CASCADE`);
 await q(`ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_id INT REFERENCES messages(id) ON DELETE CASCADE`);
@@ -1035,11 +1036,17 @@ async function api(req, res, url) {
     const status = self ? 'self' : !fr ? 'none' : fr.status === 'accepted' ? 'friends' : fr.requested_by === u.id ? 'requested' : 'wants-you';
     const mutual = (await q(`SELECT id, display_name, avatar FROM users WHERE id = ANY($1::int[]) AND NOT banned ORDER BY display_name LIMIT 12`, [theirF.filter(f => myF.has(f) && !blocked.has(f))]))
       .map(r => ({ id: r.id, name: r.display_name, avatar: r.avatar }));
-    const plans = await q(`SELECT p.* FROM posts p WHERE p.user_id=$2 AND p.ends_at>now() AND NOT p.cancelled AND ${postAccess()} ORDER BY p.starts_at LIMIT 10`,[u.id,id]);
+    // "Going to": plans they host or joined, limited to ones the viewer is allowed to see
+    const plans = await q(`SELECT p.*, host.display_name AS host_name,
+        (SELECT count(*)::int FROM rsvps r WHERE r.post_id=p.id) AS going,
+        EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$1) OR EXISTS(SELECT 1 FROM posts m WHERE m.user_id=$1 AND m.town_id=p.town_id AND p.town_id IS NOT NULL AND NOT m.removed AND NOT m.cancelled) AS viewer_going
+      FROM posts p JOIN users host ON host.id=p.user_id
+      WHERE (p.user_id=$2 OR EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$2)) AND p.ends_at>now() AND NOT p.cancelled AND ${postAccess()} ORDER BY p.starts_at LIMIT 12`,[u.id,id]);
     const threads = (await q(`SELECT count(*)::int AS n FROM threads WHERE user_id = $1 AND NOT removed AND (visibility = 'members' OR $2)`, [id, friend || self]))[0].n;
     return send(res, 200, { profile: { id, name: x.display_name, avatar: x.avatar, hood: x.hood, since: x.created_at, status, household: sameHouse && !self,
       ...(open ? crewOut(x) : { private: true }),
-      mutual, plans: plans.map(p => ({ id: p.id, kind: p.kind, title: p.title, place: p.place_label, startsAt: p.starts_at, endsAt: p.ends_at, visibility: p.visibility, townId: p.town_id })), threads } });
+      mutual, plans: plans.map(p => ({ id: p.id, kind: p.kind, title: p.title, place: p.place_label, startsAt: p.starts_at, endsAt: p.ends_at, visibility: p.visibility, townId: p.town_id,
+        hosted: p.user_id === id, host: { id: p.user_id, name: p.host_name }, going: p.going, youGoing: !!p.viewer_going })), threads } });
   }
   // "I'm going" on a town calendar event: makes a plan your friends (or everyone) can see and join; tap again to take it back
   if ((pm = /^\/api\/town\/([a-z][\w-]{1,40})\/going$/.exec(url)) && m === 'POST') {
@@ -1161,6 +1168,40 @@ async function api(req, res, url) {
     await q(`INSERT INTO images (id, user_id, kind, bytes) VALUES ($1, $2, $3, $4)`, [id, u.id, kind, clean.length]);
     return send(res, 200, { id, url: '/img/' + id });
   }
+  // "Send to dads": an event or plan sent to picked friends as a message card, with a notification
+  if (url === '/api/share' && m === 'POST') {
+    if (limited(req, 'share-' + u.id, 15)) return fail(res, 429, 'Slow down a little.');
+    const b = await body(req), note = String(b.note ?? '').replace(/\r/g, '').trim().slice(0, 500);
+    const ids = [...new Set((Array.isArray(b.userIds) ? b.userIds : []).map(Number))];
+    if (!ids.length || ids.length > 20) return fail(res, 400, 'Pick between 1 and 20 friends.');
+    const friends = new Set(await friendIds(u.id)), blocked = await blockedEither(u.id);
+    const people = await q(`SELECT id, display_name FROM users WHERE id = ANY($1::int[]) AND NOT banned`, [ids]);
+    if (people.length !== ids.length || ids.some(id => !friends.has(id) || blocked.has(id))) return fail(res, 400, 'You can send to your friends only.');
+    let share;
+    if (b.kind === 'town') {
+      const e = townEvents().find(x => x.id === String(b.id)); if (!e) return fail(res, 404, 'That event is over or no longer listed.');
+      share = { kind: 'town', id: e.id, title: e.title, start: e.start, end: e.end || e.start, allDay: !!e.allDay, place: e.place || '' };
+    } else if (b.kind === 'post') {
+      const p = await visiblePost(+b.id, u.id); if (!p || p.cancelled || +new Date(p.ends_at) < Date.now()) return fail(res, 404, 'That plan is over or no longer available.');
+      const canSee = new Set((await q(`SELECT x.id FROM users x JOIN posts p ON p.id = $2 WHERE x.id = ANY($1::int[]) AND ${postAccess('p', 'x.id')}`, [ids, p.id])).map(r => r.id));
+      const missing = ids.filter(id => !canSee.has(id));
+      if (missing.length) {
+        // A host sharing a picked-friends plan invites them; nobody else can widen someone's plan.
+        if (p.user_id === u.id && p.visibility === 'selected') await q(`INSERT INTO post_recipients(post_id, user_id) SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`, [p.id, missing]);
+        else return fail(res, 403, `${people.filter(x => missing.includes(x.id)).map(x => x.display_name).join(', ')} can’t see this plan. Only the host can invite more people.`);
+      }
+      share = { kind: 'post', id: p.id, title: p.title, start: p.starts_at, end: p.ends_at, allDay: false, place: p.place_label || '', townId: p.town_id || null };
+    } else return fail(res, 400, 'Choose an event or plan to send.');
+    for (const rid of ids) {
+      const [a, c] = pair(u.id, rid);
+      const convo = (await q(`INSERT INTO convos (a, b) VALUES ($1, $2) ON CONFLICT (a, b) DO UPDATE SET last_at = now() RETURNING id`, [a, c]))[0];
+      const msg = (await q(`INSERT INTO messages (convo_id, sender, body, share) VALUES ($1, $2, $3, $4) RETURNING id`, [convo.id, u.id, note, JSON.stringify(share)]))[0];
+      await q(`UPDATE convos SET last_at = now() WHERE id = $1`, [convo.id]);
+      await q(`INSERT INTO convo_reads (convo_id, user_id, read_id) VALUES ($1, $2, $3) ON CONFLICT (convo_id, user_id) DO UPDATE SET read_id = $3`, [convo.id, u.id, msg.id]);
+      fire([rid], { pref: 'dm', actor: u.id, title: `${u.display_name} sent you ${share.title}`, body: note || `${whenTxt(new Date(share.start))}${share.place ? ' · ' + share.place : ''}`, link: { dm: convo.id }, group: 'dm:' + convo.id });
+    }
+    return send(res, 200, { ok: true, sent: ids.length });
+  }
   // ---- direct messages ----
   if (url.startsWith('/api/dm')) {
     const blocked = await blockedEither(u.id);
@@ -1169,7 +1210,7 @@ async function api(req, res, url) {
     if (url === '/api/dm' && m === 'GET') {
       const offset=Math.max(0,Math.min(10000,parseInt(new URL('http://x'+req.url).searchParams.get('offset'))||0));
       const rows = await q(`SELECT c.*, x.id AS oid, x.display_name, x.avatar, x.banned,
-          (SELECT body FROM messages WHERE convo_id = c.id ORDER BY id DESC LIMIT 1) AS last_body, (SELECT sender FROM messages WHERE convo_id = c.id ORDER BY id DESC LIMIT 1) AS last_sender,
+          (SELECT coalesce(nullif(body, ''), CASE WHEN share IS NOT NULL THEN 'Sent: ' || (share->>'title') END) FROM messages WHERE convo_id = c.id ORDER BY id DESC LIMIT 1) AS last_body, (SELECT sender FROM messages WHERE convo_id = c.id ORDER BY id DESC LIMIT 1) AS last_sender,
           (SELECT count(*)::int FROM messages mm WHERE mm.convo_id = c.id AND mm.sender <> $1 AND mm.id > coalesce((SELECT read_id FROM convo_reads r WHERE r.convo_id = c.id AND r.user_id = $1), 0)) AS unread,
           (SELECT t.title FROM threads t WHERE t.id=c.thread_id AND ${threadAccess('t','$1')}) AS about
         FROM convos c JOIN users x ON x.id = CASE WHEN c.a = $1 THEN c.b ELSE c.a END WHERE (c.a = $1 OR c.b = $1) AND EXISTS (SELECT 1 FROM messages WHERE convo_id = c.id) AND NOT x.banned AND NOT(x.id=ANY($2::int[])) ORDER BY c.last_at DESC,c.id DESC LIMIT 101 OFFSET $3`, [u.id,[...blocked],offset]);
@@ -1201,14 +1242,14 @@ async function api(req, res, url) {
       const oid = other(c), ou = (await q(`SELECT id, display_name, avatar, banned FROM users WHERE id = $1`, [oid]))[0];
       if (m === 'GET') {
         const before=Math.max(0,parseInt(new URL('http://x'+req.url).searchParams.get('before'))||0);
-        const page=await q(`SELECT id,sender,body,created_at FROM messages WHERE convo_id=$1 AND ($2::int=0 OR id<$2) ORDER BY id DESC LIMIT 101`,[c.id,before]); const hasMore=page.length>100, msgs=page.slice(0,100).reverse();
+        const page=await q(`SELECT id,sender,body,share,created_at FROM messages WHERE convo_id=$1 AND ($2::int=0 OR id<$2) ORDER BY id DESC LIMIT 101`,[c.id,before]); const hasMore=page.length>100, msgs=page.slice(0,100).reverse();
         const imgs = msgs.length ? await q(`SELECT id, message_id FROM images WHERE message_id = ANY($1::int[])`, [msgs.map(x => x.id)]) : [];
         const last = msgs.length ? msgs[msgs.length - 1].id : 0;
         await q(`INSERT INTO convo_reads (convo_id, user_id, read_id) VALUES ($1, $2, $3) ON CONFLICT (convo_id, user_id) DO UPDATE SET read_id = GREATEST(convo_reads.read_id, $3)`, [c.id, u.id, last]);
         const theirRead = (await q(`SELECT read_id FROM convo_reads WHERE convo_id = $1 AND user_id = $2`, [c.id, oid]))[0]?.read_id || 0;
         return send(res, 200, { id: c.id, hasMore,nextBefore:hasMore?msgs[0].id:null, with: { id: oid, name: ou?.display_name || 'Former member', avatar: ou?.avatar || null }, blocked: blocked.has(oid) || !!ou?.banned,
           about: c.thread_id ? await visibleThread(c.thread_id,u.id) : null, theirRead,
-          messages: msgs.map(x => ({ id: x.id, mine: x.sender === u.id, body: x.body, at: x.created_at, images: imgs.filter(i => i.message_id === x.id).map(i => '/img/' + i.id) })) });
+          messages: msgs.map(x => ({ id: x.id, mine: x.sender === u.id, body: x.body, at: x.created_at, share: x.share || null, images: imgs.filter(i => i.message_id === x.id).map(i => '/img/' + i.id) })) });
       }
       if (m === 'POST') {
         if (blocked.has(oid) || !ou || ou.banned) return fail(res, 403, 'You can\'t message this person.');

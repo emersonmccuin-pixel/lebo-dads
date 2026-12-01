@@ -9,6 +9,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
+  workers: 1, // one shared local server; parallel sign-ups trip its rate limits
   reporter: process.env.CI ? [['list'], ['html', {open: 'never', outputFolder: 'playwright-report'}]] : 'list',
   use: {baseURL: remote || `http://127.0.0.1:${port}`, viewport: {width: 390, height: 844}, trace: 'retain-on-failure'},
   webServer: remote ? undefined : {

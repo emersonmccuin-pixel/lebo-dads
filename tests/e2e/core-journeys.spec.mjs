@@ -49,7 +49,7 @@ test('a dad can post a plan at a home address and share it', async ({page}) => {
   await signIn(page);
   await postPlan(page, {title: 'Poker night', address: '710 Washington'});
   await expect(page.locator('#planDetailBody')).toContainText('710 Washington');
-  await page.locator('#planDetailActions button', {hasText: /^Share$/}).click();
+  await page.locator('#evLinks button', {hasText: /^Share link$/}).click();
   const shared = await page.evaluate(() => window.__shared);
   expect(shared.title).toBe('Poker night');
   expect(shared.url).toMatch(/#go=/);
