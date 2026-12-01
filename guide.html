@@ -2305,8 +2305,11 @@ cv.addEventListener('pointermove', e => {
     view.s = s; view.cx = pinch.wx - (mx - vw / 2) / s; view.cy = pinch.wy - (my - vh / 2) / s; moved = 99; dirty = true; markMoved(); return; }
   const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy); view.cx -= dx / view.s; view.cy -= dy / view.s; dirty = true; markMoved();
 });
+// A finger tap also fires a "click" right after; if the tap opened a sheet, that click would land on its backdrop and close it.
+let swallowClickUntil = 0;
+document.addEventListener('click', e => { if (Date.now() < swallowClickUntil && e.target !== cv) { e.preventDefault(); e.stopPropagation(); } swallowClickUntil = 0; }, true);
 const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; cv.classList.remove('drag');
-  if (moved < 6 && downPos && e.type === 'pointerup') click(downPos[0], downPos[1]); downPos = null; };
+  if (moved < 6 && downPos && e.type === 'pointerup') { if (e.pointerType !== 'mouse') swallowClickUntil = Date.now() + 600; click(downPos[0], downPos[1]); } downPos = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; const f = Math.exp(-e.deltaY * .0015), s = Math.max(.012, Math.min(6, view.s * f)); const mx = e.offsetX, my = e.offsetY, ax = wx(mx), ay = wy(my);
   view.s = s; view.cx = ax - (mx - vw / 2) / s; view.cy = ay - (my - vh / 2) / s; dirty = true; markMoved(); }, { passive: false });
