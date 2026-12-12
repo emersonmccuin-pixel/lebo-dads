@@ -1,14 +1,26 @@
 name: Coordinated app validation
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Release action
+        type: choice
+        options: [validate, beta, production]
+        default: validate
+      approved_sha:
+        description: Full tested main commit required for production
+        type: string
+        required: false
   push:
     branches: [main]
   pull_request:
 permissions:
   contents: read
 concurrency:
-  group: app-validation-${{ github.ref }}
-  cancel-in-progress: true
+  group: app-validation-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  LEBO_ENV: staging
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -56,8 +68,8 @@ jobs:
           path: build/ios/Build/Products/Debug-iphonesimulator/*.app
           retention-days: 7
   ios-testflight:
-    needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: deploy-staging
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target == 'beta' && vars.BETA_DATA_VERIFIED == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -148,7 +160,7 @@ jobs:
           retention-days: 14
   deploy-staging:
     needs: [validate, android, ios]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target != 'validate')) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment: staging
@@ -177,9 +189,10 @@ jobs:
           curl --fail --retry 10 --retry-delay 6 "$BASE/mobile-release.json"
           for app in app.lebodads.preview app.lebodads; do
             channel=$(LEBO_APP_ID=$app node --input-type=module -e "import {nativeFingerprint} from './mobile/compatibility.mjs'; console.log(await nativeFingerprint())")
-            curl --fail --retry 5 --retry-delay 5 "$BASE/mobile-release/$channel.json"
+            curl --fail --retry 5 --retry-delay 5 "$BASE/mobile-release/$channel.json" | jq -e --arg origin "$BASE/" '.url | startswith($origin)'
           done
       - name: Browser checks against staging
+        if: vars.BETA_DATA_VERIFIED == 'true'
         env:
           E2E_BASE_URL: ${{ env.BASE }}
         run: |
@@ -187,11 +200,17 @@ jobs:
           npm run test:e2e
   deploy:
     needs: [deploy-staging]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target == 'production' && vars.BETA_DATA_VERIFIED == 'true' && inputs.approved_sha == github.sha
+    env:
+      LEBO_ENV: production
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
     steps:
+      - name: Verify exact approval
+        env:
+          APPROVED: ${{ inputs.approved_sha }}
+        run: test "$APPROVED" = "$GITHUB_SHA"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -214,5 +233,5 @@ jobs:
           curl --fail --retry 5 --retry-delay 5 "$base/mobile-release.json"
           for app in app.lebodads.preview app.lebodads; do
             channel=$(LEBO_APP_ID=$app node --input-type=module -e "import {nativeFingerprint} from './mobile/compatibility.mjs'; console.log(await nativeFingerprint())")
-            curl --fail --retry 5 --retry-delay 5 "$base/mobile-release/$channel.json"
+            curl --fail --retry 5 --retry-delay 5 "$base/mobile-release/$channel.json" | jq -e --arg origin "$base/" '.url | startswith($origin)'
           done
