@@ -9,12 +9,14 @@ import { SocialLogin } from '@capgo/capacitor-social-login';
 export async function boot(config) {
   if (!Capacitor.isNativePlatform()) return;
   const platform=Capacitor.getPlatform(), originalFetch=window.fetch.bind(window);
+  const suffix=config.environment==='staging'?'-staging':'';
+  const sessionKey='lebo-session'+suffix, installationKey='lebo-installation'+suffix;
   await SecureStorage.setSynchronize(false);
-  let session=await SecureStorage.get('lebo-session'), epoch=0, pendingRoute=null, routeHandler=null, storageWrite=Promise.resolve();
+  let session=await SecureStorage.get(sessionKey), epoch=0, pendingRoute=null, routeHandler=null, storageWrite=Promise.resolve();
   const writeSession=operation=>{storageWrite=storageWrite.catch(()=>{}).then(operation);return storageWrite;};
   const blobs=new Map();
-  let installation=await SecureStorage.get('lebo-installation');
-  if (!installation) { installation=crypto.randomUUID(); await SecureStorage.set('lebo-installation',installation,false,false,KeychainAccess.whenUnlockedThisDeviceOnly); }
+  let installation=await SecureStorage.get(installationKey);
+  if (!installation) { installation=crypto.randomUUID(); await SecureStorage.set(installationKey,installation,false,false,KeychainAccess.whenUnlockedThisDeviceOnly); }
   const endpoint=new URL(config.apiBase);
   const updates=config.compatibility?setupUpdates(config,originalFetch,App):null;
   const headersFor = extra => {
@@ -22,7 +24,7 @@ export async function boot(config) {
     if(session)headers.set('Authorization',`Bearer ${session}`); return headers;
   };
   async function clearSession() {
-    session=null; epoch++; await writeSession(()=>SecureStorage.remove('lebo-session'));
+    session=null; epoch++; await writeSession(()=>SecureStorage.remove(sessionKey));
     await PushNotifications.removeAllDeliveredNotifications().catch(()=>{});
     for(const promise of blobs.values()) { const url=await promise; if(url)URL.revokeObjectURL(url); } blobs.clear();
   }
@@ -66,7 +68,7 @@ export async function boot(config) {
     if(r.ok && data.sessionToken && started===epoch) {
       session=data.sessionToken;
       const saved=session;
-      await writeSession(()=>SecureStorage.set('lebo-session',saved,false,false,KeychainAccess.whenUnlockedThisDeviceOnly));
+      await writeSession(()=>SecureStorage.set(sessionKey,saved,false,false,KeychainAccess.whenUnlockedThisDeviceOnly));
       delete data.sessionToken;
     }
     if(r.ok && ['/api/logout','/api/logout-everywhere'].includes(url.pathname))await clearSession();

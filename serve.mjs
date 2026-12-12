@@ -1,3 +1,4 @@
+import {verifyDatabase} from './server/database-boundary.mjs';
 import {PREF_DEFAULTS,RECOMMENDED_PREFS,prefsOf,validPref,allowsPush} from './server/notification-preferences.mjs';
 import {createModeration} from './server/moderation.mjs';
 import {createPlaceCommunity} from './server/place-community.mjs';
@@ -93,6 +94,7 @@ if (process.env.DATABASE_URL) {
   q = (text, params = []) => db.query(text, params).then(r => r.rows);
   console.log('using in-memory database (local testing)');
 }
+if (ON_RAILWAY || process.env.RAILWAY_ENVIRONMENT_ID) await verifyDatabase(q);
 await q(`CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY, google_sub TEXT UNIQUE NOT NULL, email TEXT NOT NULL, display_name TEXT NOT NULL, avatar TEXT,
   is_admin BOOLEAN NOT NULL DEFAULT FALSE, banned BOOLEAN NOT NULL DEFAULT FALSE, invited_by INT,
