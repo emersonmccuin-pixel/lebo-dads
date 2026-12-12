@@ -187,13 +187,15 @@ section.sec { padding: 26px 0 8px; border-bottom: 1px solid var(--rule); scroll-
 .town { margin-top: 22px; display: grid; gap: 10px; }
 .hp-search { margin-bottom: 8px; }
 .places { margin: 18px 0 8px; }
-.place-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 6px; margin-top: 8px; }
-.pcat { all: unset; box-sizing: border-box; min-width: 0; cursor: pointer; display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; column-gap: 8px; row-gap: 5px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); font: 600 13px/1.2 var(--f-body); }
-.pcat i { font-style: normal; font-size: 17px; }
-.pcat .pcat-label { min-width: 0; overflow-wrap: anywhere; }
-.pcat small { grid-column: 2; margin-left: 0; font-weight: 500; color: var(--ink-soft); }
-.pcat.on { border-color: var(--pc); box-shadow: inset 0 0 0 1.5px var(--pc); background: #fffaf0; }
-.pcat:focus-visible { outline: 2px solid var(--uptown); }
+.place-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pcat { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); font: 600 12.5px/1.1 var(--f-body); color: var(--ink); }
+.pcat i { font-style: normal; font-size: 14px; }
+.pcat .pcat-label { white-space: nowrap; }
+.pcat small { font-weight: 500; font-size: 11.5px; color: var(--ink-soft); }
+.pcat:hover { border-color: var(--pc, var(--ink)); }
+.pcat.on { border-color: var(--pc, var(--ink)); background: var(--pc, var(--ink)); color: #fff; box-shadow: none; }
+.pcat.on small { color: rgba(255,255,255,.88); }
+.pcat:focus-visible { outline: 2px solid var(--uptown); outline-offset: 2px; }
 .place-box { margin-top: 10px; display: grid; gap: 8px; }
 .place-tools { display: flex; gap: 10px; align-items: center; }
 .place-tools .search { flex: 1; }
@@ -1044,11 +1046,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important}}
 </style>
 
-<div class="app" id="app">
+<div class="app" id="app" data-screen="happening">
   <div class="mapwrap" id="mapwrap">
     <canvas id="map" tabindex="0" role="img" aria-label="Map of Mt. Lebanon. Arrow keys pan; plus and minus zoom. Use search or Explore lists to select a place."></canvas>
     <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="mapOptions" aria-label="Map options" aria-expanded="false" title="Map options">•••</button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="satBtn" aria-pressed="false" aria-label="Satellite view" title="Satellite view"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.6"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
-    <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Make a plan here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
+    <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Make a plan here</button><button class="btn walk" id="popWalk" type="button" hidden>Walk here</button></div>
     <div class="key" id="key" style="display:none">
       <button class="key-toggle" id="keyToggle" type="button" aria-expanded="false">Map layers</button>
       <div class="key-body" id="keyBody">
@@ -1091,105 +1093,36 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <button class="tab" type="button" data-tab="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/></svg><span>Profile</span></button>
     </nav>
 
-    <!-- EXPLORE: the walking guide -->
+    <!-- MAP: Shops & local places -->
     <div class="pane" id="pane-plans" hidden><div class="scroll" id="plansPage"></div></div>
     <div class="pane" id="pane-explore" hidden>
-      <div id="mapNotice" hidden></div><div id="mapTools">
-        <div class="local-meta"><button type="button" id="mapArea" class="link">All Lebo</button><button class="link" type="button" id="mapToList">List</button><button class="link" type="button" id="mapPlaces">Places & routes</button></div>
-        <div class="map-filters"><select aria-label="When" id="mapWhen"></select><select aria-label="Activity" id="mapWhat"></select><select aria-label="Show plans or events" id="mapMode"><option value="all">All</option><option value="dads">Dads</option><option value="calendar">Events</option></select></div>
-      </div>
       <div class="scroll" id="guide">
-        <header class="masthead">
-          <div class="kicker"><span>Your neighborhood guide</span><span>Mt. Lebanon, Pa.</span></div>
-          <h1>Places &amp; routes</h1>
-          <p class="dek">Find a place or plan a walk. Tap the map or browse below.</p>
-          <div class="row-btns ux-shortcuts"><button class="btn" type="button" id="uxWeekend">Event map</button><button class="btn ghost" type="button" id="uxPlay">Saved places</button><button class="btn ghost" type="button" id="uxWalk">Directions</button></div><div class="facts" id="facts"></div>
-        </header>
-        <nav class="toc" id="toc" aria-label="Guide sections"></nav>
-        <button type="button" class="explore-category" id="browseNeighborhoods">Neighborhoods <span aria-hidden="true">›</span></button>
-        <details class="places" id="placesSec" hidden><summary>Shops & local places</summary>
-          <div class="hoods-head"><span class="lab">Places</span><span class="hoods-n" id="placesN"></span></div>
-          <p class="hoods-dek">Every coffee shop, restaurant, gym, shop and service in and around town. Pick a kind to see them on the map.</p>
-          <p class="fine" id="placesStatus" role="status"></p><button class="link" id="placesRetry" type="button" hidden>Retry places</button><div class="place-cats" id="placeCats"></div>
-          <div class="place-box" id="placeBox" hidden>
-            <div class="place-tools"><input class="search" id="placeQ" type="search" placeholder="Filter by name or kind" autocomplete="off" aria-label="Filter places"><label class="pl-only"><input type="checkbox" id="placeLebo" checked> Mt. Lebanon only</label></div>
+        <div class="places" id="placesSec">
+          <div class="pane-head"><h2>Shops &amp; local places</h2><span class="hoods-n" id="placesN"></span></div>
+          <p class="fine" id="placesStatus" role="status"></p><button class="link" id="placesRetry" type="button" hidden>Retry places</button>
+          <div class="place-tools"><input class="search" id="placeQ" type="search" placeholder="Search coffee, restaurants, parks, shops…" autocomplete="off" aria-label="Filter places"><label class="pl-only"><input type="checkbox" id="placeLebo" checked> Mt. Lebanon only</label></div>
+          <div class="place-cats" id="placeCats" role="group" aria-label="Place categories"></div>
+          <div class="place-box" id="placeBox">
             <ul class="place-list" id="placeList"></ul>
             <button class="btn ghost wide" id="placeMore" type="button" hidden>Show more</button>
           </div>
-        </details>
-        <div class="row-btns"><button class="btn ghost" id="addMapPlace" type="button">Suggest a place</button><button class="btn ghost" id="savedMapPlaces" type="button">Saved places</button></div>
-        <p class="fine">Know a good spot? Add it to the map. <button class="link" id="helpPlaygrounds" type="button">Help fill in playground details →</button></p>
-        <details id="communityPlaces" class="explore-tools"><summary>Places added by dads</summary><p class="fine">Reviewed local suggestions. Tap a place to rate it, save it or plan a meetup.</p><button class="link" id="myPlaceSubmissions" type="button">My place submissions</button><div id="communityPlaceList" class="stack"></div></details>
-        <details id="southHillsDestinations" class="explore-tools"><summary>Places to go</summary><p class="fine">Find a spot in Lebo and around the region, then invite other dads along.</p><div id="destinationList" class="row-btns" style="display:grid;grid-template-columns:minmax(0,1fr)"></div></details>
-        <details id="walkTools" class="explore-tools"><summary>Walking directions & home</summary>
-        <div class="home-tools">
-          <label for="addr">Your home (private to your household)</label>
-          <input class="search" id="addr" type="search" placeholder="House number and street, e.g. 710 Washington" autocomplete="off">
-          <ul class="results" id="results" hidden></ul>
-          <div class="homebar" id="homebar" hidden><span id="homeText"></span><button class="btn" id="goHome" type="button">Show it</button><button class="btn ghost" id="clearHome" type="button">Remove</button></div>
         </div>
-        <div class="dir" id="dir">
-          <span class="lab">Walking directions</span>
-          <div class="dir-row"><span class="ab">A</span><input class="search" id="from" type="search" placeholder="From: address or place" autocomplete="off" aria-label="Start"></div>
-          <ul class="results" id="fromRes" hidden></ul>
-          <div class="dir-row"><span class="ab b">B</span><input class="search" id="to" type="search" placeholder="To: address or place" autocomplete="off" aria-label="Destination"></div>
-          <ul class="results" id="toRes" hidden></ul>
-          <div class="dir-actions"><button class="btn ghost" id="fromCurrent" type="button">Start from my location</button><button class="link" id="stopLocation" type="button" hidden>Turn off live location</button><button class="btn ghost" id="fromHome" type="button" hidden>Start from my home</button><button class="btn ghost" id="swap" type="button">Swap</button><button class="btn ghost" id="clearRoute" type="button" hidden>Clear</button></div>
-          <div class="route" id="route" hidden>
-            <div class="big" id="rTime"></div>
-            <div class="stats" id="rStats"></div>
-            <div class="warn" id="rWarn" hidden></div>
-            <ol class="steps" id="rSteps"></ol>
-            <div class="note">Times assume about 3 mph on flat ground, slower uphill and on steep downhills. Waiting at crossings isn't included. The route prefers sidewalks and paths that are confirmed in the map data; about a third of Mt. Lebanon's streets aren't confirmed either way yet.</div>
-          </div>
-        </div>
-</details>
-        <div id="sections"></div>
-        <p class="colophon">Places, buildings, sidewalks and trails from OpenStreetMap contributors. Neighborhood borders from the township's 2017 neighborhood map. Surrounding roads and municipal boundaries from Allegheny County GIS. Featured park boundaries from Allegheny County and Pennsylvania DCNR; Montour routes and trailheads from Montour Trail Council. Full T routes from Pittsburgh Regional Transit GTFS. Relief shading from Terrain Tiles (USGS). Some shops may have moved or closed since they were mapped. <a href="/privacy">Privacy</a></p>
-      </div>
-      <div class="scroll" id="exploreCategoryView" hidden><button type="button" class="link neighborhood-back" id="exploreCategoryBack">‹ Places & routes</button><h2 id="exploreCategoryTitle" tabindex="-1"></h2><div id="exploreCategoryBody"></div></div>
-      <div class="scroll" id="neighborhoodPicker" hidden>
-        <button class="link neighborhood-back" id="neighborhoodPickerBack" type="button">‹ Places & routes</button>
-        <h2>Neighborhoods</h2>
-        <details class="hoods" id="hoods" hidden><summary>Neighborhoods</summary>
-          <div class="hoods-head"><span class="lab">Neighborhoods</span><span class="hoods-n" id="hoodsN"></span></div>
-          <p class="hoods-total" id="hoodsTotal" hidden></p>
-          <p class="hoods-dek">Choose a neighborhood to explore its parks, places and walking routes.</p>
-          <div class="hood-chips" id="hoodChips"></div>
-        </details><details id="areaGuides"><summary>Local area guides</summary><div id="areaGuideList"></div></details>
-      </div>
-      <div class="scroll neighborhood-view" id="neighborhoodView" hidden>
-        <button class="link neighborhood-back" id="hoodClose" type="button">‹ All neighborhoods</button>
-          <div class="hood-card" id="hoodCard">
-            <div class="hood-nav"><button class="btn ghost" id="hoodPrev" type="button" aria-label="Previous neighborhood">‹</button><h2 id="hoodName"></h2><button class="btn ghost" id="hoodNext" type="button" aria-label="Next neighborhood">›</button></div>
-            <div class="hood-dads" id="hoodDads"></div>
-            <div class="hood-groups" id="hoodGroups"></div>
-            <details class="hood-walking"><summary>Walking information</summary><div class="hood-stats" id="hoodStats"></div><div class="hood-note" id="hoodNote" hidden></div></details>
-            <div class="dir-actions" style="margin-left:0"><button class="btn" id="hoodWalk" type="button">Show the walk to Uptown</button></div>
-          </div>
       </div>
     </div>
 
-    <!-- HAPPENING -->
+    <!-- HAPPENING (HOME) -->
     <div class="pane" id="pane-happening">
       <div class="scroll">
-        <div class="pane-head"><button id="areaName" type="button" class="link">All Lebo</button><button id="showEventMap" type="button" class="btn ghost">Map</button></div>
-        <div id="localIntro" hidden><h2>What’s happening in Lebo?</h2><p>Browse local events. Sign in with an invite to plan a playdate, a pickup game, or a dads’ night out.</p><div class="row-btns"><button type="button" class="btn" data-signin>I have an invite</button><button type="button" class="link" id="needInvite">Need an invite?</button></div></div>
+        <div class="pane-head"><button id="areaName" type="button" class="link">Mt. Lebanon</button></div>
+        <div id="localIntro" hidden><h2>Make plans with dads nearby</h2><p>Sign in with an invite to plan a playdate, a pickup game, or a dads’ night out.</p><div class="row-btns"><button type="button" class="btn" data-signin>I have an invite</button><button type="button" class="link" id="needInvite">Need an invite?</button></div></div>
+        <div id="gettingStarted" hidden><div class="gs-hello" id="gsHello"></div><button class="link" id="dismissGettingStarted" type="button">Dismiss</button></div>
         <div id="nextPlan"></div>
-        <div class="home-cta" hidden><button class="btn" id="newPost" type="button">＋ Make a plan</button></div>
-        <section id="neighborHub" hidden><div id="gettingStarted" hidden><div class="gs-hello" id="gsHello"></div><button class="link" id="dismissGettingStarted" type="button">Dismiss</button></div><div class="topline"><h3>Neighborhood posts</h3><button class="link" id="localBoard" type="button">See all</button></div><div id="localTopic"></div><button type="button" class="link" id="localAsk">＋ Ask a question</button></section>
-        <div class="seg hp-mode" role="group" aria-label="Browse plans or calendar"><button class="seg-b" id="hpAll" type="button">Nearby</button><button class="seg-b on" id="hpDads" type="button" aria-pressed="true">Dads’ plans</button><button class="seg-b" id="hpCalendar" type="button" aria-pressed="false">Local calendar</button></div>
-        <div class="filter-line"><div id="quickDates" role="group" aria-label="Quick dates"></div><button type="button" id="openFilters" class="link" aria-expanded="false">Filters</button></div><div class="hp-search-tools" hidden><div class="hp-search"><input class="search" id="hpQ" type="search" placeholder="Search events, places and plans" autocomplete="off" aria-label="Search what's happening"></div>
-        <div class="hp-filters">
-          <div class="chips-row" id="hpWhen" role="group" aria-label="When"></div>
-          <details class="ux-filter-box"><summary id="hpFilterLabel">Filters</summary><p class="fine">Activity</p><div class="chips-row" id="hpWhat" role="group" aria-label="What"></div><p class="fine">Source</p><div class="chips-row" id="hpFrom" role="group" aria-label="From"></div></details>
-        </div>
-        </div><p class="fine" id="hpHealth" role="status"></p><button class="link" id="hpRetry" type="button" hidden>Retry calendars</button><p class="hp-count" id="hpCount"></p>
+        <div class="home-cta" hidden><button class="btn wide" id="newPost" type="button">＋ Make a plan</button></div>
+        <div class="seg hp-mode" id="hpModes" role="group" aria-label="Filter plans"><button class="seg-b on" id="hpDads" type="button" aria-pressed="true">Dads’ plans</button><button class="seg-b" id="hpFriends" type="button" aria-pressed="false">Friends’ plans</button><button class="seg-b" id="hpHoods" type="button" aria-pressed="false">My neighborhoods</button></div>
         <div class="gate gate-mini" data-gate></div>
         <p class="fine" id="dadFeedStatus" role="status" hidden></p><button type="button" class="link" id="dadFeedRetry" hidden>Retry plans</button><div class="signed-in" hidden><ul class="posts" id="postList" hidden></ul></div>
-        <ul class="town-list" id="hpFeed"><li class="dads-empty">Loading what's happening…</li></ul>
+        <ul class="town-list" id="hpFeed"><li class="dads-empty">Loading plans…</li></ul>
         <button class="btn ghost wide" id="hpMore" type="button" hidden>Show more</button>
-        <p class="fine" id="hpSrc">Dads' plans, plus the <a href="https://mtlebanon.org/calendar/" target="_blank" rel="noopener">township</a>, <a href="https://mtlebanon.librarycalendar.com/events/list" target="_blank" rel="noopener">library</a>, <a href="https://www.mtlsd.org/about/calendar" target="_blank" rel="noopener">school district</a> and <a href="https://southhills.macaronikid.com/events" target="_blank" rel="noopener">Macaroni KID South Hills</a> calendars, plus <a href="https://lebomag.com/" target="_blank" rel="noopener">Mt. Lebanon Magazine</a>'s monthly picks, refreshed where available. Check organizer details before heading out. Board meetings, rehearsals and staff bookings are left out.</p>
       </div>
     </div>
 
@@ -1333,21 +1266,29 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="gate" data-gate></div>
         <div class="signed-in" hidden>
           <p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
-          <div class="hh-prompt" id="hhPrompt" hidden><span id="hhPromptText"></span><div class="row-btns"><button class="btn" id="hhJoin" type="button">Join household</button><button class="btn ghost" id="hhNo" type="button">Not now</button></div></div>
           <div class="profile">
             <div class="face-wrap"><div class="face" id="youFace"></div><button class="face-edit" id="photoBtn" type="button" aria-label="Change profile photo">✎</button></div>
             <div class="profile-txt"><input class="name-in" id="meName" maxlength="40" aria-label="Your name"><span class="fine" id="youSub"></span><span class="row-btns"><button hidden class="link" id="photoBtn2" type="button">Change photo</button><button class="link danger" id="photoRemove" type="button" hidden>Remove photo</button></span></div>
           </div>
 
-          <details class="card you-setting" id="youNeighborhoods"><summary><h3>My neighborhoods</h3></summary>
-            <p class="fine">Your home neighborhood helps dads find you. Follow nearby areas for plans and posts. No street address needed.</p>
-            <div id="profileAreas" class="area-editor"></div><p class="fine" id="profileHoodNote"></p><div class="chips" id="profileHoods"></div><p class="fine" id="mobileVersion" hidden></p>
-          </details>
-          <details class="card you-setting">
-            <summary><h3>Home address <small class="h3-note">optional · private</small></h3></summary>
-            <p class="fine">Only add an address if you want walking directions from home. It is private to your household. You can choose neighborhoods, find members and join or post plans without it.</p>
-            <div class="line"><span id="meHome">Not set</span><button class="link" id="homeEdit" type="button">Change</button></div>
-            <div class="home-edit" id="homeEditBox" hidden><input class="search" id="homeSearch" type="search" placeholder="House number and street" autocomplete="off" aria-label="Find your home address"><ul class="results" id="homeRes" hidden></ul></div>
+          <details class="card you-setting" id="youNeighborhoods" open><summary><h3>My neighborhoods</h3></summary>
+            <p class="fine">Choose by looking up a street address or tapping directly on the map. Your street address is never saved.</p>
+            <div class="stack" id="profileHomeBox">
+              <span class="sublab">Home neighborhood</span>
+              <div class="topline"><b id="profileHomeValue">Not set yet</b><button class="link" id="profileHomeClear" type="button" hidden>Clear</button></div>
+              <input class="search" id="profileHomeAddr" type="search" placeholder="Look up street address, e.g. 710 Washington" autocomplete="off" aria-label="Look up address for home neighborhood">
+              <ul class="results" id="profileHomeRes" hidden></ul>
+              <button class="btn ghost wide" id="profileChooseHomeMap" type="button">Choose on map</button>
+            </div>
+            <div class="stack" id="profileOtherBox" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+              <span class="sublab">Other neighborhoods of interest</span>
+              <p class="fine" style="margin:0">Follow additional areas so their plans show up in your My neighborhoods filter.</p>
+              <div class="chips" id="profileOtherList"></div>
+              <input class="search" id="profileOtherAddr" type="search" placeholder="Look up address to add another neighborhood" autocomplete="off" aria-label="Look up address for other neighborhood of interest">
+              <ul class="results" id="profileOtherRes" hidden></ul>
+              <button class="btn ghost wide" id="profileChooseOtherMap" type="button">Choose on map</button>
+            </div>
+            <p class="fine" id="mobileVersion" hidden></p>
           </details>
 
           <details class="card you-setting">
@@ -1355,7 +1296,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <p class="nudge" id="meNudge" hidden></p>
             <span class="sublab">Kids' ages <small>(age ranges only, never names or birthdays)</small></span>
             <div class="chips" id="meKids"></div>
-            <span class="sublab">Kids' schools <small>(household members can edit; visibility follows each profile’s settings)</small></span>
+            <span class="sublab">Kids' schools</span>
             <div class="chips" id="meSchools"></div>
             <span class="sublab">Kids' activities</span>
             <div class="chips" id="meActs"></div>
@@ -1374,12 +1315,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <summary id="youPrivacySummary"><h3>Privacy</h3></summary>
             <label class="sw-row"><span><b>Let dads find me</b><small>Other members can find you by name and neighborhood to send a friend request. Never your address.</small></span><input type="checkbox" class="switch" id="meDisc"></label>
             <div class="seen" id="seenBy"></div><button type="button" class="link" id="listBlocks">Blocked dads</button><div id="blockedList" role="status"></div>
-          </details>
-
-          <details class="card you-setting">
-            <summary><h3>Household</h3></summary><p class="fine">People in this household share the saved address and kids’ details. Each account has its own friends and profile visibility.</p>
-            <ul class="people" id="hhList"></ul>
-            <div class="row-btns"><button class="btn ghost" id="hhInvite" type="button">Add someone you live with</button><button class="link" id="hhLeave" type="button" hidden>Leave household</button></div>
           </details>
 
           <details class="card you-setting">
@@ -1507,16 +1442,23 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       </div>
       <div class="step" data-step="local" hidden>
         <div class="ob-dots" aria-label="Step 2 of 2"><b class="on"></b><b class="on"></b></div>
-        <h2>My neighborhoods</h2><div id="obAreas" class="area-editor"></div>
-        <details class="ux-filter-box" id="obLookup"><summary>Not sure which neighborhood?</summary>
-        <input type="hidden" id="obNeighborhood">
-        <label class="lab" for="obHoodAddr">Your street <small>· optional</small></label>
-        <input class="search big-in" id="obHoodAddr" type="search" placeholder="House number and street" autocomplete="off">
-        <ul class="results" id="obHoodRes" hidden></ul>
-        <p class="ob-hood" id="obNeighborhoodName" hidden></p>
-        <p class="fine">Only the neighborhood is saved, never your address.</p>
-        <button class="btn ghost wide" id="obChooseNeighborhood" type="button">Choose on the map</button>
-        <p class="fine">Tap any point inside your neighborhood.</p></details>
+        <h2>My neighborhoods</h2>
+        <p class="fine">Look up an address or tap directly on the map. Only the neighborhood name is saved, never your street address.</p>
+        <div class="stack">
+          <span class="sublab">Home neighborhood</span>
+          <input type="hidden" id="obNeighborhood">
+          <div class="topline"><p class="ob-hood" id="obNeighborhoodName" style="margin:0">Not set yet</p><button class="link" id="obHomeClear" type="button" hidden>Clear</button></div>
+          <input class="search big-in" id="obHoodAddr" type="search" placeholder="Look up street address, e.g. 710 Washington" autocomplete="off" aria-label="Look up address for home neighborhood">
+          <ul class="results" id="obHoodRes" hidden></ul>
+          <button class="btn ghost wide" id="obChooseNeighborhood" type="button">Choose on map</button>
+        </div>
+        <div class="stack" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+          <span class="sublab">Other neighborhoods of interest <small>· optional</small></span>
+          <div class="chips" id="obOtherList"></div>
+          <input class="search" id="obOtherAddr" type="search" placeholder="Look up address to add another neighborhood" autocomplete="off" aria-label="Look up address for other neighborhood">
+          <ul class="results" id="obOtherRes" hidden></ul>
+          <button class="btn ghost wide" id="obChooseOther" type="button">Choose on map</button>
+        </div>
         <label class="sw-row ob-find"><span><b>Show me in Dads</b><small>Members can find your name, photo and home neighborhood and send a friend request.</small></span><input type="checkbox" class="switch" id="obDisc" checked></label>
         <button class="btn wide" id="obLocalNext" type="button">See what’s nearby</button>
       </div>
@@ -1862,44 +1804,16 @@ for (const s of SECTIONS) {
 }
 const allSpots = SECTIONS.flatMap(s => s.items);
 
-// ---- guide DOM ----
-const swMi = sidewalks.reduce((t, g) => { for (let k = 1; k < g.length; k++) t += Math.hypot(g[k][0] - g[k - 1][0], g[k][1] - g[k - 1][1]); return t; }, 0) / 1609;
-const areaKm = (() => { let a = 0; for (const r of rings) { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1]; a += Math.abs(s / 2); } return a / 2.59e6; })();
-document.getElementById('facts').innerHTML = `<span><b>${areaKm.toFixed(1)}</b> sq mi</span><span><b>${swMi.toFixed(0)}</b> mi of mapped sidewalk</span><span><b>${new Set(trails.filter(t => t.n).map(t => t.n)).size}</b> named trails</span><span><b>${total}</b> stops in this guide</span>`;
-const toc = document.getElementById('toc'), secEl = document.getElementById('sections');
-SECTIONS.forEach((s, si) => {
-  const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'chip'; chip.textContent = s.title; chip.style.setProperty('--c', s.col);
-  chip.addEventListener('click', () => { document.getElementById('sec-' + s.id).scrollIntoView({ behavior: 'smooth', block: 'start' }); activate(s, true); });
-  toc.appendChild(chip); s.chip = chip;
-  const el = document.createElement('details'); el.className = 'sec'; el.id = 'sec-' + s.id; el.style.setProperty('--c', s.col);
-  el.innerHTML = `<summary class="sec-head"><h2></h2><span class="where"></span></summary><p></p><ul class="spots"></ul>`;
-  el.querySelector('h2').textContent = s.title; el.querySelector('.where').textContent = s.where; el.querySelector('p').textContent = s.text;
-  const ul = el.querySelector('.spots');
-  for (const it of s.items) {
-    const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'spot';
-    b.innerHTML = `<span class="num">${it.no}</span><span><span class="nm"></span><span class="ds"></span></span>`;
-    b.querySelector('.nm').textContent = it.n; b.querySelector('.ds').textContent = [it.d, it.a].filter(Boolean).join(' · ');
-    b.addEventListener('click', () => { activate(s, false); setMapView(true); openSpot(it, true); });
-    it.btn = b; li.appendChild(b); ul.appendChild(li);
-  }
-  s.el = el; (['uptown', 'beverly', 'side'].includes(s.id) ? document.getElementById('areaGuideList') : secEl).appendChild(el);
-});
-
+// ---- guide data & clean map layers ----
 const SW = '#e0661f';
-// Clean map by default: plans and events only. Place layers appear in context (Explore, picking a plan spot, a walking route) or when turned on.
-const LAYER_DEFAULTS = { sidewalk: false, hoods: false, bus: false, events: true, joinme: true, town: true, ...Object.fromEntries(SECTIONS.map(s => ['sec-' + s.id, false])) };
-const layer = { ...LAYER_DEFAULTS, ...(store.get('lebo-layers-v2') || {}) };
-// Main map shows only dads' plans. Places, layers and town calendar pins stay off the map for now.
+const LAYER_DEFAULTS = { sidewalk: false, hoods: false, bus: false, events: true, joinme: true, town: false, ...Object.fromEntries(SECTIONS.map(s => ['sec-' + s.id, false])) };
+const layer = { ...LAYER_DEFAULTS };
 const placesContext = () => false;
-const showLayer = k => k === 'events' || k === 'joinme';
+const showLayer = k => k === 'events' || k === 'joinme' || (k === 'hoods' && typeof HOOD_CHOICE !== 'undefined' && HOOD_CHOICE.picking);
 let baseLayerSig = '';
-{ const box = document.getElementById('keySecs'); for (const sct of SECTIONS) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" id="k-sec-${sct.id}"><i class="dot" style="background:${sct.col}"></i>${sct.title === 'Riding the T' ? 'T stops' : sct.title}`; box.appendChild(l); } }
 const BASE_LAYERS = ['sidewalk', 'hoods', 'bus'];
-function syncLayerBoxes() { for (const k in layer) { const el = document.getElementById('k-' + k); if (el) el.checked = layer[k]; } }
-syncLayerBoxes();
-for (const k in layer) { const el = document.getElementById('k-' + k); if (el) el.addEventListener('change', e => { layer[k] = e.target.checked; if (BASE_LAYERS.includes(k)) baseStale = true; dirty = true; store.set('lebo-layers-v2', layer); }); }
-document.getElementById('keyAll').addEventListener('click', () => { for (const k in layer) layer[k] = true; active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); syncLayerBoxes(); baseStale = true; dirty = true; store.set('lebo-layers-v2', layer); });
-const secShown = sct => sct === active;
+function syncLayerBoxes() {}
+const secShown = () => false;
 const postShown = () => true;
 
 // ---- walking network ----
@@ -2220,24 +2134,8 @@ function draw(settled) {
   drawRoute();
   labels();
   if(!HOOD_CHOICE.picking){
-  drawDestinationLabels();
-  if (home) { const x = sx(home.x), y = sy(home.y); ctx.fillStyle = '#d2492a'; ctx.strokeStyle = '#1f2a44'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x + 11, y - 12); ctx.lineTo(x + 8, y - 12); ctx.lineTo(x + 8, y); ctx.lineTo(x - 8, y); ctx.lineTo(x - 8, y - 12); ctx.lineTo(x - 11, y - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    tag('HOME', x, y - 34, '#d2492a'); }
-  const showAll = !active;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const sct of SECTIONS) { const on = showAll || sct === active; if (!secShown(sct)) continue;
-    for (const it of sct.items) { const x = sx(it.x), y = sy(it.y); if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
-      const r = on ? (it === openIt ? 13 : 10) : 4;
-      ctx.globalAlpha = on ? 1 : .55; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, 7); ctx.fillStyle = '#1f2a44'; ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = sct.col; ctx.fill();
-      if (on) { ctx.fillStyle = '#f3ecdd'; ctx.font = `700 ${it === openIt ? 12 : 10}px "Work Sans", sans-serif`; ctx.fillText(it.no, x, y + .5); }
-      ctx.globalAlpha = 1; } }
   drawPlaces();
-  drawBusStops();
-  drawTown();
-  drawCommunityPlaces();
-  if(neighborhood.map&&!DADS.dropMode&&!PLACE_ADD.picking)drawEventLabels();else drawDads();
+  if (curTab !== 'explore') drawDads();
   }
   drawCurrentLocation();
   compass(); scalebar();
@@ -2380,7 +2278,7 @@ async function loadNext(token, x, y, r, rail) {
       + `<span class="nx-note">${list.some(a => a.live) ? '<b style="color:#2e9b4f">●</b> live tracking · others are the schedule' : 'Times from the schedule'}${d.live === false ? ' (live tracking is down right now)' : ''}</span>`;
   placePop(); clearTimeout(nextTimer); nextTimer = setTimeout(() => loadNext(token, x, y, r, rail), 30000);
 }
-function closeSpot() { placeRatingRequest++;document.getElementById('popCommunity').hidden=true; document.getElementById('popWalk').hidden=false; const restore = pop.contains(document.activeElement); openIt = null; pop.hidden = true; stopNext(); document.getElementById('popInfo').hidden = true; document.getElementById('popActs').innerHTML = ''; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); if (restore && popReturnFocus?.isConnected) popReturnFocus.focus({ preventScroll: true }); dirty = true; }
+function closeSpot() { placeRatingRequest++;document.getElementById('popCommunity').hidden=true; document.getElementById('popWalk').hidden=true; const restore = pop.contains(document.activeElement); openIt = null; pop.hidden = true; stopNext(); document.getElementById('popInfo').hidden = true; document.getElementById('popActs').innerHTML = ''; document.querySelectorAll('.spot.on').forEach(b => b.classList.remove('on')); if (restore && popReturnFocus?.isConnected) popReturnFocus.focus({ preventScroll: true }); dirty = true; }
 document.getElementById('popX').addEventListener('click', closeSpot);
 function placePop() {
   if (!openIt || pop.hidden) return;
@@ -2422,61 +2320,36 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; const f = Math.exp(-e.deltaY * .0015), s = Math.max(.012, Math.min(6, view.s * f)); const mx = e.offsetX, my = e.offsetY, ax = wx(mx), ay = wy(my);
   view.s = s; view.cx = ax - (mx - vw / 2) / s; view.cy = ay - (my - vh / 2) / s; dirty = true; markMoved(); }, { passive: false });
 function spotAt(mx, my) { let best = null, bd = 16; for (const s of SECTIONS) { if (!secShown(s)) continue; for (const it of s.items) { const d = Math.hypot(sx(it.x) - mx, sy(it.y) - my); if (d < bd) { bd = d; best = it; } } } return best; }
-function click(mx, my) { if(HOOD_CHOICE.picking){pickNeighborhood(wx(mx),wy(my));return;} if(PLACE_ADD.picking){PLACE_ADD.point={x:wx(mx),y:wy(my)};returnPlaceAdd();return;} if(!DADS.dropMode&&neighborhood.map&&chooseEventAt(mx,my))return; if(!DADS.dropMode&&communityPlaceHit(mx,my))return; if (DADS.dropMode) { pickPlanPin(mx,my); return; } if (!neighborhood.map && dadsHit(mx, my)) return; const destination=destinationAt(mx,my); if(destination){openDestination(destination.d,destination.p,false);return;} if (typeof townHit === 'function' && townHit(mx, my)) return; if (typeof placeHit === 'function' && placeHit(mx, my)) return; if (busHit(mx, my)) return; const it = spotAt(mx, my); if (it) { if (active !== it.sec) activate(it.sec, false); openSpot(it, false); it.btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else { closeSpot(); if (HOOD && showLayer('hoods')) { const k = HOOD.at(wx(mx), wy(my)); if (k !== 255) selectHood(k, false, true); } } }
-function hoverCursor(e) { cv.style.cursor = (spotAt(e.offsetX, e.offsetY)||destinationAt(e.offsetX,e.offsetY)) ? 'pointer' : ''; }
+function click(mx, my) {
+  if (HOOD_CHOICE.picking) { pickNeighborhood(wx(mx), wy(my)); return; }
+  if (PLACE_ADD.picking) { PLACE_ADD.point = { x: wx(mx), y: wy(my) }; returnPlaceAdd(); return; }
+  if (DADS.dropMode) { pickPlanPin(mx, my); return; }
+  if (typeof placeHit === 'function' && placeHit(mx, my)) return;
+  if (curTab !== 'explore' && dadsHit(mx, my)) return;
+  closeSpot();
+}
+function hoverCursor(e) { cv.style.cursor = (typeof placeAt === 'function' && placeAt(e.offsetX, e.offsetY)) ? 'pointer' : ''; }
 const zoomBy = f => goTo(view.cx, view.cy, view.s * f);
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.6));
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.6));
 document.getElementById('zregion').addEventListener('click', () => { closeSpot(); active = null; const b=regionData?.bbox; if(b) fit([X(b.w),Y(b.n),X(b.e),Y(b.s)],false); else fit(tb); });
 document.getElementById('satBtn').addEventListener('click', () => setSat(!SAT.on));
 if (SAT.on) setSat(true, false);
-document.getElementById('zall').addEventListener('click', () => { closeSpot(); active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); fit(tb); dirty = true; });
+document.getElementById('zall').addEventListener('click', () => { closeSpot(); active = null; fit(tb); dirty = true; });
 
-// ---- home ----
+// ---- address index (used for neighborhood lookup and plan locations) ----
 const addrs = []; bdata.b.forEach((b, i) => { if (b.a) addrs.push({ a: b.a, x: blds[i].bb[0] / 2 + blds[i].bb[2] / 2, y: blds[i].bb[1] / 2 + blds[i].bb[3] / 2 }); });
 for (const a of bdata.a) addrs.push({ a: a.a, x: X(a.p[0]), y: Y(a.p[1]) });
 const norm = s => s.toLowerCase().replace(/\broad\b/g, 'rd').replace(/\bavenue\b/g, 'ave').replace(/\bstreet\b/g, 'st').replace(/\bdrive\b/g, 'dr').replace(/\bboulevard\b/g, 'blvd').replace(/\blane\b/g, 'ln').replace(/[.,]/g, '');
 addrs.forEach(a => a.k = norm(a.a));
-const addrIn = document.getElementById('addr'), res = document.getElementById('results'), homebar = document.getElementById('homebar');
-addrIn.addEventListener('input', () => {
-  const t = norm(addrIn.value.trim()); res.innerHTML = ''; if (t.length < 2) { res.hidden = true; return; }
-  const toks = t.split(/\s+/), hits = addrs.filter(a => toks.every(x => a.k.includes(x))).sort((a, b) => (a.k.startsWith(toks[0]) ? 0 : 1) - (b.k.startsWith(toks[0]) ? 0 : 1) || a.a.localeCompare(b.a, undefined, { numeric: true })).slice(0, 10);
-  res.hidden = false; if (!hits.length) { res.innerHTML = '<li class="empty">No match yet. Try the house number plus the first few letters of the street.</li>'; return; }
-  for (const h of hits) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = h.a; b.addEventListener('click', () => { home = { a: h.a, x: h.x, y: h.y }; store.set('lebo-home', home); res.hidden = true; addrIn.value = ''; showHome(true); syncHomeToServer(); }); li.appendChild(b); res.appendChild(li); }
-});
-addrIn.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = res.querySelector('button'); if (b) b.click(); } });
-function showHome(fly) { homebar.hidden = !home; try { refreshHomeBtn(); } catch {} if (home) { document.getElementById('homeText').textContent = 'Home: ' + home.a; if (fly) goTo(home.x, home.y, 1.4); } dirty = true; }
-document.getElementById('goHome').addEventListener('click', () => home && goTo(home.x, home.y, 1.4));
-document.getElementById('clearHome').addEventListener('click', () => { home = null; store.set('lebo-home', null); showHome(); syncHomeToServer(); });
-
-// ---- walking directions ----
+function showHome() { dirty = true; }
+function refreshHomeBtn() {}
 const ends = { from: null, to: null };
-let rt = null;   // current route: { pts: [[x,y,kind]], a, b }
-const homeTarget = () => home && { label: 'My home (' + home.a + ')', kind: 'home', x: home.x, y: home.y };
+let rt = null;
 const placeTargets = (() => { const seen = new Set(), out = [];
   for (const it of allSpots) { seen.add(it.n); out.push({ label: it.n, kind: it.d, x: it.x, y: it.y }); }
   for (const p of data.pois) if (p.n && !seen.has(p.n)) { seen.add(p.n); out.push({ label: p.n, kind: p.k.replace(/_/g, ' '), x: X(p.p[0]), y: Y(p.p[1]) }); }
   out.forEach(t => t.k = norm(t.label + ' ' + t.kind)); return out; })();
-function searchTargets(q) {
-  const t = norm(q.trim()); if (t.length < 2) return [];
-  const toks = t.split(/\s+/), hit = s => toks.every(x => s.includes(x));
-  const h = homeTarget(), out = [];
-  if (h && hit('my home ' + norm(h.label))) out.push(h);
-  out.push(...placeTargets.filter(p => hit(p.k)).slice(0, 6));
-  out.push(...addrs.filter(a => hit(a.k)).sort((a, b) => (a.k.startsWith(toks[0]) ? 0 : 1) - (b.k.startsWith(toks[0]) ? 0 : 1) || a.a.localeCompare(b.a, undefined, { numeric: true })).slice(0, 8).map(a => ({ label: a.a, kind: 'address', x: a.x, y: a.y })));
-  return out;
-}
-function wireEnd(which) {
-  const inp = document.getElementById(which), ul = document.getElementById(which + 'Res');
-  const pick = t => { ends[which] = t; inp.value = t.label; ul.hidden = true; solve(); };
-  inp.addEventListener('input', () => { ends[which] = null; rt = null; document.getElementById('route').hidden = true; dirty = true; const hits = searchTargets(inp.value); ul.innerHTML = '';
-    if (inp.value.trim().length < 2) { ul.hidden = true; return; } ul.hidden = false;
-    if (!hits.length) { ul.innerHTML = '<li class="empty">No match. Try a house number and street, or a place name.</li>'; return; }
-    for (const h of hits) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = h.label; const k = document.createElement('span'); k.className = 'empty'; k.style.padding = '0 0 0 6px'; k.textContent = h.kind; b.appendChild(k); b.addEventListener('click', () => pick(h)); li.appendChild(b); ul.appendChild(li); } });
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = ul.querySelector('button'); if (b) b.click(); } });
-  return pick;
-}
-const pickFrom = wireEnd('from'), pickTo = wireEnd('to');
 // ---- device location: stays on this device; never stored in the account ----
 const GEO={point:null,watch:null,enabled:false,epoch:0,pending:null};
 const freshLocation=()=>GEO.point&&Date.now()-GEO.point.at<60000;
@@ -2484,7 +2357,7 @@ function drawCurrentLocation(){
  if(!GEO.point)return;const p=GEO.point,x=sx(p.x),y=sy(p.y);if(x< -30||y< -30||x>vw+30||y>vh+30)return;
  const fresh=freshLocation(),radius=Math.max(12,p.accuracy*view.s);ctx.save();ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=fresh?'rgba(22,117,209,.12)':'rgba(100,110,120,.10)';ctx.fill();ctx.strokeStyle=fresh?'rgba(22,117,209,.3)':'#9ca5ae';ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle=fresh?'#1675d1':'#8793a0';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();tag(fresh?'YOU ARE HERE':'LAST LOCATION',x,y-25,fresh?'#1675d1':'#687580');ctx.restore();
 }
-function stopLiveLocation(clear=true){GEO.epoch++;if(GEO.watch!==null)navigator.geolocation?.clearWatch(GEO.watch);GEO.watch=null;GEO.pending=null;if(clear){GEO.enabled=false;GEO.point=null;}document.getElementById('locateMe').dataset.state=clear?'off':'waiting';document.getElementById('locateMe').setAttribute('aria-busy','false');document.getElementById('stopLocation').hidden=!GEO.enabled;dirty=true;}
+function stopLiveLocation(clear=true){GEO.epoch++;if(GEO.watch!==null)navigator.geolocation?.clearWatch(GEO.watch);GEO.watch=null;GEO.pending=null;if(clear){GEO.enabled=false;GEO.point=null;}document.getElementById('locateMe').dataset.state=clear?'off':'waiting';document.getElementById('locateMe').setAttribute('aria-busy','false');dirty=true;}
 function watchLiveLocation(){
  if(GEO.watch!==null)return;const epoch=++GEO.epoch;document.getElementById('locateMe').dataset.state='waiting';document.getElementById('locateMe').setAttribute('aria-busy','true');
  GEO.watch=navigator.geolocation.watchPosition(position=>{
@@ -2495,84 +2368,19 @@ function watchLiveLocation(){
  },error=>{if(epoch!==GEO.epoch)return;stopLiveLocation();toast(error.code===1?(window.LEBO_NATIVE?'Location is off. In Android Settings, open Apps → Lebo Dads → Permissions → Location.':'Location is off. Allow it in your browser’s site settings, then try again.'):error.code===3?'Your location is taking too long. Try again where your device has a clearer signal.':'Your device could not find its location. Try again.');},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 }
 function requestCurrentLocation(done){
- if(!navigator.geolocation){toast('Location is not available in this browser. You can enter a starting address instead.');return;}
- GEO.enabled=true;document.getElementById('stopLocation').hidden=false;if(freshLocation()){done(GEO.point);watchLiveLocation();return;}GEO.pending=done;toast('Finding your location…');watchLiveLocation();
+ if(!navigator.geolocation){toast('Location is not available in this browser.');return;}
+ GEO.enabled=true;if(freshLocation()){done(GEO.point);watchLiveLocation();return;}GEO.pending=done;toast('Finding your location…');watchLiveLocation();
 }
 function locateOnMap(target=null){requestCurrentLocation(p=>{setMapView(true);if(phone())sheetEl.dataset.size='peek';if(target){closeSpot();focusPt={x:target.x,y:target.y,label:target.label||'Meetup',c:'#d2492a'};fit([Math.min(p.x,target.x)-70,Math.min(p.y,target.y)-70,Math.max(p.x,target.x)+70,Math.max(p.y,target.y)+70],false,1.7);}else{closeSpot();focusMapPoint(p.x,p.y,1.7);}toast('Blue dot: you. The shaded circle shows location accuracy.');});}
-function useCurrentStart(){requestCurrentLocation(p=>{if(p.x<0||p.y<0||p.x>W||p.y>H){toast('You are outside the local walking map. Use Directions in your maps app for this trip.');return;}pickFrom({...p});});}
 function showMeAndMeetup(p){showPlanMap(p);locateOnMap({x:p.x,y:p.y,label:p.place});}
-document.getElementById('locateMe').onclick=()=>locateOnMap(openIt?.post?{x:openIt.x,y:openIt.y,label:openIt.n}:ends.to);
-document.getElementById('fromCurrent').onclick=useCurrentStart;
-document.getElementById('stopLocation').onclick=()=>{stopLiveLocation();toast('Live location is off.');};
+document.getElementById('locateMe').onclick=()=>locateOnMap(openIt?.post?{x:openIt.x,y:openIt.y,label:openIt.n}:null);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(GEO.enabled)stopLiveLocation(false);}else if(GEO.enabled)watchLiveLocation();});
 addEventListener('pagehide',()=>stopLiveLocation());
 setInterval(()=>{if(GEO.point)dirty=true;},30000);
 // ---- end device location ----
-const fromHomeBtn = document.getElementById('fromHome');
-const refreshHomeBtn = () => { fromHomeBtn.hidden = !home; };
-fromHomeBtn.addEventListener('click', () => { const h = homeTarget(); if (h) pickFrom(h); });
-document.getElementById('swap').addEventListener('click', () => { const f = ends.from, t = ends.to; ends.from = t; ends.to = f;
-  document.getElementById('from').value = t ? t.label : ''; document.getElementById('to').value = f ? f.label : ''; solve(); });
-document.getElementById('clearRoute').addEventListener('click', () => { ends.from = ends.to = null; rt = null; document.getElementById('from').value = document.getElementById('to').value = ''; document.getElementById('route').hidden = true; document.getElementById('clearRoute').hidden = true; dirty = true; });
-document.getElementById('popWalk').addEventListener('click', () => { if (!openIt) return; const t = { label: openIt.n, kind: openIt.d, x: openIt.x, y: openIt.y };
-  ends.to = t; document.getElementById('to').value = t.label; if(!ends.from&&freshLocation()&&GEO.point.x>=0&&GEO.point.y>=0&&GEO.point.x<=W&&GEO.point.y<=H){ends.from={...GEO.point};document.getElementById('from').value=ends.from.label;} if (!ends.from && home) { const h = homeTarget(); ends.from = h; document.getElementById('from').value = h.label; }
-  closeSpot(); showTab('explore'); openExploreScreen('walkTools'); document.getElementById('dir').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (ends.from) solve(); else document.getElementById('from').focus(); });
-
 const fmtMi = m => { const mi = m / 1609.34; return mi < .1 ? `${Math.round(m * 3.28084 / 10) * 10} ft` : `${mi.toFixed(mi < 1 ? 2 : 1)} mi`; };
 const fmtMin = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`; };
-function solve() { if (mapUnavailable) { toast('Walking directions are unavailable until the map loads.'); return; }
-  const out = document.getElementById('route'); if (!ends.from || !ends.to) { rt = null; out.hidden = true; dirty = true; return; }
-  const a = snap(ends.from.x, ends.from.y), b = snap(ends.to.x, ends.to.y);
-  const segs = a >= 0 && b >= 0 ? (a === b ? [] : route(a, b)) : null;
-  document.getElementById('clearRoute').hidden = false;
-  if (!segs) { out.hidden = false; document.getElementById('rTime').textContent = 'No walking route found'; document.getElementById('rStats').textContent = ''; document.getElementById('rSteps').innerHTML = ''; document.getElementById('rWarn').hidden = true; rt = null; dirty = true; return; }
-  // door legs: from the address to the first network point and from the last to the destination
-  const door = (x, y, n) => ({ L: Math.hypot(net.nx[n] - x, net.ny[n] - y) });
-  const d0 = door(ends.from.x, ends.from.y, a), d1 = door(ends.to.x, ends.to.y, b);
-  let t = (d0.L + d1.L) / 1.4, dist = d0.L + d1.L, climb = 0, descent = 0, walkLen = d0.L + d1.L, streetLen = 0;
-  const steps = [], pts = [[ends.from.x, ends.from.y, 'door'], [net.nx[a], net.ny[a], 'door']];
-  for (const { e, from, to } of segs) {
-    const tt = edgeTime(e, from), dz = net.nz[to] - net.nz[from];
-    t += tt; dist += e.L; if (dz > 0) climb += dz; else descent -= dz;
-    if (e.kind === 'street') streetLen += e.L; else walkLen += e.L;
-    pts.push([net.nx[to], net.ny[to], e.kind]);
-    const last = steps[steps.length - 1];
-    if (e.kind === 'cross' && last) { last.L += e.L; last.t += tt; continue; }
-    if (last && last.label === e.label && last.kind === e.kind) { last.L += e.L; last.t += tt; last.up += Math.max(0, dz); }
-    else steps.push({ label: e.label, kind: e.kind, L: e.L, t: tt, up: Math.max(0, dz) });
-  }
-  pts.push([ends.to.x, ends.to.y, 'door']);
-  // fold tiny fragments into neighbours so the list reads cleanly
-  const clean = []; for (const s of steps) { if (s.L < 25 && clean.length) { const p = clean[clean.length - 1]; p.L += s.L; p.t += s.t; continue; } const p = clean[clean.length - 1]; if (p && p.label === s.label && p.kind === s.kind) { p.L += s.L; p.t += s.t; p.up += s.up; } else clean.push({ ...s }); }
-  rt = { pts }; out.hidden = false;
-  document.getElementById('rTime').innerHTML = `${fmtMin(t)}<small>${fmtMi(dist)}</small>`;
-  const pct = Math.round(walkLen / dist * 100);
-  document.getElementById('rStats').innerHTML = `<span><b>${Math.round(climb * 3.28084)} ft</b> uphill</span><span><b>${Math.round(descent * 3.28084)} ft</b> downhill</span><span><b>${pct}%</b> on confirmed sidewalks & paths</span>`;
-  const warn = document.getElementById('rWarn');
-  if (streetLen > 40) { warn.hidden = false; warn.textContent = `${fmtMi(streetLen)} of this walk is on streets where a sidewalk isn't confirmed (dashed red on the map). A spot-check of 17 such streets on aerial photos found most really have no sidewalk; about 1 in 5 had one that just isn't mapped.`; } else warn.hidden = true;
-  const ol = document.getElementById('rSteps'); ol.innerHTML = '';
-  const kcol = { sidewalk: SW, path: '#2f6b3a', street: '#b42318', cross: SW };
-  for (const s of clean) {
-    const li = document.createElement('li'), name = s.kind === 'street' ? `${s.label} (sidewalk not confirmed)` : s.kind === 'path' ? s.label : s.label;
-    li.innerHTML = `<span class="sw${s.kind === 'street' || s.kind === 'path' ? ' dash' : ''}" style="--k:${kcol[s.kind]}"></span><span></span><span class="d">${fmtMi(s.L)} · ${fmtMin(s.t)}</span>`;
-    li.children[1].textContent = name + (s.up * 3.28084 > 25 ? ` · climbs ${Math.round(s.up * 3.28084)} ft` : ''); ol.appendChild(li);
-  }
-  closeSpot(); const bb = bbox(pts.map(p => [p[0], p[1]])); fit([bb[0] - 60, bb[1] - 60, bb[2] + 60, bb[3] + 60], false, 2.4); dirty = true;
-}
-function drawRoute() {
-  if (!rt) return; const p = rt.pts, w = Math.max(4, Math.min(8, 5 * view.s));
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.beginPath(); p.forEach(([x, y], k) => k ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))); ctx.strokeStyle = 'rgba(251,246,234,.95)'; ctx.lineWidth = w + 5; ctx.stroke();
-  for (let k = 1; k < p.length; k++) {
-    const kind = p[k][2]; ctx.beginPath(); ctx.moveTo(sx(p[k - 1][0]), sy(p[k - 1][1])); ctx.lineTo(sx(p[k][0]), sy(p[k][1]));
-    ctx.strokeStyle = kind === 'street' ? '#b42318' : '#1f2a44'; ctx.lineWidth = kind === 'door' ? w * .5 : w;
-    ctx.setLineDash(kind === 'street' ? [w * 1.2, w * 1.1] : kind === 'door' ? [2, 5] : []); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  const mark = (x, y, t, c) => { ctx.beginPath(); ctx.arc(sx(x), sy(y), 12, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fbf6ea'; ctx.stroke();
-    ctx.fillStyle = '#fbf6ea'; ctx.font = '700 12px "Work Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, sx(x), sy(y) + .5); };
-  mark(p[0][0], p[0][1], 'A', '#1f2a44'); mark(p[p.length - 1][0], p[p.length - 1][1], 'B', '#d2492a');
-}
+function drawRoute() {}
 
 // ---- neighbourhoods (township's official map, traced to a 5 m grid) ----
 let hoodSel = null, focusPt = null;
@@ -2634,7 +2442,7 @@ function hoodLabels(fits) {
   const list = HOOD.info.filter(h => h.cells).sort((a, b) => (b.k === hoodSel) - (a.k === hoodSel) || b.cells - a.cells);
   for (const h of list) {
     const sel = h.k === hoodSel, x = sx(h.bx), y = sy(h.by); if (x < -80 || x > vw + 80 || y < -20 || y > vh + 20) continue;
-    if (!sel && s > 1.8) continue;
+    if (!sel && !HOOD_CHOICE.picking && s > 1.8) continue;
     const size = sel ? 19 : s < .2 ? 10 : s < .45 ? 12 : 14;
     ctx.font = `400 ${size}px "Young Serif", Georgia, serif`; ctx.letterSpacing = sel ? '2px' : '1.5px';
     const t = h.n.toUpperCase(), w = ctx.measureText(t).width;
@@ -2718,134 +2526,13 @@ function hoodFacts(k) {
   factsCache.set(k, f); return f;
 }
 
-// chips + card
-const hoodsEl = document.getElementById('hoods');
-let exploreMounted = null, exploreScreen = 'root';
-const exploreScroll = new Map();
-function saveExploreScroll() {
-  const el = ['guide','neighborhoodPicker','neighborhoodView','exploreCategoryView'].map(id => document.getElementById(id)).find(el => !el.hidden);
-  if (el) exploreScroll.set(exploreScreen, el.scrollTop);
-}
-function openExploreScreen(screen = 'root', record = true) {
-  saveExploreScroll();
-  if (exploreMounted) { exploreMounted.marker.replaceWith(exploreMounted.node); exploreMounted.node.open = false; exploreMounted = null; }
-  for (const id of ['guide','neighborhoodPicker','neighborhoodView','exploreCategoryView']) document.getElementById(id).hidden = true;
-  exploreScreen = screen;
-  let target;
-  if (screen === 'root') target = document.getElementById('guide');
-  else if (screen === 'neighborhoods') { target = document.getElementById('neighborhoodPicker'); hoodsEl.open = true; }
-  else if (screen.startsWith('destinations:')) {
-    const category=screen.slice(13);target=document.getElementById('exploreCategoryView');
-    document.getElementById('exploreCategoryTitle').textContent=category;
-    const body=document.getElementById('exploreCategoryBody');body.replaceChildren();
-    const list=document.createElement('div');list.style.cssText='display:grid;gap:10px;min-width:0';
-    if(category==='Parks & trails'){const local=document.createElement('button');local.type='button';local.className='btn ghost';local.textContent='Browse Lebo neighborhood parks →';local.onclick=()=>openExploreScreen('neighborhoods');list.append(local);}
-    for(const d of DESTINATIONS.filter(d=>d.category===category).sort((a,b)=>a.name.localeCompare(b.name))){
-      const b=document.createElement('button');b.type='button';b.className='btn ghost';b.style.cssText='box-sizing:border-box;text-align:left;display:block;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;padding:14px';
-      const name=document.createElement('strong');name.textContent=d.name;name.style.display='block';
-      const meta=document.createElement('span');meta.className='fine';meta.textContent=d.access||'Choose a meeting point';meta.style.display='block';
-      b.append(name,meta);b.onclick=()=>openDestination(d);list.append(b);
-    }
-    body.append(list);
-  }
-  else if (screen.startsWith('hood:')) target = document.getElementById('neighborhoodView');
-  else if (screen.startsWith('hoodplaces:')) {
-    const k = +screen.slice(11), h = HOOD?.info[k]; if (!h) return openExploreScreen('neighborhoods', record);
-    target = document.getElementById('exploreCategoryView'); document.getElementById('exploreCategoryTitle').textContent = 'Places in ' + h.n;
-    const body = document.getElementById('exploreCategoryBody'); body.replaceChildren();
-    const list = document.createElement('div'); list.className = 'hg'; const ul = document.createElement('ul'); list.append(ul);
-    for (const place of hoodFacts(k).shopItems || []) { const li = document.createElement('li'), button = document.createElement('button'); button.type = 'button'; button.style.gridTemplateColumns = '1fr'; button.textContent = place.label + (place.sub ? ' · ' + place.sub : ''); button.onclick = () => openNeighborhoodItem(place); li.append(button); ul.append(li); }
-    body.append(list);
-  }
-  else {
-    const node = document.getElementById(screen);
-    if (!node || node.tagName !== 'DETAILS') return openExploreScreen('root', record);
-    const marker = document.createComment('Explore category home'); node.before(marker);
-    exploreMounted = { node, marker }; node.open = true;
-    document.getElementById('exploreCategoryTitle').textContent = (node.querySelector(':scope > summary h2')||node.querySelector(':scope > summary')).textContent;
-    document.getElementById('exploreCategoryBody').replaceChildren(node);
-    target = document.getElementById('exploreCategoryView');
-  }
-  target.hidden = false; target.scrollTop = exploreScroll.get(screen) || 0; document.getElementById('exploreCategoryBack').textContent = screen.startsWith('destinations:') ? '‹ Places to go' : screen.startsWith('hoodplaces:') ? '‹ Neighborhood' : '‹ Places & routes';
-  if (curTab !== 'explore') showTab('explore', false);
-  if (record && (history.state?.leboTab !== 'explore' || history.state?.exploreScreen !== screen)) history.pushState({ leboTab: 'explore', exploreScreen: screen }, '', '#tab=explore&view=' + encodeURIComponent(screen));
-  dirty = true;
-}
-const destinationList=document.getElementById('destinationList');
-for(const category of ['Parks & trails','Sports & games','With the kids','Food & drinks']){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.style.cssText='text-align:left;min-height:48px;white-space:normal';b.textContent=category+' →';b.onclick=()=>{openExploreScreen('destinations:'+category);document.getElementById('exploreCategoryTitle').focus();};destinationList.append(b);}
-if(!DESTINATIONS.length)destinationList.textContent='Destinations could not load. Reload to try again.';
-document.getElementById('exploreCategoryBack').onclick = () => { if(exploreScreen.startsWith('destinations:')){openExploreScreen('southHillsDestinations');document.getElementById('exploreCategoryTitle').focus();}else if (exploreScreen.startsWith('hoodplaces:')) selectHood(+exploreScreen.slice(11)); else { const previous = exploreScreen; openExploreScreen('root'); document.getElementById(previous)?.querySelector(':scope > summary')?.focus(); } };
-for (const node of document.querySelectorAll('#guide details, #areaGuideList details')) {
-  if (node.id === 'hoods') continue;
-  node.querySelector(':scope > summary')?.addEventListener('click', e => { if (exploreMounted?.node === node) return; e.preventDefault(); openExploreScreen(node.id); document.getElementById('exploreCategoryTitle').focus(); });
-}
-
-function showNeighborhoodPicker(record = true) { openExploreScreen('neighborhoods', record); }
-document.getElementById('browseNeighborhoods').onclick = () => { showNeighborhoodPicker(); document.getElementById('neighborhoodPickerBack').focus(); };
-document.getElementById('neighborhoodPickerBack').onclick = () => { selectHood(null); document.getElementById('browseNeighborhoods').focus(); };
-
-if (!HOOD) { document.getElementById('hoodChips').textContent = 'Neighborhoods could not load. Reload the app to try again.'; hoodsEl.hidden = false; }
-if (HOOD) {
-  hoodsEl.hidden = false;
-  document.getElementById('hoodsN').textContent = `${HOOD.order.length} on the township map`;
-  const chips = document.getElementById('hoodChips');
-  for (const k of HOOD.order) { const h = HOOD.info[k], b = document.createElement('button'); b.type = 'button'; b.className = 'hchip'; b.style.setProperty('--c', h.color);
-    b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = h.n; b.addEventListener('click', () => selectHood(k, true)); h.chip = b; chips.appendChild(b); }
-  const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'chip'; chip.textContent = 'Neighborhoods'; chip.style.setProperty('--c', '#7a4a8c');
-  chip.addEventListener('click', () => hoodsEl.scrollIntoView({ behavior: 'smooth', block: 'start' })); toc.prepend(chip);
-}
-const step = d => { if (!HOOD) return; const o = HOOD.order, i = o.indexOf(hoodSel); selectHood(o[(i + d + o.length) % o.length], true); };
-document.getElementById('hoodPrev').addEventListener('click', () => step(-1));
-document.getElementById('hoodNext').addEventListener('click', () => step(1));
-document.getElementById('hoodClose').addEventListener('click', () => { const previous = hoodSel; selectHood(null); showNeighborhoodPicker(); if (previous != null) HOOD.info[previous]?.chip?.focus(); });
-document.getElementById('hoodWalk').addEventListener('click', () => { if (hoodSel == null || !denis) return; const h = HOOD.info[hoodSel];
-  ends.from = { label: `Middle of ${h.n}`, kind: 'neighborhood', x: h.bx, y: h.by }; ends.to = { label: 'Denis Theatre (Uptown)', kind: 'place', x: denis.x, y: denis.y };
-  document.getElementById('from').value = ends.from.label; document.getElementById('to').value = ends.to.label; solve(); selectHood(null); showTab('explore'); openExploreScreen('walkTools'); document.getElementById('dir').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-function selectHood(k, fly, fromMap, record = true) { if (k != null) document.getElementById("hoods").open = true;
-  document.getElementById('neighborhoodPicker').hidden = true;
-  hoodSel = k; focusPt = null; baseStale = true; dirty = true;
-  const card = document.getElementById('hoodCard');
-  HOOD && HOOD.info.forEach(h => h.chip && h.chip.classList.toggle('on', h.k === k));
-  if (k == null) { openExploreScreen('root', record); return; }
-  openExploreScreen('hood:' + k, record);
-  const h = HOOD.info[k], f = hoodFacts(k);
-  document.getElementById('guide').hidden = true; document.getElementById('neighborhoodView').hidden = false; document.getElementById('neighborhoodView').scrollTop = 0; card.style.setProperty('--hc', h.color); try { renderHoodStats(k); } catch {}
-  document.getElementById('hoodName').textContent = h.n;
-  document.getElementById('hoodStats').innerHTML = `<span><b>${f.sqmi.toFixed(2)}</b> sq mi</span><span><b>${f.homes.toLocaleString()}</b> buildings</span><span><b>${Math.round(f.lo).toLocaleString()}–${Math.round(f.hi).toLocaleString()}</b> ft</span><span><b>${f.swPct}%</b> of streets with confirmed sidewalks</span>`;
-  const note = document.getElementById('hoodNote'); note.hidden = f.swPct >= 85;
-  note.textContent = f.swPct < 85 ? `Sidewalk data here is incomplete. Only ${f.swPct}% of streets have a sidewalk confirmed in the map data, so orange lines show what's confirmed. A spot-check on aerial photos found most unmapped streets here really don't have sidewalks, but some do.` : '';
-  const box = document.getElementById('hoodGroups'); box.innerHTML = '';
-  for (const grp of [...f.groups].sort((a,b) => (a.t === 'Lay of the land' ? 1 : 0) - (b.t === 'Lay of the land' ? 1 : 0))) {
-    const d = document.createElement(grp.t === 'Lay of the land' ? 'details' : 'div'); d.className = 'hg'; d.innerHTML = grp.t === 'Lay of the land' ? '<summary>Terrain information</summary><ul></ul>' : '<h3></h3><ul></ul>'; if (grp.t !== 'Lay of the land') d.firstChild.textContent = grp.t;
-    for (const it of grp.items) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', it.c);
-      b.innerHTML = '<span class="dot"></span><span></span>'; b.lastChild.textContent = it.label; const sm = document.createElement('small'); sm.textContent = it.sub || ''; b.lastChild.appendChild(sm);
-      b.addEventListener('click', () => openNeighborhoodItem(it));
-      li.appendChild(b); d.lastChild.appendChild(li); }
-    if (grp.more > 0) { const m = document.createElement('li'), more = document.createElement('button'); more.type = 'button'; more.className = 'link'; more.textContent = `See all ${f.shopItems.length} shops and services`; more.onclick = () => openExploreScreen('hoodplaces:' + k); m.append(more); d.lastChild.appendChild(m); }
-    box.appendChild(d);
-  }
-  if (rt == null) { active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); }
-  if (fly || fromMap) { const b = h.bb; fit([b[0] - 80, b[1] - 80, b[2] + 80, b[3] + 80], false, 2.2); }
-  if (fromMap) showTab('explore');
-  document.getElementById('hoodName').setAttribute('tabindex', '-1'); document.getElementById('hoodName').focus({ preventScroll: true });
-}
-
-// Use the same place details as map selection, retaining the neighborhood panel underneath.
+function openExploreScreen() { dirty = true; }
+function selectHood(k) { hoodSel = k; baseStale = true; dirty = true; }
 function openNeighborhoodItem(it) {
   const samePlace = p => norm(p.n || '') === norm(it.destinationName || it.label) && Math.hypot(p.x - it.x, p.y - it.y) < 500;
-  const spot = allSpots.find(samePlace);
-  const place = PL.all.find(samePlace);
-  closeSpot();
-  setMapView(true);
-  if (spot) openSpot(spot, false);
-  else if (place) openPlace(place);
-  else {
-    openPlace({ n: it.destinationName || it.label, c: 'Neighborhood place', a: it.sub || '', x: it.x, y: it.y, g: '' });
-    pop.style.setProperty('--c', it.c);
-  }
-  const target = spot || place || it;
-  focusPt = { x: target.x, y: target.y, label: target.n || it.label, c: it.c };
-  focusMapPoint(target.x, target.y, Math.max(view.s, 1.6));
+  const place = PL.all.find(samePlace) || { n: it.destinationName || it.label, c: it.sub || 'Place', a: '', x: it.x, y: it.y, g: '' };
+  closeSpot(); setMapView(true); openPlace(place);
+  focusMapPoint(place.x, place.y, Math.max(view.s, 1.5));
   dirty = true;
 }
 
@@ -2962,21 +2649,29 @@ function openScope(){
  }
  $d('editAreas').hidden=!DADS.me;openModal('areaModal');
 }
+function homeNeighborhoodLabel(){
+ if(!DADS.me)return 'Mt. Lebanon';
+ const areas=myHoods();
+ if(!areas.length)return 'Choose my neighborhood';
+ return areas.length>1?areas[0]+' + '+(areas.length-1):areas[0];
+}
 function localHome(){
  const signed=!!DADS.me,who=DADS.me?.id||null;
  if(neighborhood.owner!==who){
    neighborhood.owner=who;neighborhood.scope='mine';neighborhood.lastRefresh=0;neighborhood.lastStats=0;neighborhood.topicRequest++;
    $d('friendSearch').value='';$d('frSearch').value='';$d('blockedList').replaceChildren();
-   $d('localTopic').replaceChildren();$d('planInvites').replaceChildren();
-   HP.mode='all';Object.assign(HP,{q:'',what:'all',from:'all',when:'any'});$d('hpQ').value='';
+   $d('planInvites').replaceChildren();
+   HP.mode='dads';HP.limit=50;
  }
- for(const id of ['areaName','mapArea'])$d(id).textContent=localName()+' ▾';
+ $d('areaName').textContent='📍 '+homeNeighborhoodLabel();
+ $d('areaName').hidden=!signed;
  $d('localIntro').hidden=signed;
  $d('newPost').parentElement.hidden=!signed;
- $d('neighborHub').hidden=!signed||HP.mode!=='all';
- $d('badgeBoard').hidden=!signed||$d('badgeBoard').hidden;
+ $d('hpModes').hidden=!signed;
+ $d('badgeBoard').hidden=true;
  const box=$d('nextPlan');box.replaceChildren();
- if(!signed)return;
+ if(!signed){$d('gettingStarted').hidden=true;return;}
+ renderGettingStarted();
  const commitments=DADS.posts.filter(p=>!p.cancelled&&Date.parse(p.endsAt)>Date.now())
    .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
  const urgent=commitments.find(p=>(p.mine||p.imGoing)&&Date.parse(p.startsAt)-Date.now()<3600000);
@@ -2994,71 +2689,29 @@ function localHome(){
    const more=invitations.length-(urgent?0:1);
    if(more)box.append(localButton('View '+more+(urgent?'':' more')+' invitation'+(more>1?'s':''),()=>showTab('plans'),'link'));
  }else if(!myHoods().length){
-   addLocalCard(box,'Choose my neighborhoods','See nearby plans and dads. No address needed.',openNeighborhoodPreferences,true);
+   addLocalCard(box,'Choose my neighborhoods','See nearby plans and dads. No address saved.',openNeighborhoodPreferences,true);
  }
  $d('newPost').classList.toggle('ghost',!!urgent);
 }
-async function loadLocalTopic(){
- const id=++neighborhood.topicRequest,box=$d('localTopic');box.replaceChildren();
- if(!DADS.me)return;
- try{
-   const {threads}=await apiCall('/api/board?hood='+encodeURIComponent(localAreas().join('|')));
-   if(id!==neighborhood.topicRequest||!DADS.me)return;
-   const t=threads.find(t=>t.status==='open'&&!t.postId);
-   if(t)addLocalCard(box,t.title,[t.hood,t.author.name,t.replies+' replies'].filter(Boolean).join(' · '),()=>{showTab('board');openThread(t.id)});
- }catch{}
-}
+async function loadLocalTopic(){}
 function bindHome(){
- const extra=$d('addMapPlace').parentElement,contribute=extra.nextElementSibling;
- $d('savedMapPlaces').hidden=true;
- $d('sections').after($d('communityPlaces'),extra,contribute);
-
- $d('southHillsDestinations').querySelector('summary').textContent='Around the South Hills';
- $d('sections').after($d('walkTools'));
  const nav=$d('tabbar'),tab=n=>nav.querySelector('[data-tab="'+n+'"]');
  nav.insertBefore(tab('plans'),tab('you'));
- $d('localBoard').append($d('badgeBoard'));
- const choices=document.querySelector('.go-opts');choices.prepend(choices.querySelector('[data-gvis=me]'));
+ const choices=document.querySelector('.go-opts');if(choices)choices.prepend(choices.querySelector('[data-gvis=me]'));
  $d('plansPage').append($d('accountPlans'));
  const family=$d('youFamilySummary').parentElement;
  $d('meNudge').before($d('visLabel'),$d('meVis'));
  $d('meVis').after($d('meInterests').previousElementSibling,$d('meInterests'),$d('meOpen').previousElementSibling,$d('meOpen'),$d('meAbout').previousElementSibling,$d('meAbout'));
- family.after($d('youPrivacySummary').parentElement,$d('openNotifSet').closest('details'),$d('hhList').closest('details'),$d('homeEdit').closest('details'));
+ const extraCards=[$d('youPrivacySummary')?.parentElement,$d('openNotifSet')?.closest('details'),$d('hhList')?.closest('details'),$d('homeEdit')?.closest('details')].filter(Boolean);
+ if(extraCards.length)family.after(...extraCards);
  const help=$d('openIdeas').closest('details'),bugs=$d('openBugs').closest('details');
  const ideas=$d('openIdeas');help.innerHTML='<summary><h3>Help & feedback</h3></summary>';
  help.append($d('aboutLebo'),document.createElement('br'),ideas,bugs.querySelector('button'),$d('bugOpenCount'));
  bugs.remove();
- $d('areaName').onclick=$d('mapArea').onclick=openScope;
+ $d('areaName').onclick=openNeighborhoodPreferences;
  $d('editAreas').onclick=()=>{closeModal('areaModal');openNeighborhoodPreferences()};
  $d('needInvite').onclick=()=>{openAuth();$d('authAskInvite').closest('details').open=true};
- $d('openFilters').onclick=()=>{
-   const tools=document.querySelector('.hp-search-tools');tools.hidden=!tools.hidden;
-   $d('openFilters').setAttribute('aria-expanded',String(!tools.hidden));
-   if(!tools.hidden)$d('hpFilterLabel').parentElement.open=true;
- };
- for(const [key,label] of [['today','Today'],['tomorrow','Tomorrow'],['weekend','Weekend']]){
-    const chip=localButton(label,()=>{HP.when=HP.when===key?'any':key;HP.limit=50;renderFeed()},'chip');
-    chip.dataset.date=key;$d('quickDates').append(chip);
- }
- $d('localBoard').onclick=()=>{closeThread();$d('boardNear').checked=!!localAreas().length;showTab('board')};
- $d('postsBack').onclick=()=>showTab('happening');
- $d('localAsk').onclick=()=>{
-   if(!DADS.me)return openAuth();
-   showTab('board');$d('newThread').click();
-   $d('thCats').querySelector('[data-cat="question"]')?.click();
-   $d('thHoodPick').value=localAreas().length===1?localAreas()[0]:'';
-   $d('thVis').querySelector('[data-v="'+(localAreas().length?'area':'members')+'"]').click();
- };
- $d('hpAll').onclick=()=>chooseHpMode('all');
- $d('showEventMap').onclick=()=>showTab('explore');
- $d('mapToList').onclick=()=>showTab('happening');
- const options=$d('mapOptions');
- options.onclick=()=>options.setAttribute('aria-expanded',String(options.getAttribute('aria-expanded')!=='true'));
- $d('mapPlaces').onclick=()=>{options.setAttribute('aria-expanded','false');endEventMap();openExploreScreen('root');if(phone())sheetEl.dataset.size='half'};
- for(const [id,key,options] of [['mapWhen','when',HP_WHEN],['mapWhat','what',HP_WHAT],['mapMode','mode',[]]]){
-  const select=$d(id);for(const [value,label] of options)select.add(new Option(label,value));
-  select.onchange=()=>{HP[key]=select.value;if(key==='mode')HP.from='all';HP.limit=50;renderFeed();fitEventMap()};
- }
+ if($d('postsBack'))$d('postsBack').onclick=()=>showTab('happening');
 }
 // Compute suggested neighbors from the same cells as map selection.
 function touchingAreas(name){
@@ -3137,18 +2790,6 @@ function filterMap(events){
    places.get(key).items.push(e);
  }
  neighborhood.groups=[...places.values()];
- $d('mapWhen').value=HP.when;$d('mapWhat').value=HP.what;$d('mapMode').value=HP.mode;
- $d('mapToList').textContent='List · '+events.length;
- const pinCount=[...places.values()].reduce((n,p)=>n+p.items.length,0);
- $d('showEventMap').textContent='Map · '+pinCount;
- const note=$d('mapNotice'),hiddenFilters=HP.q||HP.from!=='all';
- note.replaceChildren();note.hidden=!!pinCount&&!hiddenFilters&&events.length===pinCount;
- if(!note.hidden){
-   note.append(!events.length?'No matching plans':events.length>pinCount?(events.length-pinCount)+' only in list':'Filtered results');
-   if(hiddenFilters||HP.when!=='any'||HP.what!=='all'||HP.mode!=='all')note.append(localButton('Clear filters',()=>{Object.assign(HP,{mode:'all',when:'any',what:'all',from:'all',q:'',limit:50});store.set('lebo-hp',null);$d('hpQ').value='';renderFeed();fitEventMap()},'link'));
-   else if(localAreas().length)note.append(localButton('See all Lebo',()=>pickScope('all'),'link'));
-   else note.append(localButton('See list',()=>showTab('happening'),'link'));
- }
  dirty=true;
 }
 function mapActivity(e){
@@ -3211,7 +2852,7 @@ let curTab = 'happening';
 const initialTab = new URLSearchParams(location.hash.slice(1)).get('tab');
 const initialExploreScreen = new URLSearchParams(location.hash.slice(1)).get('view') || 'root';
 history.replaceState({ leboTab: initialTab || 'happening', exploreScreen: initialExploreScreen }, '');
-addEventListener('popstate', ev => { const tab = ev.state?.leboTab || 'happening'; showTab(tab, false); if (tab === 'explore') { const screen = ev.state?.exploreScreen || 'root'; if (screen.startsWith('hood:')) selectHood(+screen.slice(5), false, false, false); else openExploreScreen(screen, false); } });
+addEventListener('popstate', ev => { const tab = ev.state?.leboTab || 'happening'; showTab(tab, false); });
 function showTab(name, open = true) {
   $d('brand').setAttribute('aria-label',name!=='explore'&&phone()?'Home':'Show the whole township');
   endEventMap();const previousTab = curTab; curTab = name;
@@ -3230,22 +2871,18 @@ function showTab(name, open = true) {
   if (name === 'ideas' && DADS.me) loadIdeas();
   if (name !== 'messages') { clearInterval(DM.poll); DM.request++; DM.target = null; }
   if (name === 'board' && DADS.me) { loadBoard(); apiCall('/api/board/seen', { method: 'POST', body: {} }).then(() => { $d('badgeBoard').hidden = true; }).catch(() => {}); }
-  if(phone())sheetEl.dataset.size='full';
+  if(phone())sheetEl.dataset.size=name==='explore'?'half':'full';
   if(name==='explore'){
-    $d('mapOptions').setAttribute('aria-expanded','false');
-    neighborhood.map=true;$d('app').dataset.eventMap='true';
-    if(phone())sheetEl.dataset.size='peek';
-    renderFeed();setTimeout(fitEventMap,330);
+    renderPlaceCats();
+    renderPlaces();
+    dirty=true;
   }
   if(name==='happening')renderFeed();
   if(name==='board')document.querySelector('.tab[data-tab=happening]').classList.add('on');
   if (name !== 'explore' && DADS.me && Date.now()-neighborhood.lastRefresh>10000) refresh();
   if (name === 'friends' && DADS.me) primeFind();
 }
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { showTab(t.dataset.tab); if (t.dataset.tab === 'explore') openExploreScreen('root'); }));
-$d('uxWeekend').onclick=()=>showTab('explore');
-$d('uxPlay').onclick = () => $d('savedMapPlaces').click();
-$d('uxWalk').onclick = () => { openExploreScreen('walkTools'); $d('dir').scrollIntoView({ block: 'start' }); if (phone()) sheetEl.dataset.size = 'full'; $d('from').focus(); };
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 function setMapView(on) {
   if(on)endEventMap();
   $d('app').dataset.mapView = String(on);
@@ -3297,21 +2934,24 @@ $d('uxLayout').onclick = () => { if (phone()) sheetEl.dataset.size = sheetEl.dat
 }
 $d('keyToggle').addEventListener('click', () => { const k = $d('key'), o = k.classList.toggle('open'); $d('keyToggle').setAttribute('aria-expanded', String(o)); });
 $d('key').classList.remove('open');
-$d('brand').addEventListener('click', () => { if(curTab!=='explore'&&phone()){showTab('happening');return}closeSpot(); if (hoodSel != null) selectHood(null); active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); fit(tb); dirty = true; });
+$d('brand').addEventListener('click', () => { if(curTab!=='explore'&&phone()){showTab('happening');return}closeSpot(); if (hoodSel != null) selectHood(null); active = null; fit(tb); dirty = true; });
 
-// ---- one search for places, streets, addresses, neighborhoods ----
+// ---- one search for shops, local places, streets, and addresses ----
 const omni = $d('omni'), omniRes = $d('omniRes');
 function omniSearch(qs) {
   const t = norm(qs.trim()); if (t.length < 2) return [];
-  const toks = t.split(/\s+/), hit = s => toks.every(x => s.includes(x)), out = [];
-  for(const p of COMMUNITY_PLACES)if(hit(norm(p.name+' '+p.category+' '+p.address)))out.push({label:p.name,sub:p.category,c:'#29794d',go:()=>openCommunityPlace(p)});
-  for(const d of DESTINATIONS) if(hit(norm(d.name)))out.push({label:d.name,sub:d.category||'Places to go',c:'#29794d',go:()=>openDestination(d)});
-  if (HOOD) for (const h of HOOD.info) if (h.cells && hit(norm(h.n))) out.push({ label: h.n, sub: 'Neighborhood', c: h.color, go: () => selectHood(h.k, true) });
-  for (const p of placeTargets) if (out.length < 9 && hit(p.k)) out.push({ label: p.label, sub: p.kind, c: '#3e7a46', go: () => openNeighborhoodItem({ label: p.label, sub: p.kind, x: p.x, y: p.y, c: '#3e7a46' }) });
+  const toks = t.split(/\s+/), hit = s => toks.every(x => s.includes(x)), out = [], have = new Set();
+  if (typeof PL !== 'undefined') {
+    for (const p of PL.all) {
+      if (out.length >= 9) break;
+      if (!hit(p.key) || have.has(norm(p.n))) continue;
+      have.add(norm(p.n));
+      out.push({ label: p.n, sub: p.c + (p.a ? ' · ' + p.a : ''), c: plCol(p.g), go: () => { setMapView(true); openPlace(p); focusMapPoint(p.x, p.y, Math.max(view.s, 1.5)); } });
+    }
+  }
+  for (const p of placeTargets) if (out.length < 11 && hit(p.k) && !have.has(norm(p.label))) { have.add(norm(p.label)); out.push({ label: p.label, sub: p.kind, c: '#3e7a46', go: () => openNeighborhoodItem({ label: p.label, sub: p.kind, x: p.x, y: p.y, c: '#3e7a46' }) }); }
   const seenSt = new Set();
-  for (const L of roadLabels) if (out.length < 12 && !seenSt.has(L.txt) && hit(norm(L.txt))) { seenSt.add(L.txt); out.push({ label: L.txt.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase()), sub: 'Street', c: '#8a8f94', go: () => goTo(L.x, L.y, Math.max(view.s, 1.3)) }); }
-  if (typeof PL !== 'undefined') { const have = new Set(out.map(o => norm(o.label))); for (const p of PL.all) { if (out.length >= 12) break; if (!hit(p.key) || have.has(norm(p.n))) continue; have.add(norm(p.n));
-    out.push({ label: p.n, sub: p.c + (p.a ? ' · ' + p.a : ''), c: plCol(p.g), go: () => { setMapView(true); openPlace(p); focusMapPoint(p.x, p.y, Math.max(view.s, 1.5)); } }); } }
+  for (const L of roadLabels) if (out.length < 13 && !seenSt.has(L.txt) && hit(norm(L.txt))) { seenSt.add(L.txt); out.push({ label: L.txt.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase()), sub: 'Street', c: '#8a8f94', go: () => goTo(L.x, L.y, Math.max(view.s, 1.3)) }); }
   if (/\d/.test(t)) for (const a of addrs.filter(a => hit(a.k)).slice(0, 6)) out.push({ label: a.a, sub: 'Address', c: '#1f2a44', go: () => { goTo(a.x, a.y, 1.8); focusPt = { x: a.x, y: a.y, label: a.a, c: '#1f2a44' }; dirty = true; } });
   return out.slice(0, 14);
 }
@@ -3390,9 +3030,6 @@ function resumeTownAction() {
   const event = TOWNEV.all.find(e => String(e.id) === String(id));
   showTab('happening');
   if (!event || eventCancelled(event) || new Date(event.end || event.start) < new Date()) { toast('That event is no longer available. Browse what is coming up.'); return true; }
-  Object.assign(HP, { mode: 'calendar', when: 'any', what: 'all', from: 'all', q: event.title.toLowerCase(), limit: 50 }); $d('hpQ').value = event.title; renderFeed();
-  const card = [...$d('hpFeed').children].find(el => el.querySelector('.tt b')?.textContent === event.title);
-  if (card) { card.scrollIntoView({ block: 'nearest' }); const action = card.querySelector('[data-a="going"]'); if (action) action.focus(); else { card.tabIndex = -1; card.focus(); } }
   openGoing(event); return true;
 }
 
@@ -3473,17 +3110,64 @@ $d('obNameNext').addEventListener('click', () => busy($d('obNameNext'), async ()
 }));
 $d('obName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('obNameNext').click(); } });
 const communityAreaNames=()=>[...new Set([...(hd?.names||[]),...(neighborData?.municipalities||[]).map(m=>m.name)])].sort();
-function setObHood(name,note){areaEditor('obAreas',name,$d('obAreas').dataset.user===String(DADS.me.id)?areaValues('obAreas'):DADS.me.alsoHoods||[]); $d('obNeighborhood').value = name || ''; const el = $d('obNeighborhoodName'); el.hidden = !name && !note; el.classList.toggle('miss', !name); el.textContent = name ? '✓ ' + name : note || ''; }
+const OB_HOODS = { home: '', also: [] };
+function renderObHoods(note = '') {
+  $d('obNeighborhood').value = OB_HOODS.home || '';
+  const el = $d('obNeighborhoodName');
+  el.classList.toggle('miss', !OB_HOODS.home && !!note);
+  el.textContent = OB_HOODS.home ? '✓ ' + OB_HOODS.home : (note || 'Not set yet');
+  $d('obHomeClear').hidden = !OB_HOODS.home;
+  const box = $d('obOtherList'); box.replaceChildren();
+  for (const name of OB_HOODS.also) {
+    if (name === OB_HOODS.home) continue;
+    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'btn ghost';
+    chip.textContent = name + ' ×'; chip.setAttribute('aria-label', 'Remove ' + name);
+    chip.onclick = () => { OB_HOODS.also = OB_HOODS.also.filter(n => n !== name); renderObHoods(); };
+    box.append(chip);
+  }
+}
+function setObHood(name, note) {
+  if (name) {
+    OB_HOODS.home = name;
+    OB_HOODS.also = OB_HOODS.also.filter(n => n !== name);
+  } else if (note) {
+    renderObHoods(note); return;
+  } else {
+    OB_HOODS.home = '';
+  }
+  renderObHoods();
+}
+function addObOtherHood(name) {
+  if (!name) return;
+  if (name === OB_HOODS.home) { toast(name + ' is already your home neighborhood.'); return; }
+  if (!OB_HOODS.also.includes(name)) OB_HOODS.also.push(name);
+  renderObHoods();
+}
+$d('obHomeClear').onclick = () => { OB_HOODS.home = ''; renderObHoods(); };
 function showLocalOnboarding() {
-  $d('obHoodAddr').value = ''; $d('obHoodRes').hidden = true; setObHood(DADS.me.hood||'');
-  $d('obLookup').open=false;
+  OB_HOODS.home = DADS.me?.hood || '';
+  OB_HOODS.also = [...(DADS.me?.alsoHoods || [])].filter(n => n && n !== OB_HOODS.home);
+  $d('obHoodAddr').value = ''; $d('obHoodRes').hidden = true;
+  $d('obOtherAddr').value = ''; $d('obOtherRes').hidden = true;
+  renderObHoods();
   $d('obDisc').checked = true; authStep('local');
 }
-wireAddressSearch('obHoodAddr', 'obHoodRes', a => { const found = neighborhoodAtPoint(a.x, a.y); setObHood(found?.name, found ? '' : 'That address isn’t in a neighborhood we know. Try picking on the map.'); });
+wireAddressSearch('obHoodAddr', 'obHoodRes', a => {
+  $d('obHoodAddr').value = '';
+  const found = neighborhoodAtPoint(a.x, a.y);
+  setObHood(found?.name, found ? '' : 'That address isn’t in a mapped neighborhood. Try choosing on the map.');
+});
+wireAddressSearch('obOtherAddr', 'obOtherRes', a => {
+  $d('obOtherAddr').value = '';
+  const found = neighborhoodAtPoint(a.x, a.y);
+  if (!found) { toast('That address isn’t in a mapped neighborhood. Try choosing on the map.'); return; }
+  addObOtherHood(found.name);
+});
 $d('obLocalNext').onclick = () => busy($d('obLocalNext'), async () => {
-  onboardingError(''); try { const name = $d('obNeighborhood').value, also = DADS.me.alsoHoods || [];
-    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { primaryHood:name||null,alsoHoods:areaValues('obAreas'), discoverable: $d('obDisc').checked } })).me; await finishOnboarding(); }
-  catch (err) { onboardingError('Could not save these choices. Please try again.'); }
+  onboardingError(''); try {
+    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { primaryHood: OB_HOODS.home || null, alsoHoods: OB_HOODS.also.filter(n => n !== OB_HOODS.home), discoverable: $d('obDisc').checked } })).me;
+    await finishOnboarding();
+  } catch (err) { onboardingError('Could not save these choices. Please try again.'); }
 });
 async function finishOnboarding() {
   onboardingError('');
@@ -3492,21 +3176,55 @@ async function finishOnboarding() {
     closeModal('authModal'); renderAll(); await refresh();
     if (pendingSetupLink){pendingSetupLink=false;goFromHash()} else if (!resumeTownAction()) { showTab('happening'); }
   } catch (e) { onboardingError(e.message || 'Could not finish setup. Please try again.'); }
-
 }
-// extra neighborhoods: count as "my neighborhood" for alerts and the Board filter
+// extra neighborhoods: count as "my neighborhood" for alerts and filters
 const myHoods = () => [...new Set([DADS.me?.hood, ...(DADS.me?.alsoHoods || [])].filter(Boolean))];
 const hoodChoices = () => Object.fromEntries(communityAreaNames().filter(n => n !== DADS.me?.hood).sort().map(n => [n, n]));
-function renderChosenNeighborhoods(id){
- const box=$d(id);box.replaceChildren();for(const name of DADS.me?.alsoHoods||[]){const row=document.createElement('div');row.className='row-btns';const check=document.createElement('button');check.type='button';check.className='btn ghost';check.textContent=name+' · check/change';check.onclick=()=>openHoodChooser('profile',name);const remove=document.createElement('button');remove.type='button';remove.className='link';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+name);remove.onclick=async()=>{try{DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{alsoHoods:DADS.me.alsoHoods.filter(n=>n!==name)}})).me;renderProfileHoods();renderHoodPicks();}catch(e){toast(e.message);}};row.append(check,remove);box.append(row);}
- const add=document.createElement('button');add.type='button';add.className='btn ghost';add.textContent='Find a neighborhood on the map';add.onclick=()=>openHoodChooser('profile');box.append(add);
+async function saveProfileNeighborhoods(patch, message) {
+  try {
+    const me = (await apiCall('/api/me', { method: 'PATCH', body: patch })).me;
+    if (me.id !== DADS.me?.id) return;
+    DADS.me = me;
+    renderAll(); renderHoodPicks(); await refresh();
+    if (message) toast(message);
+  } catch (e) { toast(e.message || 'Could not save neighborhood.'); }
 }
 function renderProfileHoods() {
- if(!DADS.me)return;
- const editor=$d('profileAreas');
- if(!editor.children.length||editor.dataset.user!==String(DADS.me.id))areaEditor('profileAreas',DADS.me.hood,DADS.me.alsoHoods);
- $d('profileHoodNote').textContent=DADS.me.hood?'Home neighborhood · '+DADS.me.hood:'Not sure about your saved neighborhood? Check its boundary on the map.';$d('profileHoods').replaceChildren();
+  if (!DADS.me) return;
+  const homeHood = DADS.me.hood || '';
+  $d('profileHomeValue').textContent = homeHood ? '📍 ' + homeHood : 'Not set yet';
+  $d('profileHomeClear').hidden = !homeHood;
+  const list = $d('profileOtherList'); list.replaceChildren();
+  const others = (DADS.me.alsoHoods || []).filter(n => n && n !== homeHood);
+  if (!others.length) {
+    const empty = document.createElement('span'); empty.className = 'fine'; empty.textContent = 'None added yet.';
+    list.append(empty);
+  } else {
+    for (const name of others) {
+      const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'btn ghost';
+      chip.textContent = name + ' ×'; chip.setAttribute('aria-label', 'Remove ' + name);
+      chip.onclick = () => busy(chip, () => saveProfileNeighborhoods({ alsoHoods: others.filter(n => n !== name) }, 'Removed ' + name + '.'));
+      list.append(chip);
+    }
+  }
 }
+$d('profileHomeClear').onclick = () => busy($d('profileHomeClear'), () => saveProfileNeighborhoods({ primaryHood: null }, 'Cleared home neighborhood.'));
+wireAddressSearch('profileHomeAddr', 'profileHomeRes', async a => {
+  $d('profileHomeAddr').value = '';
+  const found = neighborhoodAtPoint(a.x, a.y);
+  if (!found) { toast('That address isn’t in a mapped neighborhood. Try Choose on map.'); return; }
+  const nextAlso = (DADS.me?.alsoHoods || []).filter(n => n !== found.name);
+  await saveProfileNeighborhoods({ primaryHood: found.name, alsoHoods: nextAlso }, 'Home neighborhood set to ' + found.name + '.');
+});
+wireAddressSearch('profileOtherAddr', 'profileOtherRes', async a => {
+  $d('profileOtherAddr').value = '';
+  const found = neighborhoodAtPoint(a.x, a.y);
+  if (!found) { toast('That address isn’t in a mapped neighborhood. Try Choose on map.'); return; }
+  if (found.name === DADS.me?.hood) { toast(found.name + ' is already your home neighborhood.'); return; }
+  const cur = DADS.me?.alsoHoods || [];
+  if (cur.includes(found.name)) { toast(found.name + ' is already in your list.'); return; }
+  await saveProfileNeighborhoods({ alsoHoods: [...cur, found.name] }, 'Added ' + found.name + '.');
+});
 $d('listBlocks').onclick=()=>safeCommunity(async()=>{
   const owner=DADS.me.id,box=$d('blockedList'),{people}=await apiCall('/api/blocks');
   if(owner!==DADS.me?.id)return;
@@ -3520,7 +3238,7 @@ $d('listBlocks').onclick=()=>safeCommunity(async()=>{
 },$d('listBlocks'));
 function openNeighborhoodPreferences() { showTab('you'); $d('youNeighborhoods').open = true; $d('youNeighborhoods').scrollIntoView({ block: 'start' }); }
 function renderHoodPicks() {
-  $d('hoodsNote').textContent = (DADS.me?.hood ? `Home: ${DADS.me.hood}. ` : '') + 'Add others to hear about them too, like ones next door or where your kids\' friends live.';
+  $d('hoodsNote').textContent = (DADS.me?.hood ? `Home: ${DADS.me.hood}. ` : '') + 'Add others to hear about them too.';
   $d('alsoHoods').replaceChildren(localButton('Manage my neighborhoods',openNeighborhoodPreferences));$d('noHoodNote').hidden=!!myHoods().length;
 }
 async function composeInviterHello(){const inv=DADS.me?.inviter;if(!inv)return;const {id}=await apiCall('/api/dm/start',{method:'POST',body:{userId:inv.id}});showTab('messages');await openChat(id);if(DM.open?.id===id&&!$d('chatIn').value){$d('chatIn').value='Hey '+inv.name+' — thanks for inviting me! Glad to be here.';retainChatDraft();}$d('chatIn').focus();toast('Edit your hello, then tap Send.');}
@@ -3534,40 +3252,69 @@ function renderGettingStarted(){
 }
 $d('dismissGettingStarted').onclick=()=>safeCommunity(async()=>{DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{checklistDismissed:true}})).me;renderGettingStarted();});
 
-// Neighborhoods are chosen from a location and explicitly confirmed; only the name is sent.
-const HOOD_CHOICE={context:'profile',replace:null,name:null,picking:false};
-function openHoodChooser(context,replace=null){
- HOOD_CHOICE.context=context;HOOD_CHOICE.replace=replace;HOOD_CHOICE.name=null;$d('hoodLookupAddress').value='';$d('hoodLookupResults').hidden=true;$d('hoodChoiceError').hidden=true;$d('hoodChosenName').textContent=replace?'Check the boundary for '+replace+'.':'No neighborhood selected.';$d('hoodConfirm').disabled=true;
- if(context==='onboarding')closeModal('authModal');openModal('hoodChoiceModal');
+// Direct map neighborhood picking (for both Home neighborhood and Other neighborhoods of interest)
+const HOOD_CHOICE={context:'profile',slot:'home',picking:false};
+function returnHoodChooser(){
+  HOOD_CHOICE.picking=false;hoodSel=null;baseStale=true;dirty=true;$d('dropHint').hidden=true;cv.style.cursor='';
+  setMapView(false);
+  if(HOOD_CHOICE.context==='onboarding'){openModal('authModal');authStep('local');}
+  else openNeighborhoodPreferences();
 }
-function returnHoodChooser(){HOOD_CHOICE.picking=false;dirty=true;$d('dropHint').hidden=true;cv.style.cursor='';if(HOOD_CHOICE.context==='onboarding'){openModal('authModal');authStep('local');}else openModal('hoodChoiceModal');}
-function finishHoodChooser(){HOOD_CHOICE.picking=false;dirty=true;cv.style.cursor='';$d('hoodLookupAddress').value='';$d('dropHint').hidden=true;closeModal('hoodChoiceModal');if(HOOD_CHOICE.context==='onboarding'){openModal('authModal');authStep('local');}else{openNeighborhoodPreferences();}}
+function finishHoodChooser(){returnHoodChooser();}
 function neighborhoodAtPoint(x,y){const k=HOOD?.at(x,y);if(k!==undefined&&k!==255&&HOOD.info[k])return {name:HOOD.info[k].n,k,bb:HOOD.info[k].bb};const town=neighbors.find(m=>inNeighbor(m,x,y));return town?{name:town.name,k:null,bb:bbox(town.rings.flat())}:null;}
-function pickNeighborhood(x,y){const found=neighborhoodAtPoint(x,y);if(!found){HOOD_CHOICE.name=null;$d('hoodConfirm').disabled=true;$d('hoodChosenName').textContent='No neighborhood selected.';toast('Tap inside a labeled neighborhood or nearby town.');return;}HOOD_CHOICE.name=found.name;hoodSel=found.k;focusPt=null;baseStale=true;dirty=true;fit(found.bb,false,1.3);$d('hoodChosenName').textContent='Selected neighborhood: '+found.name;$d('hoodConfirm').disabled=false;$d('hoodChoiceError').hidden=true;if(HOOD_CHOICE.context==='onboarding'){setObHood(found.name);$d('obHoodAddr').value='';$d('obHoodRes').hidden=true;}if(HOOD_CHOICE.picking)returnHoodChooser();}
-function chooseNeighborhoodOnMap(){closeModal('hoodChoiceModal');if(HOOD_CHOICE.context==='onboarding')closeModal('authModal');closeSpot();DADS.dropMode=false;PLACE_ADD.picking=false;HOOD_CHOICE.picking=true;setMapView(true);layer.hoods=true;baseStale=true;dirty=true;if(phone())sheetEl.dataset.size='peek';const current=HOOD?.info.find(h=>h.n===HOOD_CHOICE.replace);if(current)fit(current.bb,false,1);else fit(tb,false);$d('dropHint').firstChild.textContent='Tap your neighborhood to check its name. ';$d('dropCancel').textContent='Back';$d('dropHint').hidden=false;cv.style.cursor='crosshair';}
-$d('hoodChooseMap').onclick=chooseNeighborhoodOnMap;
-$d('hoodConfirm').onclick=()=>busy($d('hoodConfirm'),async()=>{const name=HOOD_CHOICE.name;if(!name)return;try{if(HOOD_CHOICE.context==='onboarding'){setObHood(name);}else{const old=DADS.me.alsoHoods||[];const values=HOOD_CHOICE.replace?old.map(n=>n===HOOD_CHOICE.replace?name:n):[...old,name];DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{alsoHoods:[...new Set(values)]}})).me;renderProfileHoods();renderHoodPicks();toast('Neighborhood confirmed: '+name);}HOOD_CHOICE.name=null;$d('hoodLookupAddress').value='';finishHoodChooser();}catch(e){$d('hoodChoiceError').textContent=e.message;$d('hoodChoiceError').hidden=false;}});
-$d('hoodChoiceClose').onclick=finishHoodChooser;$d('hoodChoiceCancel').onclick=finishHoodChooser;
-$d('obChooseNeighborhood').onclick=()=>{HOOD_CHOICE.context='onboarding';HOOD_CHOICE.replace=$d('obNeighborhood').value||null;HOOD_CHOICE.name=null;chooseNeighborhoodOnMap();};
-wireAddressSearch('hoodLookupAddress','hoodLookupResults',a=>pickNeighborhood(a.x,a.y));
-$d('hoodLookupAddress').addEventListener('input',()=>{HOOD_CHOICE.name=null;$d('hoodConfirm').disabled=true;$d('hoodChosenName').textContent='Choose an address result or tap the map to confirm your neighborhood.';});
+async function pickNeighborhood(x,y){
+  const found=neighborhoodAtPoint(x,y);
+  if(!found){toast('Tap inside a labeled neighborhood or nearby town.');return;}
+  hoodSel=found.k;focusPt=null;baseStale=true;dirty=true;
+  const ctxName=HOOD_CHOICE.context,slot=HOOD_CHOICE.slot;
+  returnHoodChooser();
+  if(ctxName==='onboarding'){
+    if(slot==='home')setObHood(found.name);
+    else addObOtherHood(found.name);
+    toast((slot==='home'?'Home neighborhood: ':'Added ')+found.name);
+  }else{
+    if(slot==='home'){
+      const nextAlso=(DADS.me?.alsoHoods||[]).filter(n=>n!==found.name);
+      await saveProfileNeighborhoods({primaryHood:found.name,alsoHoods:nextAlso},'Home neighborhood set to '+found.name+'.');
+    }else{
+      if(found.name===DADS.me?.hood){toast(found.name+' is already your home neighborhood.');return;}
+      const cur=DADS.me?.alsoHoods||[];
+      if(cur.includes(found.name)){toast(found.name+' is already in your list.');return;}
+      await saveProfileNeighborhoods({alsoHoods:[...cur,found.name]},'Added '+found.name+'.');
+    }
+  }
+}
+function startMapHoodPick(context,slot){
+  HOOD_CHOICE.context=context;HOOD_CHOICE.slot=slot;
+  closeModal('hoodChoiceModal');
+  if(context==='onboarding')closeModal('authModal');
+  closeSpot();DADS.dropMode=false;PLACE_ADD.picking=false;HOOD_CHOICE.picking=true;
+  const targetName=slot==='home'?(context==='onboarding'?OB_HOODS.home:DADS.me?.hood):null;
+  const current=HOOD?.info.find(h=>h.n===targetName);
+  hoodSel=current?current.k:null;
+  setMapView(true);baseStale=true;dirty=true;
+  if(phone())sheetEl.dataset.size='peek';
+  if(current)fit(current.bb,false,1.15);else fit(tb,false);
+  $d('dropHint').firstChild.textContent=slot==='home'?'Tap your home neighborhood on the map. ':'Tap a neighborhood on the map to add it. ';
+  $d('dropCancel').textContent='Back';
+  $d('dropHint').hidden=false;
+  cv.style.cursor='crosshair';
+}
+$d('profileChooseHomeMap').onclick=()=>startMapHoodPick('profile','home');
+$d('profileChooseOtherMap').onclick=()=>startMapHoodPick('profile','also');
+$d('obChooseNeighborhood').onclick=()=>startMapHoodPick('onboarding','home');
+$d('obChooseOther').onclick=()=>startMapHoodPick('onboarding','also');
+if($d('hoodChoiceClose'))$d('hoodChoiceClose').onclick=finishHoodChooser;
+if($d('hoodChoiceCancel'))$d('hoodChoiceCancel').onclick=finishHoodChooser;
 
 // ---- shared address search (used by setup and the You tab) ----
 function wireAddressSearch(inputId, listId, onPick) {
   const inp = $d(inputId), ul = $d(listId);
+  if (!inp || !ul) return;
   inp.addEventListener('input', () => { const t = norm(inp.value.trim()); ul.innerHTML = ''; if (t.length < 2) { ul.hidden = true; return; }
     const toks = t.split(/\s+/), hits = addrs.filter(a => toks.every(x => a.k.includes(x))).sort((a, b) => (a.k.startsWith(toks[0]) ? 0 : 1) - (b.k.startsWith(toks[0]) ? 0 : 1) || a.a.localeCompare(b.a, undefined, { numeric: true })).slice(0, 8);
     ul.hidden = false; if (!hits.length) { ul.innerHTML = '<li class="empty">No match yet. Try the house number and the first letters of the street.</li>'; return; }
     for (const h of hits) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = h.a; b.onclick = () => { ul.hidden = true; inp.value = h.a; onPick(h); }; li.appendChild(b); ul.appendChild(li); } });
-}
-async function setHome(h) {
-  home = h; store.set('lebo-home', home); showHome(false);
-  if (DADS.me) DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { home: { x: h.x, y: h.y, addr: h.a }, hood: hoodName(h.x, h.y) } })).me;
-  renderAll(); dirty = true;
-}
-async function syncHomeToServer() {
-  if (!DADS.me) return;
-  try { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: home ? { home: { x: home.x, y: home.y, addr: home.a }, hood: hoodName(home.x, home.y) } : { home: null } })).me; renderAll(); } catch {}
 }
 let refreshRequest = 0;
 async function refresh() {
@@ -3578,12 +3325,7 @@ async function refresh() {
     } }
   catch (e) { if (request !== refreshRequest || DADS.me?.id !== userId) return; if (e.status === 401) signedOut('Your session expired. Sign in again to continue.'); else { DADS.feedError='Could not refresh plans. Previously loaded plans may be out of date.'; renderFeed(); toast(DADS.feedError); } }
 }
-async function checkHouseholdInvite() {
-  const code = store.get('lebo-invite'); if (!code || !DADS.me) return;
-  try { const info = await apiCall('/api/invite-info?code=' + encodeURIComponent(code));
-    if (!info.valid || !info.household) { store.set('lebo-invite', null); return; }
-    $d('hhPromptText').textContent = `${info.from || 'A member'} invited you to join their household. You'll share one home (private to the two of you) and see each other's plans.`; $d('hhPrompt').hidden = false; showTab('you'); } catch {}
-}
+function checkHouseholdInvite() {}
 
 // ---- rendering ----
 const hoodName = (x, y) => { const k = HOOD ? HOOD.at(x, y) : 255; return k === 255 ? null : HOOD.info[k].n; };
@@ -3629,9 +3371,9 @@ async function postAction(p, a) {
   } catch(e){toast(e.message);throw e;} finally {postPending.delete(key);}
 }
 function walkTo(t) {
-  ends.to = t; document.getElementById('to').value = t.label;
-  if(!ends.from&&freshLocation()&&GEO.point.x>=0&&GEO.point.y>=0&&GEO.point.x<=W&&GEO.point.y<=H){ends.from={...GEO.point};document.getElementById('from').value=ends.from.label;} if (!ends.from && home) { const h = homeTarget(); ends.from = h; document.getElementById('from').value = h.label; }
-  showTab('explore'); endEventMap();closeSpot(); openExploreScreen('walkTools');if(phone())sheetEl.dataset.size='half'; document.getElementById('dir').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (ends.from) solve(); else document.getElementById('from').focus();
+  if (t?.x != null && t?.y != null) {
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(toLat(t.y) + ',' + toLon(t.x))}`, '_blank', 'noopener');
+  }
 }
 // a person row; with an id, tapping the row (not its buttons) opens their profile
 function person(name, sub, avatar, id) { const li = document.createElement('li'); li.className = 'person'; li.innerHTML = `<span class="mini-face">${avatar ? `<img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(name))}</span><span><b>${esc(name)}</b><small>${esc(sub || '')}</small></span>`;
@@ -3669,10 +3411,9 @@ function renderFriends() {
   const fl = $d('frList'); fl.innerHTML = '';
   const term=norm($d('friendSearch').value.trim()),friends=DADS.friends.filter(f=>norm(f.name).includes(term));
   if(!friends.length){const item=document.createElement('li');item.className='dads-empty';item.textContent=term?'No matching friends.':'No friends yet. ';if(!term)item.append(localButton('Find dads nearby',()=>dadsPanel(false),'link'));fl.append(item);}
-  for (const f of friends) { const li = richPerson(f, f.household ? 'Your household' : f.hood || 'Mt. Lebanon');
-    if (f.home) { const s = document.createElement('button'); s.className = 'btn ghost'; s.type = 'button'; s.textContent = 'Show'; s.onclick = () => { goTo(f.home.x, f.home.y, 1.6); openFriendHome(f); if (phone()) sheetEl.dataset.size = 'peek'; }; li.appendChild(s); }
+  for (const f of friends) { const li = richPerson(f, f.hood || 'Mt. Lebanon');
     { const msg = document.createElement('button'); msg.className = 'btn ghost'; msg.type = 'button'; msg.textContent = 'Message'; msg.onclick = () => startChat(f.id); li.appendChild(msg); }
-    if (!f.household) { const mbtn = document.createElement('button'); mbtn.className = 'link'; mbtn.type = 'button'; mbtn.textContent = 'More'; li.appendChild(mbtn);
+    { const mbtn = document.createElement('button'); mbtn.className = 'link'; mbtn.type = 'button'; mbtn.textContent = 'More'; li.appendChild(mbtn);
       mbtn.onclick = () => { const box = li.querySelector('.more-acts'); if (box) return box.remove(); const d = document.createElement('div'); d.className = 'more-acts';
         d.innerHTML = '<button class="btn ghost" type="button">Unfriend</button><button class="btn ghost" type="button">Block</button><span class="fine">Blocking hides you from each other everywhere.</span>'; li.appendChild(d);
         d.children[0].onclick = () => safeCommunity(async () => { await apiCall('/api/friends/remove', { method: 'POST', body: { userId: f.id } }); toast(`Removed ${f.name}.`); refresh(); });
@@ -3691,15 +3432,10 @@ function renderMe() {
   renderGettingStarted();
   const m = DADS.me;
   $d('youFace').innerHTML = faceHTML(m); $d('photoRemove').hidden = !m.avatar; if (document.activeElement !== $d('meName')) $d('meName').value = m.name;
-  $d('youSub').textContent = [m.hood || (m.home ? '' : 'No home set'), m.isAdmin ? 'Organizer' : null].filter(Boolean).join(' · ');
-  $d('meHome').textContent = m.home ? m.home.addr : 'Not set'; $d('homeEdit').textContent = m.home ? 'Change' : 'Set home';
+  $d('youSub').textContent = [m.hood || 'No neighborhood set', m.isAdmin ? 'Organizer' : null].filter(Boolean).join(' · ');
   $d('meDisc').checked = m.discoverable;
-  const fr = DADS.friends.filter(f => !f.household).length, crew = ['kids', 'schools', 'activities', 'interests', 'openTo'].some(k => (m[k] || []).length) || !!m.about || Object.keys(m.prompts || {}).length > 0;
-  $d('seenBy').innerHTML = `<b>Friends</b> (${fr}) see your name${m.hood ? ', neighborhood' : ''}${crew ? ' and your crew details' : ''}.<br><b>Other members</b> ${m.discoverable ? `can find your name and neighborhood${m.profileVis === 'members' && crew ? ', plus your crew details' : ''}` : 'cannot find you in member search'}.<br><b>Your household</b> shares your home address. Other members never see it; your email is not shown to members.`;
-  const hl = $d('hhList'); hl.innerHTML = ''; const hh = m.household || [];
-  if (hh.length < 2) hl.innerHTML = '<li class="dads-empty">Just you. Add your partner so you share one home and see each other\'s plans.</li>';
-  else for (const p of hh) hl.appendChild(person(p.name, p.you ? 'You' : 'Household'));
-  $d('hhLeave').hidden = hh.length < 2;
+  const fr = DADS.friends.length, crew = ['kids', 'schools', 'activities', 'interests', 'openTo'].some(k => (m[k] || []).length) || !!m.about || Object.keys(m.prompts || {}).length > 0;
+  $d('seenBy').innerHTML = `<b>Friends</b> (${fr}) see your name${m.hood ? ', neighborhood' : ''}${crew ? ' and your crew details' : ''}.<br><b>Other members</b> ${m.discoverable ? `can find your name and neighborhood${m.profileVis === 'members' && crew ? ', plus your crew details' : ''}` : 'cannot find you in member search'}.<br>Your street address is never stored or shared, and your email is not shown to members.`;
   $d('acctEmail').textContent = m.email; $d('acctMethods').textContent = `Sign in with ${[m.methods?.google ? 'Google' : null, DADS.cfg.emailEnabled ? 'an emailed code' : null].filter(Boolean).join(' or ') || 'Google'}.`;
   $d('adminWrap').hidden = !m.isAdmin;
   renderCrew(); renderProfileHoods();
@@ -3709,8 +3445,6 @@ function renderMe() {
 $d('acctBtn').addEventListener('click', () => { if (DADS.me) showTab('you'); else if (DADS.on) openAuth(); else showTab('you'); });
 $d('meName').addEventListener('change', async e => { const n = e.target.value.trim(); if (!n) return renderMe(); try { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { name: n } })).me; renderAll(); toast('Name updated.'); } catch (err) { toast('Name was not saved. ' + err.message); } });
 $d('meName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$d('homeEdit').addEventListener('click', () => { const b = $d('homeEditBox'); b.hidden = !b.hidden; if (!b.hidden) $d('homeSearch').focus(); });
-wireAddressSearch('homeSearch', 'homeRes', async a => { try { await setHome({ a: a.a, x: a.x, y: a.y }); $d('homeEditBox').hidden = true; $d('homeSearch').value = ''; toast('Home updated.'); } catch (err) { toast('Home was not saved. ' + err.message); } });
 $d('meDisc').addEventListener('change', async e => { const control = e.target, wanted = control.checked, previous = !!DADS.me.discoverable; control.disabled = true;
   try { DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { discoverable: wanted } })).me; renderAll(); toast(wanted ? 'Dads can now find you.' : 'You are hidden from member search.'); }
   catch (err) { control.checked = previous; toast('Privacy setting was not saved. ' + err.message); } finally { control.disabled = false; }
@@ -3752,10 +3486,6 @@ $d('signOutAll').addEventListener('click', () => busy($d('signOutAll'), async ()
 $d('delAcct').addEventListener('click', () => { $d('delConfirm').hidden = false; });
 $d('delNo').addEventListener('click', () => { $d('delConfirm').hidden = true; });
 $d('delYes').addEventListener('click', () => busy($d('delYes'), async () => { try { await apiCall('/api/me', { method: 'DELETE', body: {} }); $d('delConfirm').hidden = true; signedOut('Your account and everything you posted are deleted.'); } catch (err) { toast('Account was not deleted. ' + err.message); } }));
-$d('hhJoin').addEventListener('click', async () => { try { DADS.me = (await apiCall('/api/household/join', { method: 'POST', body: { code: store.get('lebo-invite') } })).me; store.set('lebo-invite', null); $d('hhPrompt').hidden = true;
-  if (DADS.me.home) { home = { a: DADS.me.home.addr, x: DADS.me.home.x, y: DADS.me.home.y }; store.set('lebo-home', home); showHome(false); } renderAll(); refresh(); toast('You joined the household.'); } catch (e) { toast(e.message); } });
-$d('hhNo').addEventListener('click', () => { store.set('lebo-invite', null); $d('hhPrompt').hidden = true; });
-$d('hhLeave').addEventListener('click', async () => { if (!confirm('Leave this household? You will no longer share its home or family details. Your account and friendships remain.')) return; try { DADS.me = (await apiCall('/api/household/leave', { method: 'POST', body: {} })).me; home = null; store.set('lebo-home', null); showHome(); renderAll(); refresh(); toast('You left the household. Set your own home any time.'); } catch (err) { toast('Could not leave the household. ' + err.message); } });
 // Organizer dashboard: every mutation requires a reason; all strings use textContent.
 const MOD={view:'members',next:null,request:0};
 function modButton(parent,label,fn){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>safeCommunity(fn,b);parent.append(b);return b;}
@@ -3803,7 +3533,6 @@ function openInvite(mode) {
 }
 $d('messageFriend').onclick=()=>{showTab('friends');dadsPanel(true);};
 $d('inviteBtn').addEventListener('click', () => openInvite('network'));
-$d('hhInvite').addEventListener('click', () => openInvite('household'));
 $d('invEmailForm').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => {
   try { await apiCall('/api/invites/email', { method: 'POST', body: { email: $d('invEmail').value.trim(), note: $d('invNote').value, household: invMode === 'household' } }); closeModal('inviteModal'); toast(`Invite sent to ${$d('invEmail').value.trim()}.`); }
   catch (err) { $d('invErr').textContent = err.message; $d('invErr').hidden = false; } }); });
@@ -4115,7 +3844,7 @@ function renderFriendsSub() { /* re-render friend tags when my own profile chang
 // neighbourhood stats
 let STATS = null;
 async function loadStats() { if (!DADS.me) { STATS = null; return; } try { STATS = await apiCall('/api/stats'); } catch { STATS = null; } renderHoodTotal(); if (hoodSel != null) renderHoodStats(hoodSel); }
-function renderHoodTotal() { const el = $d('hoodsTotal'); if (!STATS) { el.hidden = true; return; } el.hidden = false; el.textContent = `${STATS.total.members} dads on Lebo Dads${STATS.total.households ? ` · ${STATS.total.households} households with a home set` : ''}`; }
+function renderHoodTotal() { const el = $d('hoodsTotal'); if (!el) return; if (!STATS) { el.hidden = true; return; } el.hidden = false; el.textContent = `${STATS.total.members} dads on Lebo Dads`; }
 function renderHoodStats(k) {
   const el = $d('hoodDads'); if (!el) return; const name = HOOD.info[k].n;
   if (!DADS.on) { el.innerHTML = ''; return; }
@@ -4332,45 +4061,149 @@ async function openProfile(id) {
 }
 
 // ---- places (Overture Maps: shops, restaurants, gyms, services) ----
-const PL = { all: [], sel: null, q: '', lebo: true, limit: 60 };
-const PL_G = [['coffee', 'Coffee & treats', '☕', '#8a5a2b'], ['eat', 'Restaurants', '🍽️', '#c0392b'], ['drinks', 'Bars & breweries', '🍺', '#b7791f'], ['grocery', 'Groceries', '🛒', '#3e7a46'],
-  ['kids', 'Family-friendly businesses', '🧸', '#d2492a'], ['fitness', 'Fitness & sports', '🏃', '#2f6fa8'], ['outdoors', 'Outdoor places', '🌳', '#2f6b3a'], ['fun', 'Things to do', '🎟️', '#7a4a8c'],
-  ['shops', 'Shops', '🛍️', '#9b3d6e'], ['health', 'Health', '⚕️', '#1f7a7a'], ['services', 'Services', '🔧', '#5b6275'], ['community', 'Community & schools', '🏛️', '#46505f']];
-const plCol = g => (PL_G.find(x => x[0] === g) || [])[3] || '#5b6275';
-const plIn = (p, g) => g === 'kids' ? p.k : p.g === g;
+const PL = { all: [], sel: 'all', q: '', lebo: true, limit: 60, labelHits: [] };
+const PL_G = [['coffee', 'Coffee & treats', '☕', '#a35214'], ['eat', 'Restaurants', '🍽️', '#c93322'], ['drinks', 'Bars & breweries', '🍺', '#c07b12'], ['grocery', 'Groceries', '🛒', '#2d7a42'],
+  ['kids', 'Family-friendly', '🧸', '#d94826'], ['fitness', 'Fitness & sports', '🏃', '#2368ab'], ['outdoors', 'Outdoors', '🌳', '#267339'], ['fun', 'Things to do', '🎟️', '#7a3e9d'],
+  ['shops', 'Shops', '🛍️', '#a62e6e'], ['health', 'Health', '⚕️', '#177c7c'], ['services', 'Services', '🔧', '#4d576b'], ['community', 'Community & schools', '🏛️', '#3b4a62']];
+const PL_RANK = { coffee: 0, eat: 1, drinks: 2, kids: 3, outdoors: 4, fun: 5, shops: 6, grocery: 7, fitness: 8, community: 9, health: 10, services: 11 };
+const plCol = g => (PL_G.find(x => x[0] === g) || [])[3] || '#3b4a62';
+const plIn = (p, g) => !g || g === 'all' ? true : g === 'kids' ? p.k : p.g === g;
 async function loadPlaces() {
   $d('placesSec').hidden = false; $d('placesStatus').textContent = 'Loading places…'; $d('placesRetry').hidden = true;
-  let d; try { d = await readMapData('data/places.json'); } catch { $d('placesStatus').textContent = 'Places could not load. Your other sections are still available.'; $d('placesRetry').hidden = false; return; }
+  let d; try { d = await readMapData('data/places.json'); } catch { $d('placesStatus').textContent = 'Places could not load.'; $d('placesRetry').hidden = false; return; }
   $d('placesStatus').textContent = '';
   PL.all = d.places.map(p => ({ ...p, x: X(p.lon), y: Y(p.lat) })).map(p => ({ ...p, lebo: hoodOf(p.x, p.y) !== 255, key: norm(p.n + ' ' + p.c) }));
-  $d('placesSec').hidden = false; $d('placesN').textContent = PL.all.filter(p => p.lebo).length.toLocaleString() + ' in town'; renderPlaceCats();
+  $d('placesSec').hidden = false;
+  renderPlaceCats(); renderPlaces(); dirty = true;
 }
-function renderPlaceCats() { const box = $d('placeCats'); box.innerHTML = '';
-  for (const [g, l, ic, c] of PL_G) { const n = PL.all.filter(p => plIn(p, g) && (!PL.lebo || p.lebo)).length, b = document.createElement('button'); b.type = 'button'; b.className = 'pcat' + (PL.sel === g ? ' on' : ''); b.style.setProperty('--pc', c);
-    b.setAttribute('aria-pressed', PL.sel === g); b.innerHTML = `<i aria-hidden="true">${ic}</i><span class="pcat-label">${esc(l)}</span><small>${n} places</small>`; b.onclick = () => { PL.sel = PL.sel === g ? null : g; PL.limit = 60; renderPlaceCats(); renderPlaces(); dirty = true; }; box.appendChild(b); } }
-const homeDist = p => home ? Math.hypot(p.x - home.x, p.y - home.y) : null;
-function placeList() { const t = norm(PL.q); return PL.all.filter(p => (PL.sel ? plIn(p, PL.sel) : !!t) && (!PL.lebo || p.lebo) && (!t || t.split(/\s+/).every(w => p.key.includes(w))))
-  .sort((a, b) => home ? homeDist(a) - homeDist(b) : a.n.localeCompare(b.n)); }
+function renderPlaceCats() {
+  const box = $d('placeCats'); box.innerHTML = '';
+  const totalCount = PL.all.filter(p => !PL.lebo || p.lebo).length;
+  $d('placesN').textContent = totalCount ? totalCount.toLocaleString() + (PL.lebo ? ' in Lebo' : ' nearby') : '';
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button'; allBtn.className = 'pcat' + (PL.sel === 'all' ? ' on' : ''); allBtn.style.setProperty('--pc', '#1f2a44');
+  allBtn.setAttribute('aria-pressed', String(PL.sel === 'all'));
+  allBtn.innerHTML = `<span class="pcat-label">All places</span><small>${totalCount}</small>`;
+  allBtn.onclick = () => { PL.sel = 'all'; PL.limit = 60; renderPlaceCats(); renderPlaces(); dirty = true; };
+  box.appendChild(allBtn);
+  for (const [g, l, ic, c] of PL_G) {
+    const n = PL.all.filter(p => plIn(p, g) && (!PL.lebo || p.lebo)).length;
+    if (!n) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pcat' + (PL.sel === g ? ' on' : ''); b.style.setProperty('--pc', c);
+    b.setAttribute('aria-pressed', String(PL.sel === g)); b.innerHTML = `<i aria-hidden="true">${ic}</i><span class="pcat-label">${esc(l)}</span><small>${n}</small>`;
+    b.onclick = () => { PL.sel = PL.sel === g ? 'all' : g; PL.limit = 60; renderPlaceCats(); renderPlaces(); dirty = true; };
+    box.appendChild(b);
+  }
+}
+function placeList() {
+  const t = norm(PL.q);
+  return PL.all.filter(p => plIn(p, PL.sel) && (!PL.lebo || p.lebo) && (!t || t.split(/\s+/).every(w => p.key.includes(w))))
+    .sort((a, b) => a.n.localeCompare(b.n));
+}
 function renderPlaces() {
-  $d('placeBox').hidden = !PL.sel && !PL.q; const ul = $d('placeList'); ul.innerHTML = ''; const list = placeList();
-  if (!list.length) { ul.innerHTML = '<li class="dads-empty">Nothing here. Try turning off "Mt. Lebanon only".</li>'; $d('placeMore').hidden = true; return; }
+  $d('placeBox').hidden = false; const ul = $d('placeList'); ul.innerHTML = ''; const list = placeList();
+  if (!list.length) { ul.innerHTML = '<li class="dads-empty">No matching places. Try clearing your search or turning off "Mt. Lebanon only".</li>'; $d('placeMore').hidden = true; return; }
   for (const p of list.slice(0, PL.limit)) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'pl'; b.style.setProperty('--pc', plCol(p.g));
-    const dm = homeDist(p); b.innerHTML = `<span class="d"></span><span><b>${esc(p.n)}</b><small>${esc(p.c)}${p.a ? ' · ' + esc(p.a) : ''}</small></span>${dm != null ? `<span class="dist">${(dm / 1609).toFixed(1)} mi</span>` : ''}`;
+    b.innerHTML = `<span class="d"></span><span><b>${esc(p.n)}</b><small>${esc(p.c)}${p.a ? ' · ' + esc(p.a) : ''}</small></span>`;
     b.onclick = () => { openPlace(p); if (phone()) sheetEl.dataset.size = 'peek'; focusMapPoint(p.x, p.y, Math.max(view.s, 1.5)); }; li.appendChild(b); ul.appendChild(li); }
   $d('placeMore').hidden = list.length <= PL.limit;
 }
 $d('placeMore').addEventListener('click', () => { PL.limit += 60; renderPlaces(); });
 $d('placeLebo').addEventListener('change', e => { PL.lebo = e.target.checked; renderPlaceCats(); renderPlaces(); dirty = true; });
 let plT; $d('placeQ').addEventListener('input', e => { clearTimeout(plT); plT = setTimeout(() => { PL.q = e.target.value; PL.limit = 60; renderPlaces(); dirty = true; }, 150); });
-function shownPlaces() { return PL.sel ? placeList() : []; }
-function drawPlaces() {
-  const list = shownPlaces(); if (!list.length) return; const r = view.s > 1.2 ? 6 : 4.5;
-  for (const p of list) { const x = sx(p.x), y = sy(p.y); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
-    ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = plCol(p.g); ctx.fill(); }
+function shownPlaces() {
+  if (curTab === 'explore') return placeList();
+  if (openIt?.place) return [openIt.place];
+  return [];
 }
-function placeHit(mx, my) { let best = null, bd = 12; for (const p of shownPlaces()) { const d = Math.hypot(sx(p.x) - mx, sy(p.y) - my); if (d < bd) { bd = d; best = p; } } if (best) { openPlace(best); return true; } return false; }
+function drawPlaces() {
+  PL.labelHits = [];
+  const list = shownPlaces(); if (!list.length) return;
+  const filtered = (PL.sel && PL.sel !== 'all') || !!PL.q.trim();
+  const baseR = view.s > 1.35 ? 9.5 : view.s > 0.65 ? 8 : filtered ? 8 : 6.5;
+  const selected = openIt?.place || null;
+  const inView = [];
+  for (const p of list) {
+    const x = sx(p.x), y = sy(p.y);
+    if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+    inView.push({ p, x, y });
+  }
+  ctx.save();
+  // 1. Draw vibrant, high-contrast pins for every visible place
+  for (const { p, x, y } of inView) {
+    const isSel = selected === p, r = isSel ? 12 : baseR, col = plCol(p.g);
+    ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.fillStyle = isSel ? '#1f2a44' : 'rgba(31,42,68,.38)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+    if (r >= 7.5) {
+      ctx.beginPath(); ctx.arc(x, y, isSel ? 4 : 2.3, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
+    }
+  }
+  // 2. Draw crisp, non-overlapping name tags right beside pins
+  const box = visibleMapBox(), occupied = [];
+  const overlaps = b => occupied.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  // Reserve tiny pin cores so labels don't cover higher-priority dots nearby
+  const ordered = [...inView].sort((a, b) => (b.p === selected) - (a.p === selected) || (PL_RANK[a.p.g] ?? 12) - (PL_RANK[b.p.g] ?? 12) || a.p.n.localeCompare(b.p.n));
+  ctx.font = '600 11.5px "Work Sans", sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const maxLabels = filtered ? 80 : view.s > 1.1 ? 65 : view.s > 0.55 ? 36 : 20;
+  let labeled = 0;
+  for (const { p, x, y } of ordered) {
+    if (labeled >= maxLabels && p !== selected) break;
+    if (y < box.top + 8 || y > box.bottom - 8 || x < 8 || x > vw - 12) continue;
+    const isSel = p === selected, r = isSel ? 12 : baseR, col = plCol(p.g);
+    const label = p.n.length > 24 ? p.n.slice(0, 23) + '…' : p.n;
+    const tw = ctx.measureText(label).width, pw = Math.ceil(tw + 14), ph = 21;
+    const candidates = [
+      [x + r + 5, y - ph / 2],
+      [x - r - 5 - pw, y - ph / 2],
+      [x - pw / 2, y - r - ph - 5],
+      [x - pw / 2, y + r + 5]
+    ];
+    const minX = 6, maxX = vw - 52, minY = box.top + 4, maxY = box.bottom - 4;
+    let pick = null;
+    for (const [lx, ly] of candidates) {
+      const rect = [lx - 3, ly - 2, lx + pw + 3, ly + ph + 2];
+      if (!isSel && (lx < minX || lx + pw > maxX || ly < minY || ly + ph > maxY)) continue;
+      if (!isSel && overlaps(rect)) continue;
+      pick = [lx, ly, rect];
+      break;
+    }
+    if (!pick) continue;
+    const [lx, ly, rect] = pick;
+    occupied.push(rect, [x - r - 2, y - r - 2, x + r + 2, y + r + 2]);
+    ctx.fillStyle = isSel ? col : 'rgba(255, 253, 248, 0.96)';
+    ctx.strokeStyle = isSel ? '#1f2a44' : col;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx, ly, pw, ph, 10); else ctx.rect(lx, ly, pw, ph);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isSel ? '#fffdf8' : '#1f2a44';
+    ctx.fillText(label, lx + 7, ly + ph / 2 + 0.5);
+    PL.labelHits.push({ p, left: lx, top: ly, right: lx + pw, bottom: ly + ph });
+    labeled++;
+  }
+  ctx.restore();
+}
+function placeAt(mx, my) {
+  for (const h of PL.labelHits) {
+    if (mx >= h.left - 3 && mx <= h.right + 3 && my >= h.top - 3 && my <= h.bottom + 3) return h.p;
+  }
+  let best = null, bd = 20;
+  for (const p of shownPlaces()) {
+    const d = Math.hypot(sx(p.x) - mx, sy(p.y) - my);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+function placeHit(mx, my) {
+  const hit = placeAt(mx, my);
+  if (hit) { openPlace(hit); return true; }
+  return false;
+}
 function openPlace(p) {
-  const trigger = document.activeElement; closeSpot(); if (!pop.contains(trigger)) popReturnFocus = trigger; openIt = { x: p.x, y: p.y, dy: 8, n: p.n, d: p.c };
+  const trigger = document.activeElement; closeSpot(); if (!pop.contains(trigger)) popReturnFocus = trigger; openIt = { x: p.x, y: p.y, dy: 12, n: p.n, d: p.c, place: p, isPlace: true };
   pop.style.setProperty('--c', plCol(p.g)); $d('popK').textContent = p.c; $d('popT').textContent = p.n; $d('popM').textContent = p.a || '';
   const a = $d('popA'); if (p.w) { a.href = p.w; a.textContent = p.w.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 40); a.hidden = false; } else a.hidden = true;
   const acts = $d('popActs'); acts.innerHTML = '';
@@ -4381,7 +4214,7 @@ function openPlace(p) {
 $d('placesRetry').onclick = loadPlaces;
 loadPlaces();
 
-// Community places: submitted locations, private favorites and star-only ratings.
+// Community places ratings & organizer review
 const PLACE_ADD={point:null,picking:false},COMMUNITY_PLACES=[];let placeRatingRequest=0;
 function placeRef(p){return p.key?.startsWith('community:')?{key:p.key}:{name:p.name||p.n,x:p.x,y:p.y};}
 async function showPlaceCommunity(p){
@@ -4406,23 +4239,16 @@ function renderPlaceCommunity(d,p){
  submit.onclick=()=>update(submit,'/api/places/rating',{stars:+slider.value});buttons.append(submit,cancel);
  if(d.mine){const clear=document.createElement('button');clear.type='button';clear.className='link';clear.textContent='Remove rating';clear.onclick=()=>update(clear,'/api/places/rating',{stars:null});buttons.append(clear);}
  editor.append(label,slider,ends,buttons);box.append(editor);
- const save=document.createElement('button');save.type='button';save.className='link place-save-button';save.textContent=d.saved?'Saved ✓ — remove':'Save place';save.onclick=()=>update(save,'/api/places/favorite',{saved:!d.saved});box.append(save);placePop();
+ placePop();
 }
 function openCommunityPlace(p,fly=true){
- closeSpot();openIt={x:p.x,y:p.y,n:p.name,d:p.category,communityKey:p.key?.startsWith('community:')?p.key:null};$d('popK').textContent=p.category||'Place';$d('popT').textContent=p.name;$d('popM').textContent=[p.address,p.status==='pending'?'Awaiting organizer review':''].filter(Boolean).join(' · ');$d('popA').hidden=!p.website;if(p.website){$d('popA').href=p.website;$d('popA').textContent='Place website ↗';}$d('popWalk').hidden=false;pop.hidden=false;
- if(p.status!=='pending'){showPlaceCommunity(p);if(p.category==='Playground'){openIt.sec={id:'play'};spotInfo(openIt);}}if(phone())sheetEl.dataset.size='peek';if(fly)focusMapPoint(p.x,p.y,.9);pop.setAttribute('tabindex','-1');pop.focus({preventScroll:true});dirty=true;
+ closeSpot();openIt={x:p.x,y:p.y,n:p.name,d:p.category,communityKey:p.key?.startsWith('community:')?p.key:null};$d('popK').textContent=p.category||'Place';$d('popT').textContent=p.name;$d('popM').textContent=[p.address,p.status==='pending'?'Awaiting organizer review':''].filter(Boolean).join(' · ');$d('popA').hidden=!p.website;if(p.website){$d('popA').href=p.website;$d('popA').textContent='Place website ↗';}pop.hidden=false;
+ if(p.status!=='pending')showPlaceCommunity(p);if(phone())sheetEl.dataset.size='peek';if(fly)focusMapPoint(p.x,p.y,.9);pop.setAttribute('tabindex','-1');pop.focus({preventScroll:true});dirty=true;
 }
-async function loadCommunityPlaces(){try{const d=await apiCall('/api/places/community');COMMUNITY_PLACES.splice(0,COMMUNITY_PLACES.length,...d.places);const box=$d('communityPlaceList');box.replaceChildren();if(!d.places.length)box.textContent='No suggestions approved yet. Add a favorite spot above.';for(const p of d.places){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=p.name+' · '+p.category;b.onclick=()=>openCommunityPlace(p);box.append(b);}for(const p of d.places){if(!PUBLIC_PLACES.some(x=>x.key===p.key))PUBLIC_PLACES.push({key:p.key,label:p.name,kind:p.category,x:p.x,y:p.y,k:norm(p.name+' '+p.category+' '+p.address)});}dirty=true;}catch{$d('communityPlaceList').textContent='Community places could not load.';}}
-function drawCommunityPlaces(){if(!showLayer('community'))return;for(const p of COMMUNITY_PLACES){const x=sx(p.x),y=sy(p.y);if(x<0||y<0||x>vw||y>vh)continue;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#29794d';ctx.fill();}}
-function communityPlaceHit(mx,my){if(!showLayer('community'))return false;const p=COMMUNITY_PLACES.filter(p=>Math.hypot(sx(p.x)-mx,sy(p.y)-my)<15).sort((a,b)=>Math.hypot(sx(a.x)-mx,sy(a.y)-my)-Math.hypot(sx(b.x)-mx,sy(b.y)-my))[0];if(!p)return false;openCommunityPlace(p,false);return true;}
-function returnPlaceAdd(){PLACE_ADD.picking=false;satForPick(false);$d('dropHint').hidden=true;cv.style.cursor='';$d('addPlaceLocation').textContent=PLACE_ADD.point?'Location selected ✓ — change it if needed.':'Choose an address suggestion or a map pin.';openModal('addPlaceModal');}
-$d('addMapPlace').onclick=()=>{if(!DADS.me){openAuth();return;}$d('addPlaceError').hidden=true;openModal('addPlaceModal');};
-$d('addPlacePin').onclick=()=>{closeSpot();closeModal('addPlaceModal');PLACE_ADD.picking=true;satForPick(true);$d('dropHint').firstChild.textContent='Tap the map at the public place. ';$d('dropCancel').textContent='Back to place';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';};
-$d('addPlaceAddress').oninput=e=>{PLACE_ADD.point=null;$d('addPlaceLocation').textContent='Choose an address suggestion or a map pin.';const q=norm(e.target.value),ul=$d('addPlaceResults');ul.replaceChildren();ul.hidden=q.length<2;if(ul.hidden)return;const hits=addrs.filter(a=>q.split(/\s+/).every(t=>a.k.includes(t))).slice(0,8);for(const a of hits){const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=a.a;b.onclick=()=>{PLACE_ADD.point={x:a.x,y:a.y};e.target.value=a.a;ul.hidden=true;$d('addPlaceLocation').textContent='Address selected ✓';};li.append(b);ul.append(li);}if(!hits.length)ul.innerHTML='<li class="empty">No local match. Enter the address and choose its location on the map.</li>';};
-$d('submitMapPlace').onclick=()=>busy($d('submitMapPlace'),async()=>{const err=$d('addPlaceError');err.hidden=true;try{if(!PLACE_ADD.point)throw Error('Choose an address suggestion or a map pin first.');const d=await apiCall('/api/places/submissions',{method:'POST',body:{name:$d('addPlaceName').value,category:$d('addPlaceCategory').value,address:$d('addPlaceAddress').value,website:$d('addPlaceWebsite').value,...PLACE_ADD.point}});const box=$d('addPlaceSuccess');box.hidden=false;box.replaceChildren();const msg=document.createElement('p');msg.textContent=d.duplicate?'This place is already listed or awaiting review.':'Thanks! Your place is waiting for organizer review. You can find it under My place submissions.';box.append(msg);const plan=document.createElement('button');plan.className='btn';plan.type='button';plan.textContent='Create an event here';plan.onclick=()=>{closeModal('addPlaceModal');startPlan(false);prefillPlanPlace(d.place.key.startsWith('community:')?{key:d.place.key,label:d.place.name,x:d.place.x,y:d.place.y}:{drop:true,label:d.place.name,x:d.place.x,y:d.place.y});};box.append(plan);const more=document.createElement('button');more.className='btn ghost';more.type='button';more.textContent='Add another place';more.onclick=()=>{for(const id of ['addPlaceName','addPlaceAddress','addPlaceWebsite'])$d(id).value='';PLACE_ADD.point=null;box.hidden=true;$d('addPlaceModal').querySelector('.stack').hidden=false;$d('addPlaceLocation').textContent='Choose an address suggestion or a map pin.';};box.append(more);$d('addPlaceModal').querySelector('.stack').hidden=true;}catch(e){err.textContent=e.message;err.hidden=false;}});
-async function listPersonalPlaces(mode){if(!DADS.me){openAuth();return;}const uid=DADS.me.id;$d('placeListTitle').textContent=mode==='review'?'Review suggested places':mode==='favorites'?'Saved places':'My place submissions';const box=$d('personalPlaceList');box.textContent='Loading…';openModal('placeListModal');try{const d=await apiCall('/api/places/'+mode);if(DADS.me?.id!==uid)return;box.replaceChildren();if(!d.places.length)box.textContent=mode==='favorites'?'Open any place and tap Save place to keep it here.':'No places here yet.';for(const p of d.places){const card=document.createElement('div');card.className='card';const title=document.createElement('b');title.textContent=p.name;card.append(title);const detail=document.createElement('p');detail.className='fine';detail.textContent=[p.category,p.address,p.status].filter(Boolean).join(' · ');card.append(detail);if(p.duplicates?.length){const note=document.createElement('p');note.className='fine';note.textContent='Check for duplicates: '+p.duplicates.map(x=>x.name).join(', ');card.append(note);}if(p.status!=='rejected'){const view=document.createElement('button');view.type='button';view.className='btn ghost';view.textContent='View on map';view.onclick=()=>{closeModal('placeListModal');openCommunityPlace(p);};card.append(view);}if(mode==='review'){for(const [status,label] of [['approved','Approve for map'],['rejected','Decline']]){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>busy(b,async()=>{try{await apiCall('/api/places/review',{method:'POST',body:{id:Number(p.key.slice(10)),status}});card.remove();loadCommunityPlaces();}catch(e){toast(e.message);}});card.append(b);}}box.append(card);}}catch(e){box.textContent=e.message;}}
-$d('savedMapPlaces').onclick=()=>listPersonalPlaces('favorites');$d('myPlaceSubmissions').onclick=()=>listPersonalPlaces('submissions');$d('reviewMapPlaces').onclick=()=>listPersonalPlaces('review');
-$d('helpPlaygrounds').onclick=()=>{showTab('explore');openExploreScreen('sec-play');const s=SECTIONS.find(s=>s.id==='play');activate(s,true);toast('Choose a playground, then tap Add playground details.');};
+async function loadCommunityPlaces(){try{const d=await apiCall('/api/places/community');COMMUNITY_PLACES.splice(0,COMMUNITY_PLACES.length,...d.places);for(const p of d.places){if(!PUBLIC_PLACES.some(x=>x.key===p.key))PUBLIC_PLACES.push({key:p.key,label:p.name,kind:p.category,x:p.x,y:p.y,k:norm(p.name+' '+p.category+' '+p.address)});}dirty=true;}catch{}}
+function returnPlaceAdd(){PLACE_ADD.picking=false;satForPick(false);$d('dropHint').hidden=true;cv.style.cursor='';}
+async function listPersonalPlaces(mode){if(!DADS.me){openAuth();return;}const uid=DADS.me.id;$d('placeListTitle').textContent=mode==='review'?'Review suggested places':'Places';const box=$d('personalPlaceList');box.textContent='Loading…';openModal('placeListModal');try{const d=await apiCall('/api/places/'+mode);if(DADS.me?.id!==uid)return;box.replaceChildren();if(!d.places.length)box.textContent='No places here yet.';for(const p of d.places){const card=document.createElement('div');card.className='card';const title=document.createElement('b');title.textContent=p.name;card.append(title);const detail=document.createElement('p');detail.className='fine';detail.textContent=[p.category,p.address,p.status].filter(Boolean).join(' · ');card.append(detail);if(p.status!=='rejected'){const view=document.createElement('button');view.type='button';view.className='btn ghost';view.textContent='View on map';view.onclick=()=>{closeModal('placeListModal');openCommunityPlace(p);};card.append(view);}if(mode==='review'){for(const [status,label] of [['approved','Approve for map'],['rejected','Decline']]){const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>busy(b,async()=>{try{await apiCall('/api/places/review',{method:'POST',body:{id:Number(p.key.slice(10)),status}});card.remove();loadCommunityPlaces();}catch(e){toast(e.message);}});card.append(b);}}box.append(card);}}catch(e){box.textContent=e.message;}}
+if($d('reviewMapPlaces'))$d('reviewMapPlaces').onclick=()=>listPersonalPlaces('review');
 loadCommunityPlaces();
 
 // ---- happening: dads' plans + township, library and school calendars in one filterable feed ----
@@ -4566,7 +4392,7 @@ function editPlan(p,recipients=[]){closeModal('planDetailModal');startPlan(false
 function showPlanMap(p){setMapView(true);closeSpot();openIt={x:p.x,y:p.y,dy:20,n:p.place,post:p};$d('popK').textContent=p.cancelled?'Cancelled plan':'Dad’s plan';$d('popT').textContent=p.title;$d('popM').textContent=`${when(p)} · ${p.place}`;$d('popA').hidden=true;$d('popActs').innerHTML='<button type="button" class="btn">Details & discussion</button>';$d('popActs').querySelector('button').onclick=()=>openPlanDetail(p.id);const locate=document.createElement('button');locate.type='button';locate.className='btn ghost';locate.textContent='Show me + meetup';locate.onclick=()=>locateOnMap({x:p.x,y:p.y,label:p.place});$d('popActs').append(locate);pop.hidden=false;goTo(p.x,p.y,Math.max(view.s,1.3));dirty=true;}
 
 const eventCancelled = e => typeof e.cancelled === 'boolean' ? e.cancelled : /^\s*(?:\[|\()?cancell?ed\b/i.test(e.title || '');
-const HP = { mode: 'all', when: 'any', what: 'all', from: 'all', q: '', limit: 50 };
+const HP = { mode: 'dads', when: 'any', what: 'all', from: 'all', q: '', limit: 50 };
 const HP_WHEN = [['any','All dates'],['now','Now'],['today','Today'],['tomorrow','Tomorrow'],['weekend','Weekend'],['week','Next 7 days']];
 const HP_WHAT = [['all', 'Activity'], ['kids', 'Kids & family'], ['outdoors', 'Outdoors'], ['arts', 'Arts & music'], ['active', 'Active'], ['learning', 'Learning'], ['games', 'Games'], ['food', 'Food'], ['community', 'Community'], ['teens', 'Teens']];
 const HP_FROM = [['all', 'All sources'], ['dads', 'Dads'], ['friends', 'Friends'], ['library', 'Library'], ['township', 'Township'], ['schools', 'Schools'], ['lebomag', 'Lebo Mag'], ['region', 'Nearby towns']];
@@ -4586,11 +4412,9 @@ function dadThemes(p) { const t = (p.title + ' ' + (p.body || '') + ' ' + p.plac
 // every item in the feed has the same shape
 function feedItems() {
   const mine = DADS.me ? DADS.posts : [];
-  // dads going to a town event show on that event's card instead of as separate plans
-  const posts = mine.filter(p => !p.townId || !TOWNEV.all.some(e => e.id === p.townId)).map(p => ({ id: 'p' + p.id, dad: true, post: p, src: 'dads', title: p.title, start: p.startsAt, end: p.endsAt || p.startsAt, allDay: false, place: p.place, about: p.body || '',
-    themes: dadThemes(p), kids: dadThemes(p).includes('kids'), x: p.x, y: p.y, friends: p.visibility === 'friends' }));
-  const town = TOWNEV.all.map(e => { const goers = mine.filter(p => p.townId === e.id); return goers.length ? { ...e, goers, friendsGoing: goers.some(p => !p.mine && p.visibility === 'friends') } : e; });
-  return [...posts, ...town].sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  return mine.filter(p => !p.cancelled).map(p => ({ id: 'p' + p.id, dad: true, post: p, src: 'dads', title: p.title, start: p.startsAt, end: p.endsAt || p.startsAt, allDay: false, place: p.place, about: p.body || '',
+    themes: dadThemes(p), kids: dadThemes(p).includes('kids'), x: p.x, y: p.y, friends: p.visibility === 'friends' || p.visibility === 'selected' }))
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)));
 }
 // ---- Event / plan sheet, "I'm going", Send to dads ----
 // "I'm going" on a town event makes a plan friends can see and join; "just me" keeps it in My plans only.
@@ -5032,146 +4856,100 @@ function chipRow(id, opts, key, countFn) { const box = $d(id); box.innerHTML = '
     if ((key === 'from') && (k === 'dads' || k === 'friends') && !DADS.me) continue;
     b.onclick = () => { HP[key] = k; HP.limit = 50; store.set('lebo-hp', { when: HP.when, what: HP.what, from: HP.from }); renderFeed(); }; box.appendChild(b); }
   const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.offsetLeft - 40); }
-function chooseHpMode(mode){ HP.mode=mode;HP.limit=50;HP.from='all';renderFeed(); }
+function chooseHpMode(mode){ HP.mode=mode;HP.limit=50;renderFeed(); }
 $d('hpDads').onclick = () => chooseHpMode('dads');
-$d('hpCalendar').onclick = () => chooseHpMode('calendar');
-let hpT; $d('hpQ').addEventListener('input', e => { clearTimeout(hpT); hpT = setTimeout(() => { HP.q = e.target.value.trim().toLowerCase(); HP.limit = 50; renderFeed(); }, 150); });
+$d('hpFriends').onclick = () => chooseHpMode('friends');
+$d('hpHoods').onclick = () => chooseHpMode('hoods');
 function renderPosts() { renderFeed(); }
+function planMatchesMode(e, mode) {
+  const p = e.post;
+  if (!p) return false;
+  if (mode === 'friends') {
+    const friendIds = new Set((DADS.friends || []).map(f => f.id));
+    return friendIds.has(p.author?.id) || (!p.mine && (p.visibility === 'friends' || p.visibility === 'selected')) || (p.mine && (p.visibility === 'friends' || p.visibility === 'selected'));
+  }
+  if (mode === 'hoods') {
+    const chosen = myHoods();
+    if (!chosen.length) return false;
+    return p.neighborhoods?.some(n => chosen.includes(n)) || chosen.includes(eventArea(e)) || (e.x == null && p.author?.hood && chosen.includes(p.author.hood));
+  }
+  return true;
+}
 function renderFeed() {
   const feed=$d('hpFeed'), expanded=new Set([...feed.querySelectorAll('.tev.open')].map(el=>el.dataset.eventId));
   if(feed.querySelector('.go-pick') && feed.contains(document.activeElement)) return;
   const focused=feed.contains(document.activeElement)?{id:document.activeElement.closest('.tev')?.dataset.eventId,action:document.activeElement.dataset.a}:null;
   const sc=feed.closest('.scroll'), scrollTop=sc.scrollTop;
-  localHome();const dadsMode = HP.mode === 'dads', mixed=HP.mode==='all';
-  $d('dadFeedStatus').hidden=HP.mode==='calendar'||!DADS.feedError; $d('dadFeedStatus').textContent=DADS.feedError||''; $d('dadFeedRetry').hidden=HP.mode==='calendar'||!DADS.feedError;
-  for (const [id, on] of [['hpAll',mixed],['hpDads', dadsMode], ['hpCalendar', HP.mode==='calendar']]) { $d(id).classList.toggle('on', on); $d(id).setAttribute('aria-pressed', String(on)); }
-  $d('hpSrc').hidden = HP.mode!=='calendar'; $d('hpHealth').hidden = dadsMode||mixed&&!TOWNEV.error&&!TOWNEV.partial; $d('hpRetry').hidden = dadsMode || !(TOWNEV.error || TOWNEV.partial);
-  $d('hpFrom').parentElement.querySelector('p:last-of-type').hidden = dadsMode; $d('hpFrom').hidden = dadsMode;
-  const all=feedItems().filter(e=>!eventCancelled(e)&&localMatch(e)&&(mixed||(dadsMode?e.dad||e.goers?.length:!e.dad)));
-  chipRow('hpWhen', HP_WHEN, 'when', k => all.filter(e => passWhen(e, k) && passWhat(e) && passFrom(e) && passQ(e)).length);
-  chipRow('hpWhat', HP_WHAT, 'what', k => all.filter(e => passWhen(e) && passWhat(e, k) && passFrom(e) && passQ(e)).length);
-  chipRow('hpFrom', HP_FROM, 'from', k => all.filter(e => passWhen(e) && passWhat(e) && passFrom(e, k) && passQ(e)).length);
-  $d('hpFilterLabel').textContent = ['Filters', HP.what !== 'all' ? HP_WHAT.find(x => x[0] === HP.what)?.[1] : '', HP.from !== 'all' ? HP_FROM.find(x => x[0] === HP.from)?.[1] : ''].filter(Boolean).join(' · ');
-  const list = all.filter(hpPass), ul = $d('hpFeed'), now = Date.now();
-  const hub=$d('neighborHub');
-  if(mixed){
-    const rank=e=>e.dad?0:e.goers?.length?1:2;
-    list.sort((a,b)=>rank(a)-rank(b)||Date.parse(a.start)-Date.parse(b.start));
+  localHome();
+  $d('dadFeedStatus').hidden=!DADS.feedError; $d('dadFeedStatus').textContent=DADS.feedError||''; $d('dadFeedRetry').hidden=!DADS.feedError;
+  for (const [id, mode] of [['hpDads','dads'], ['hpFriends','friends'], ['hpHoods','hoods']]) {
+    const on = HP.mode === mode;
+    $d(id).classList.toggle('on', on); $d(id).setAttribute('aria-pressed', String(on));
   }
-  ul.after(hub);ul.replaceChildren();filterMap(list);
-  for(const b of $d('quickDates').children){
-    const on=b.dataset.date===HP.when;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
-  }
-  const activeFilters=[HP.from!=='all',HP.what!=='all',!!HP.q,!['any','today','tomorrow','weekend'].includes(HP.when)].filter(Boolean).length;
-  $d('openFilters').textContent='Filters'+(activeFilters?' · '+activeFilters:'');
-  const filtered = HP.when !== 'any' || HP.what !== 'all' || HP.from !== 'all' || HP.q;
-  const waiting=(DADS.me&&!DADS.feedLoaded&&!DADS.feedError&&!(!dadsMode&&!mixed))||(!dadsMode&&!TOWNEV.loaded&&!TOWNEV.error);
-  const missing=list.filter(e=>e.x==null||e.y==null).length;
-  $d('hpCount').textContent=missing?missing+' without a map pin · ':filtered&&list.length?list.length+' matches · ':'';
-  if(filtered)$d('hpCount').insertAdjacentHTML('beforeend','<button class="link" type="button" id="hpClear">Clear filters</button>');
-  if (filtered) $d('hpClear').onclick = () => { Object.assign(HP, { when: 'any', what: 'all', from: 'all', q: '', limit: 50 }); $d('hpQ').value = ''; store.set('lebo-hp', null); renderFeed(); };
+  const list = feedItems().filter(e => !eventCancelled(e) && planMatchesMode(e, HP.mode)), ul = $d('hpFeed'), now = Date.now();
+  ul.replaceChildren();filterMap(list);
+  const waiting = DADS.me && !DADS.feedLoaded && !DADS.feedError;
   if(!list.length){
     const empty=document.createElement('li');empty.className='dads-empty';
-    if(waiting){empty.textContent='Finding plans nearby…';ul.append(empty);$d('hpMore').hidden=true;return}
-    empty.textContent=filtered?'No matches. Try a different day or clear filters.':dadsMode&&!DADS.me?'Sign in with an invitation to see dads’ plans.':dadsMode&&!DADS.feedLoaded?'Loading plans…':!dadsMode&&!TOWNEV.loaded?(TOWNEV.error?'Could not load local events.':'Loading events…'):'No upcoming plans here yet.';
+    if(!DADS.me){empty.textContent='Sign in with an invitation to see and join dads’ plans.';ul.append(empty);$d('hpMore').hidden=true;return;}
+    if(waiting){empty.textContent='Loading plans…';ul.append(empty);$d('hpMore').hidden=true;return;}
+    if(HP.mode==='hoods' && !myHoods().length){
+      empty.textContent='Choose your neighborhoods in Profile to filter plans nearby.';
+      ul.append(empty);
+      empty.append(localButton('Choose my neighborhoods',openNeighborhoodPreferences,'btn ghost wide'));
+      $d('hpMore').hidden=true;return;
+    }
+    empty.textContent = HP.mode === 'friends' ? 'No upcoming plans from friends yet.' : HP.mode === 'hoods' ? 'No upcoming plans in your neighborhoods yet.' : 'No upcoming plans yet. Start one above!';
     ul.append(empty);
-    if(localAreas().length)empty.append(localButton('See all Lebo',()=>pickScope('all'),'btn ghost wide'));
-    if(DADS.me)empty.append(localButton('Find dads nearby',()=>showTab('friends'),'link'));
-    if(dadsMode)empty.append(localButton('Browse local events',()=>chooseHpMode('calendar'),'btn ghost wide'));
+    if(HP.mode!=='dads')empty.append(localButton('See all dads’ plans',()=>chooseHpMode('dads'),'btn ghost wide'));
+    else empty.append(localButton('Find dads nearby',()=>showTab('friends'),'link'));
     $d('hpMore').hidden=true;return;
   }
-  let last = '',previousSection='',shown=0;
-  const limit=mixed&&HP.limit===50?Math.min(50,Math.max(5,list.filter(e=>e.dad||e.goers?.length).length+3)):HP.limit;
-  const insertHub=()=>{
-    if(hub.hidden||ul.contains(hub))return;
-    const slot=document.createElement('li');slot.append(hub);ul.append(slot);last='';
-  };
-  for (const e of list.slice(0, limit)) {
-    const section=e.dad?'Plans nearby':e.goers?.length?'Dads going':'Local calendar';
-    if(mixed&&section!==previousSection){
-      if(previousSection&&section==='Local calendar')insertHub();
-      previousSection=section;last='';
-    }
-    const st = +new Date(e.start), en = +new Date(e.end || e.start), live = st <= now && en > now, ongoing = live && (e.dad || st < now - 3600e3);
-    const day = ongoing ? 'Happening now' : dayLabel(e.start);
-    if (day !== last) { const h = document.createElement('li'); h.className = 'town-day'; h.textContent = mixed?section+' · '+day:day; ul.appendChild(h); last = day; }
-    const li = document.createElement('li'); li.dataset.eventId = String(e.id); li.className = 'tev' + (expanded.has(String(e.id)) ? ' open' : '') + (e.dad ? ' dad' : '') + (e.noschool ? ' notice' : '');
-    const p = e.post, timeTxt = e.dad ? (live ? 'Now' : evWhen(e)) : ongoing ? 'until ' + new Date(e.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) : evWhen(e);
-    const srcTag = e.dad ? `<span class="tag2 dad">${p.kind === 'event' ? 'Dad event' : 'Join me'}${p.visibility==='neighborhoods'?' · neighborhoods':e.friends ? ' · friends' : ''}</span>` : e.noschool ? '<span class="tag2 ns">No school</span>' : `<span class="tag2">${{ library: 'Library', township: 'Township', schools: 'Schools', lebomag: 'Lebo Mag', region: 'Nearby' }[e.src] || 'Town'}</span>`;
+  let last = '';
+  for (const e of list.slice(0, HP.limit)) {
+    const st = +new Date(e.start), en = +new Date(e.end || e.start), live = st <= now && en > now;
+    const day = live ? 'Happening now' : dayLabel(e.start);
+    if (day !== last) { const h = document.createElement('li'); h.className = 'town-day'; h.textContent = day; ul.appendChild(h); last = day; }
+    const li = document.createElement('li'); li.dataset.eventId = String(e.id); li.className = 'tev dad' + (expanded.has(String(e.id)) ? ' open' : '');
+    const p = e.post, timeTxt = live ? 'Now' : evWhen(e);
+    const visLabel = p.visibility === 'neighborhoods' ? ' · neighborhoods' : (p.visibility === 'friends' || p.visibility === 'selected') ? ' · friends' : '';
+    const srcTag = `<span class="tag2 dad">${p.kind === 'event' ? 'Dad event' : 'Join me'}${visLabel}</span>`;
     li.innerHTML = `<div class="tt"><b>${esc(e.title)}</b><span class="tm">${esc(timeTxt)}</span></div>
-      <span class="tp">${esc(e.place || '')}</span>${e.dad ? `<span class="who"><button class="link" type="button" data-a="prof" data-uid="${p.author.id}">${esc(p.author.name)}</button>${p.author.hood ? ' · ' + esc(p.author.hood) : ''} · ${p.going} going</span>` : ''}
-      <span class="tags">${srcTag}${!e.dad && e.cat && !/^(library|township|other|school|no school)$/i.test(e.cat) ? `<span class="tag2">${esc(e.cat)}</span>` : ''}${e.kids && !e.noschool ? '<span class="tag2 kid">Kids & family</span>' : ''}${e.teens ? '<span class="tag2">Teens</span>' : ''}${e.ages ? `<span class="tag2">Ages ${esc(e.ages.replace(/^ages?\s*/i, ''))}</span>` : ''}${e.reg ? '<span class="tag2">Registration required</span>' : ''}</span>${e.summary && e.summary !== e.about ? `<span class="tp">${esc(e.summary)}</span>` : ''}
+      <span class="tp">${esc(e.place || '')}</span><span class="who"></span>
+      <span class="tags">${srcTag}${e.kids ? '<span class="tag2 kid">Kids & family</span>' : ''}</span>
       ${e.about ? `<span class="ta">${esc(e.about)}</span>` : ''}
-      ${e.reg ? '<p class="fine">Going shares your plans here; it does not reserve a place. Check availability with the organizer.</p>' : ''}${goersHTML(e)}
-      ${e.dad ? `<div class="post-acts"><button class="btn${p.imGoing ? '' : ' ghost'}" data-a="go" type="button">${p.imGoing ? "I'm in ✓" : "I'm in"}</button><button class="btn" type="button" data-a="more" aria-expanded="${expanded.has(String(e.id))}">Details & discussion</button>${e.x != null ? '<button class="btn ghost" type="button" data-a="map">Map</button><button class="btn ghost" type="button" data-a="walk">Walk there</button>' : ''}${p.mine ? '<button class="link" data-a="del" type="button">Manage plan</button>' : '<button class="link" data-a="rep" type="button">Report</button>'}</div>`
-        : `<div class="post-acts">${goingBtnHTML(e)}<button class="btn ghost" type="button" data-a="more">Details</button></div>`}`;
-    const areaText=e.post?.neighborhoods?.join(', ')||eventArea(e);
+      <div class="post-acts"><button class="btn" type="button" data-a="more">${p.mine ? 'Manage plan' : p.imGoing ? 'You’re going · Details' : 'View plan'}</button>${e.x != null ? '<button class="btn ghost" type="button" data-a="map">Map</button>' : ''}</div>`;
+    const areaText=p.neighborhoods?.join(', ')||eventArea(e);
     if(areaText){const area=document.createElement('small');area.className='local-area-label';area.textContent=areaText;li.querySelector('.tt').append(area);}
-    for (const element of li.querySelectorAll('.tags, .ta, .fine, .goers, .who, [data-a="go"], [data-a="join"], [data-a="plan"], [data-a="map"], [data-a="walk"], [data-a="del"], [data-a="rep"], .post-acts a, .ev-more')) element.classList.add('ux-event-secondary');
-    if (dadsMode||mixed) for (const element of li.querySelectorAll('.who, .goers, [data-a="go"], [data-a="join"], [data-a="plan"]')) element.classList.remove('ux-event-secondary');
-    if(e.dad){ const rsvp=li.querySelector('[data-a="go"]');rsvp.hidden=true;rsvp.textContent='Join plan';if(p.imGoing||p.mine)li.querySelector('[data-a="more"]').textContent=p.mine?'Manage plan':'You’re going · Details'; }
-    if (!e.dad) li.querySelector('.goers')?.classList.remove('ux-event-secondary');
-    if (e.reg) { const note = document.createElement('span'); note.className = 'ux-registration'; note.textContent = 'Registration required'; li.querySelector('.tp').after(note); }
+    const host=li.querySelector('.who');
+    host.append(localButton(p.mine?'You':p.author.name,()=>openProfile(p.author.id),'link'),p.mine?' are hosting':' is hosting',p.going>1?' · '+(p.going-1)+' other'+(p.going>2?'s':'')+' going':'');
     li.addEventListener('click', ev => { const t = ev.target.closest('[data-a]'), a = t?.dataset.a; if (!a) return;
-      if (a === 'save') return toggleSaved(e);
       if (a === 'prof') return openProfile(+t.dataset.uid);
-      if(a==='go'&&e.dad)return openPlanDetail(p.id);
-      if (a === 'going') return goState(e) ? openEvent(e) : openGoing(e);
-      if (a === 'plan') return openPlanDetail(+t.dataset.postid);
-      if (e.dad) return busy(t, () => postAction(p, a)).catch(() => {});
-      if (a === 'more') { if (!e.dad) return openEvent(e); const expanded = li.classList.toggle('open'); t.setAttribute('aria-expanded', String(expanded)); }
-      if (a === 'map') { setMapView(true); openTownVenue(townVenueOf(e)); goTo(e.x, e.y, Math.max(view.s, 1.3)); if (phone()) sheetEl.dataset.size = 'peek'; }
-      if (a === 'walk') walkTo({ label: e.place || e.title, kind: 'event', x: e.x, y: e.y }); });
-    if(e.dad){
-      const host=li.querySelector('.who');host.replaceChildren();
-      host.append(localButton(p.mine?'You':p.author.name,()=>openProfile(p.author.id),'link'),p.mine?' are hosting':' is hosting',p.going>1?' · '+(p.going-1)+' other'+(p.going>2?'s':'')+' going':'');
-      li.querySelector('[data-a=more]').textContent=p.mine?'Manage plan':p.imGoing?'You’re going · Details':'View plan';
-    }
-    li.addEventListener('click',ev=>{if(!ev.target.closest('button,a,input,summary'))e.dad?openPlanDetail(p.id):openEvent(e)});
-    ul.appendChild(li);if(++shown===2)insertHub();
+      return busy(t, () => postAction(p, a)).catch(() => {});
+    });
+    li.addEventListener('click',ev=>{if(!ev.target.closest('button,a,input,summary'))openPlanDetail(p.id)});
+    ul.appendChild(li);
   }
-  $d('hpMore').hidden = list.length <= limit; sc.scrollTop=scrollTop; if(focused) [...feed.querySelectorAll('.tev')].find(el=>el.dataset.eventId===focused.id)?.querySelector(`[data-a="${focused.action}"]`)?.focus({preventScroll:true}); dirty = true;
+  $d('hpMore').hidden = list.length <= HP.limit; sc.scrollTop=scrollTop; if(focused) [...feed.querySelectorAll('.tev')].find(el=>el.dataset.eventId===focused.id)?.querySelector(`[data-a="${focused.action}"]`)?.focus({preventScroll:true}); dirty = true;
 }
 $d('dadFeedRetry').onclick=refresh;
 $d('hpMore').addEventListener('click', () => { HP.limit += 50; renderFeed(); });
 async function loadTown() {
-  $d('hpHealth').textContent = 'Refreshing calendars…'; $d('hpRetry').hidden = true;
-  try { const response = await fetch('/api/town'); if (!response.ok) throw new Error('Calendar request failed'); const d = await response.json();
+  try { const response = await fetch('/api/town'); if (!response.ok) return; const d = await response.json();
     TOWNEV.all = d.events || []; TOWNEV.sources = d.sources || {}; TOWNEV.loaded = true; TOWNEV.error = false;
-    for (const e of TOWNEV.all) if (savedTown.has(e.id)) savedTown.set(e.id, e); if(!DADS.me) store.set('lebo-saved-events', [...savedTown.values()]);
-    const bad = Object.entries(TOWNEV.sources).filter(([,v]) => v === false).map(([k]) => ({township:'township',library:'library',schools:'schools',region:'nearby towns',ai:'additional calendars'}[k] || k));
-    const stamps = Object.values(d.sourceStatus || {}).map(v => v.lastSuccessAt).filter(Boolean).map(x => +new Date(x)).filter(Number.isFinite);
-    const at = stamps.length ? Math.min(...stamps) : d.at ? +new Date(d.at) : null;
-    $d('hpHealth').textContent = (at ? 'Calendar update: ' + new Date(at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) + '. ' : 'Source freshness not available yet. ') + (bad.length ? 'Partial results — unavailable: ' + bad.join(', ') + '. Previously loaded listings may be out of date.' : '');
-    TOWNEV.partial=!!bad.length; $d('hpRetry').hidden = !bad.length;
-  } catch { TOWNEV.error = true; $d('hpHealth').textContent = TOWNEV.loaded ? 'Could not refresh. Showing previously loaded activities; check organizer details.' : 'Could not load calendars.'; $d('hpRetry').hidden = false; }
-  renderFeed(); renderSavedPlans();
+    for (const e of TOWNEV.all) if (savedTown.has(e.id)) savedTown.set(e.id, e);
+  } catch { TOWNEV.error = true; }
+  renderSavedPlans();
 }
-$d('hpRetry').onclick = loadTown;
 renderSavedPlans();
-// one map pin per venue, for the next week, matching the Happening filters
-function townVenues() { const until = Date.now() + 7 * 86400e3, m = new Map();
-  for (const e of TOWNEV.all) { if (e.x == null || new Date(e.start) > until || !townPass(e)) continue; const k = Math.round(e.x / 25) + ',' + Math.round(e.y / 25);
-    (m.get(k) || m.set(k, { x: e.x, y: e.y, place: (e.place || '').split(' · ')[0], evs: [] }).get(k)).evs.push(e); }
-  return [...m.values()]; }
-const townVenueOf = e => townVenues().find(v => v.evs.includes(e)) || { x: e.x, y: e.y, place: (e.place || '').split(' · ')[0], evs: [e] };
-function drawTown() {
-  if (!showLayer('town') || !TOWNEV.all.length) return;
-  for (const v of townVenues()) { const x = sx(v.x), y = sy(v.y); if (x < -30 || x > vw + 30 || y < -30 || y > vh + 30) continue;
-    ctx.save(); ctx.translate(x, y - 16); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#1f7a7a'; ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 2; ctx.fillRect(-8, -8, 16, 16); ctx.strokeRect(-8, -8, 16, 16); ctx.restore();
-    ctx.fillStyle = '#fbf6ea'; ctx.font = '700 10px "Work Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v.evs.length > 9 ? '9+' : v.evs.length, x, y - 16); }
-}
-function townHit(mx, my) { if (!showLayer('town')) return false; for (const v of townVenues()) if (Math.hypot(sx(v.x) - mx, sy(v.y) - 16 - my) < 14) { openTownVenue(v); return true; } return false; }
+function townVenues() { return []; }
+const townVenueOf = e => ({ x: e.x, y: e.y, place: (e.place || '').split(' · ')[0], evs: [e] });
+function drawTown() {}
+function townHit() { return false; }
 function openTownVenue(v) {
-  closeSpot(); openIt = { x: v.x, y: v.y, dy: 30, n: v.place, d: 'event' };
-  pop.style.setProperty('--c', '#1f7a7a'); $d('popK').textContent = 'Around town · next 7 days'; $d('popT').textContent = v.place || 'Event';
-  $d('popM').textContent = v.evs.length === 1 ? '' : `${v.evs.length} things coming up`; $d('popA').hidden = true;
-  const n = $d('popNext'); n.hidden = false; n.innerHTML = v.evs.slice(0, 6).map((e, i) => `<button type="button" class="tv tv-open" data-tv="${i}"><b>${esc(e.title)}</b><span>${esc(dayLabel(e.start))} · ${esc(evWhen(e))}</span></button>`).join('') + (v.evs.length > 6 ? `<span class="nx-note">+${v.evs.length - 6} more</span>` : '');
-  n.querySelectorAll('[data-tv]').forEach(x => x.onclick = () => openEvent(v.evs[+x.dataset.tv]));
-  const acts = $d('popActs'); acts.innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'See the list'; b.onclick = () => { chooseHpMode('calendar'); Object.assign(HP,{when:'any',what:'all',from:'all',q:(v.place||'').toLowerCase(),limit:50});$d('hpQ').value=v.place||'';renderFeed(); showTab('happening'); if (phone()) sheetEl.dataset.size = 'half'; }; acts.appendChild(b);
-  pop.hidden = false; dirty = true;
+  if (v?.evs?.[0]) openEvent(v.evs[0]);
 }
-loadTown(); setInterval(() => { if (!document.hidden) loadTown(); }, 30 * 60e3);
+loadTown();
 
 // ---- notifications ----
 const NK = { events: '📍', board: '📌', friends: '🤝', replies: '💬', joins: '🙌', friendPosts: '📍', hoodEvents: '🏘️', hoodBoard: '📌', reminders: '⏰', updates: '🛠️', dm: '✉️' };
@@ -5439,10 +5217,6 @@ async function boardUnread() { if (!DADS.me) return; try { const { unread } = aw
 // ---- on the map ----
 function drawDads() {
   if (!DADS.me) return;
-  const s = view.s;
-  for (const f of DADS.friends) { if (!f.home) continue; const x = sx(f.home.x), y = sy(f.home.y); if (x < -30 || x > vw + 30 || y < -30 || y > vh + 30) continue;
-    ctx.fillStyle = '#2f6fa8'; ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x + 8, y - 9); ctx.lineTo(x + 6, y - 9); ctx.lineTo(x + 6, y); ctx.lineTo(x - 6, y); ctx.lineTo(x - 6, y - 9); ctx.lineTo(x - 8, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (s > .45) tag(f.name.toUpperCase(), x, y - 26, '#2f6fa8'); }
   for (const p of DADS.posts) { if (!postShown(p) || p.x == null) continue; const x = sx(p.x), y = sy(p.y); if (x < -30 || x > vw + 30 || y < -30 || y > vh + 30) continue;
     const c = p.kind === 'event' ? '#7a4a8c' : '#2f6b3a', live = new Date(p.startsAt) <= Date.now();
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 12); ctx.arc(x, y - 18, 10, Math.PI * .8, Math.PI * .2); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p.visibility === 'friends' ? '#fbf6ea' : '#f4d27a'; ctx.stroke();
@@ -5450,18 +5224,11 @@ function drawDads() {
     if (live) { ctx.beginPath(); ctx.arc(x + 8, y - 26, 4, 0, 7); ctx.fillStyle = '#d2492a'; ctx.fill(); } }
 }
 function dadsHit(mx, my) {
-
   if (!DADS.me) return false;
   for (const p of DADS.posts) if (postShown(p) && p.x != null && Math.hypot(sx(p.x) - mx, sy(p.y) - 18 - my) < 14) { openPost(p); return true; }
-  for (const f of DADS.friends) if (f.home && Math.hypot(sx(f.home.x) - mx, sy(f.home.y) - 8 - my) < 12) { openFriendHome(f); return true; }
   return false;
 }
 function openPost(p) { return openPlanDetail(p.id); }
-function openFriendHome(f) {
-  closeSpot(); openIt = { x: f.home.x, y: f.home.y, dy: 16, n: `${f.name}'s house`, d: 'friend' };
-  pop.style.setProperty('--c', '#2f6fa8'); $d('popK').textContent = 'Friend'; $d('popT').textContent = f.name; $d('popM').textContent = [f.home.addr, f.hood].filter(Boolean).join(' · ');
-  $d('popA').hidden = true; $d('popActs').innerHTML = ''; pop.hidden = false; dirty = true;
-}
 if (window.LEBO_NATIVE) {
   window.addEventListener('online', () => { if (!DADS.on) dadsInit(); });
   window.LEBO_NATIVE.setRouteHandler(link => { if (!DADS.me) return false; goLink(link); return true; });
