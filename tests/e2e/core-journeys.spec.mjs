@@ -149,3 +149,23 @@ test('an invited dad gets through setup via address/map neighborhood picker and 
   await page.locator('#friendSearch').fill('admin');
   await expect(page.locator('#frList')).toContainText('Message');
 });
+
+test('a new dad opening the app directly (like TestFlight) can paste an invite code or link on Sign-In', async ({page}) => {
+  test.skip(!!process.env.E2E_BASE_URL, 'Needs the local test sign-in, which deployed sites disable.');
+  const headers = {'x-lebo': '1'};
+  await page.request.post('/api/auth/dev', {headers, data: {name: 'admin'}});
+  const {code} = await (await page.request.post('/api/invites', {headers, data: {}})).json();
+  await page.context().clearCookies();
+
+  await page.goto('/');
+  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'happening', {timeout: 20_000});
+  await page.locator('#acctBtn').click();
+  await expect(page.locator('#authModal')).toBeVisible();
+  await page.locator('#inviteCodeIn').fill(`Join me! Invite code for the iPhone app: ${code}`);
+  await expect(page.locator('#authTitle')).toHaveText('admin invited you to Lebo Dads');
+  await expect(page.locator('#inviteCodeStatus')).toContainText('verified');
+
+  await page.locator('#devName').fill('adamflango');
+  await page.locator('#devGo').click();
+  await expect(page.locator('[data-step="name"]')).toBeVisible();
+});

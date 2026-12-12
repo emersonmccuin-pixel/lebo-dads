@@ -1409,6 +1409,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="face ob-inviter" id="inviteBanner" hidden></div>
         <h2 id="authTitle">Sign in to Lebo Dads</h2><p class="fine" id="inviteDisclosure" hidden>Joining through this invitation adds the person who invited you as a friend.</p>
         <p class="dek-s">Plans, neighbors and the dads down the street.</p>
+        <div class="stack" id="inviteEntryBox" style="margin:8px 0 12px">
+          <label class="lab" for="inviteCodeIn">Joining for the first time? <small>· paste invite code or link</small></label>
+          <input class="search" id="inviteCodeIn" type="text" autocomplete="off" spellcheck="false" placeholder="Invite code or link (existing members leave blank)">
+          <p class="fine" id="inviteCodeStatus" role="status" hidden style="margin:0"></p>
+        </div>
         <div id="gbtn" class="gbtn"></div>
         <button class="btn ghost wide" id="emailOr" type="button">Continue with email</button>
         <form id="emailForm" class="stack" hidden>
@@ -1487,8 +1492,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       </form>
       <div class="or" id="invOr"><span>or</span></div>
       <div class="stack">
-        <button class="btn ghost wide" id="invShare" type="button">Share an invite link</button>
-        <div class="invite-box" id="invLinkBox" hidden><input class="search" id="invLink" readonly aria-label="Invite link"><button class="btn ghost" id="invCopy" type="button">Copy</button></div>
+        <button class="btn ghost wide" id="invShare" type="button">Share an invite</button>
+        <div class="invite-box" id="invCodeBox" hidden><input class="search" id="invCode" readonly aria-label="Invite code for iPhone app"><button class="btn ghost" id="invCopyCode" type="button">Copy code</button></div>
+        <div class="invite-box" id="invLinkBox" hidden><input class="search" id="invLink" readonly aria-label="Invite link"><button class="btn ghost" id="invCopy" type="button">Copy link</button></div>
       </div>
       <p class="err" id="invErr" hidden></p>
       <p class="fine" id="invFine">Links work for 5 people over 14 days.</p>
@@ -3068,11 +3074,64 @@ $d('authAskInvite').onclick = async () => { const text = 'Can you send me an inv
   try { await navigator.clipboard.writeText(text); toast('Invite request copied. Paste it in a message to a member you know.'); }
   catch { $d('authHelpMethods').textContent = text + ' — Copy this message and send it to a member you know.'; }
 };
+function extractInviteCode(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const urlMatch = /[?&]invite=([\w-]{3,40})/i.exec(s);
+  if (urlMatch) return urlMatch[1];
+  const labeled = /\b(?:invite(?:\s+code)?|code)\b[^:=\r\n]{0,40}[:=-]\s*([\w-]{3,40})\b/i.exec(s);
+  if (labeled) return labeled[1];
+  if (/^[\w-]{3,40}$/.test(s)) return s;
+  return '';
+}
+let inviteCheckSeq = 0, inviteCheckTimer = null;
+async function checkEnteredInvite(code) {
+  const seq = ++inviteCheckSeq, ban = $d('inviteBanner'), st = $d('inviteCodeStatus');
+  const showInvite = i => {
+    $d('inviteDisclosure').hidden = !i || !!i.household;
+    ban.hidden = !i;
+    if (i) ban.innerHTML = faceHTML({ name: i.from || '?' });
+    $d('authTitle').textContent = i ? `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads` : 'Sign in to Lebo Dads';
+  };
+  if (!code) { showInvite(null); st.hidden = true; st.textContent = ''; return; }
+  if (!DADS.on) { showInvite(null); return; }
+  try {
+    const i = await apiCall('/api/invite-info?code=' + encodeURIComponent(code));
+    if (seq !== inviteCheckSeq) return;
+    if (i.valid) {
+      showInvite(i);
+      st.hidden = false;
+      st.style.color = 'var(--ok)';
+      st.textContent = `✓ Invite from ${i.from || 'a member'} verified — sign in below.`;
+    } else {
+      showInvite(null);
+      st.hidden = false;
+      st.style.color = 'var(--bad)';
+      st.textContent = 'That invite code wasn’t recognized or has expired.';
+    }
+  } catch {
+    if (seq !== inviteCheckSeq) return;
+    showInvite(null);
+  }
+}
+$d('inviteCodeIn').addEventListener('input', () => {
+  const raw = $d('inviteCodeIn').value, code = extractInviteCode(raw);
+  store.set('lebo-invite', code || null);
+  clearTimeout(inviteCheckTimer);
+  if (!raw.trim()) { checkEnteredInvite(''); return; }
+  if (!code) {
+    $d('inviteCodeStatus').hidden = false;
+    $d('inviteCodeStatus').style.color = 'var(--bad)';
+    $d('inviteCodeStatus').textContent = 'Paste the invite link or short invite code from a member.';
+    return;
+  }
+  inviteCheckTimer = setTimeout(() => checkEnteredInvite(code), 180);
+});
 async function openAuth() {
   $d('authErr').hidden = true; authStep('start'); openModal('authModal');
-  const inv = store.get('lebo-invite'), ban = $d('inviteBanner');
-  const showInvite = i => { $d('inviteDisclosure').hidden=!i||!!i.household;ban.hidden = !i; if (i) ban.innerHTML = faceHTML({ name: i.from || '?' }); $d('authTitle').textContent = i ? `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads` : 'Sign in to Lebo Dads'; };
-  showInvite(null); if (inv && DADS.on) { try { const i = await apiCall('/api/invite-info?code=' + encodeURIComponent(inv)); showInvite(i.valid ? i : null); } catch {} }
+  const inv = store.get('lebo-invite') || '';
+  $d('inviteCodeIn').value = inv;
+  await checkEnteredInvite(inv);
 }
 async function finishSignIn(promise) {
   $d('authErr').hidden = true; $d('codeErr').hidden = true;
@@ -3522,13 +3581,13 @@ $d('adminSearchForm').onsubmit=e=>{e.preventDefault();loadModeration('members');
 // ---- invites (network or household) ----
 let invMode = 'network', inviteRequest=0, preparedInvite=null;
 function openInvite(mode) {
-  invMode = mode; preparedInvite=null; $d('invErr').hidden = true; $d('invLinkBox').hidden = true; $d('invEmail').value = $d('invNote').value = '';
+  invMode = mode; preparedInvite=null; $d('invErr').hidden = true; $d('invCodeBox').hidden = true; $d('invLinkBox').hidden = true; $d('invEmail').value = $d('invNote').value = '';
   const house = mode === 'household', email = DADS.cfg.emailEnabled;
   $d('invTitle').textContent = house ? 'Add someone you live with' : 'Invite to Lebo Dads';
   $d('invDek').textContent = house ? 'They\'ll join your household: you share one home (private to your household) and see each other\'s plans.' : 'They\'ll join Lebo Dads and start out as your friend.';
   $d('invEmailForm').hidden = !email; $d('invOr').hidden = !email;
-  $d('invShare').textContent = navigator.share ? 'Share invite' : 'Copy invite link';
-  $d('invFine').textContent = house ? 'Household links work once and expire in 3 days.' : 'Links work for 5 people over 14 days. Emailed invites work once.';
+  $d('invShare').textContent = navigator.share ? 'Share invite' : 'Copy invite';
+  $d('invFine').textContent = house ? 'Household links work once and expire in 3 days.' : 'Invite codes & links work for 5 people over 14 days.';
   openModal('inviteModal'); (email ? $d('invEmail') : $d('invShare')).focus(); prepareInviteLink();
 }
 $d('messageFriend').onclick=()=>{showTab('friends');dadsPanel(true);};
@@ -3536,10 +3595,12 @@ $d('inviteBtn').addEventListener('click', () => openInvite('network'));
 $d('invEmailForm').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => {
   try { await apiCall('/api/invites/email', { method: 'POST', body: { email: $d('invEmail').value.trim(), note: $d('invNote').value, household: invMode === 'household' } }); closeModal('inviteModal'); toast(`Invite sent to ${$d('invEmail').value.trim()}.`); }
   catch (err) { $d('invErr').textContent = err.message; $d('invErr').hidden = false; } }); });
-async function prepareInviteLink(){const request=++inviteRequest,mode=invMode;$d('invShare').disabled=true;try{const {code}=await apiCall(mode==='household'?'/api/household/invite':'/api/invites',{method:'POST',body:{}});if(request!==inviteRequest)return;const url=`${window.LEBO_NATIVE?.publicUrl||location.origin}/?invite=${code}`;const text=mode==='household'?'Join our household on Lebo Dads':"I joined Lebo Dads—local dads making plans and keeping in touch. Join me:";preparedInvite={title:'Lebo Dads',text,url};$d('invLink').value=url;$d('invLinkBox').hidden=false;$d('invShare').disabled=false;
+async function prepareInviteLink(){const request=++inviteRequest,mode=invMode;$d('invShare').disabled=true;try{const {code}=await apiCall(mode==='household'?'/api/household/invite':'/api/invites',{method:'POST',body:{}});if(request!==inviteRequest)return;const url=`${window.LEBO_NATIVE?.publicUrl||location.origin}/?invite=${code}`;const text=mode==='household'?'Join our household on Lebo Dads':`I joined Lebo Dads—local dads making plans and keeping in touch. Invite code for the iPhone app: ${code}`;preparedInvite={title:'Lebo Dads',text,url,code};$d('invCode').value=code;$d('invLink').value=url;$d('invCodeBox').hidden=false;$d('invLinkBox').hidden=false;$d('invShare').disabled=false;
 }catch(e){if(request!==inviteRequest)return;$d('invErr').hidden=false;$d('invErr').textContent='Could not create an invite. '+e.message;$d('invShare').disabled=false;$d('invShare').textContent='Retry creating link';}}
+async function copyInviteCode(){if(!preparedInvite)return;try{if(!navigator.clipboard)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(preparedInvite.code);toast('Invite code copied. Text it to your neighbor for the Lebo Dads app.');}catch{$d('invCode').focus();$d('invCode').select();toast('Select and copy the invite code above.');}}
 async function copyInviteLink(){if(!preparedInvite)return;try{if(!navigator.clipboard)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(preparedInvite.url);toast('Invite link copied. Paste it into a message to your neighbor.');}catch{$d('invLink').focus();$d('invLink').select();toast('Select and copy the invite link above.');}}
-$d('invShare').onclick=()=>{if(!preparedInvite){prepareInviteLink();return;}if(navigator.share){navigator.share(preparedInvite).catch(e=>{if(e.name!=='AbortError')toast('Sharing is unavailable. Use Copy link instead.');});}else copyInviteLink();};
+$d('invShare').onclick=()=>{if(!preparedInvite){prepareInviteLink();return;}if(navigator.share){navigator.share({title:preparedInvite.title,text:preparedInvite.text,url:preparedInvite.url}).catch(e=>{if(e.name!=='AbortError')toast('Sharing is unavailable. Use Copy code or Copy link instead.');});}else copyInviteLink();};
+$d('invCopyCode').onclick=copyInviteCode;
 $d('invCopy').onclick=copyInviteLink;
 
 // ---- composer: kind -> what/when -> where -> who ----
