@@ -126,6 +126,7 @@ await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT NOT NULL DEFA
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS open_to TEXT NOT NULL DEFAULT '[]'`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS about TEXT NOT NULL DEFAULT ''`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_vis TEXT NOT NULL DEFAULT 'members'`);
+await q(`ALTER TABLE users ALTER COLUMN profile_vis SET DEFAULT 'friends'`);
 await q(`ALTER TABLE households ADD COLUMN IF NOT EXISTS kids TEXT NOT NULL DEFAULT '[]'`);
 await q(`ALTER TABLE households ADD COLUMN IF NOT EXISTS schools TEXT NOT NULL DEFAULT '[]'`);
 await q(`ALTER TABLE households ADD COLUMN IF NOT EXISTS activities TEXT NOT NULL DEFAULT '[]'`);
@@ -173,6 +174,9 @@ await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`);
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS series_id TEXT`);
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS audience_hoods TEXT NOT NULL DEFAULT '[]'`);
 await q(`CREATE TABLE IF NOT EXISTS post_recipients (post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (post_id,user_id))`);
+// Existing attendees retain history. New and returning attendees see chat from their latest join.
+await q(`ALTER TABLE rsvps ADD COLUMN IF NOT EXISTS chat_start TIMESTAMPTZ`);
+await q(`ALTER TABLE rsvps ALTER COLUMN chat_start SET DEFAULT now()`);
 await q(`ALTER TABLE post_recipients ADD COLUMN IF NOT EXISTS response TEXT NOT NULL DEFAULT 'pending'`);
 await q(`CREATE TABLE IF NOT EXISTS arrival_points(
   post_id INT NOT NULL, user_id INT NOT NULL, point_enc TEXT NOT NULL, expires TIMESTAMPTZ NOT NULL,
@@ -243,7 +247,7 @@ async function canSendNative(uid, n) {
   if (n.test) return true;
   if (n.actor && (n.actor === uid || (await blockedEither(n.actor)).has(uid))) return false;
   if (n.actor && !(await q('SELECT id FROM users WHERE id=$1 AND NOT banned',[n.actor])).length) return false;
-  if (n.link?.post && !await visiblePost(+n.link.post,uid)) return false;
+  if (n.link?.post && !await canReceivePlan(n.link,uid,n.pref)) return false;
   if (n.link?.thread && !await visibleThread(+n.link.thread,uid)) return false;
   const prefs=prefsOf(r.notif_prefs), want=prefs[n.pref];
   if (!allowsPush(prefs,n.pref)) return false;
@@ -280,7 +284,7 @@ async function notify(uids, n) {
   const afr = scoped && n.actor ? new Set(await friendIds(n.actor)) : new Set();
   const where = n.hood !== undefined ? n.hood : (scoped && n.actor ? (await q(`SELECT coalesce(x.primary_hood,h.hood) AS hood FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = $1`, [n.actor]))[0]?.hood || null : null);
   for (const r of rows) {
-    if (n.link?.post && !await visiblePost(+n.link.post,r.id)) continue;
+    if (n.link?.post && !await canReceivePlan(n.link,r.id,n.pref)) continue;
     if (n.link?.thread && !await visibleThread(+n.link.thread,r.id)) continue;
     const p = prefsOf(r.notif_prefs), want = p[n.pref];
     if (scoped) { const lv = SCOPES.indexOf(want), fr = afr.has(r.id), nb = !!(where && (r.hood === where || arr(r.also_hoods).includes(where)));
@@ -290,8 +294,11 @@ async function notify(uids, n) {
       const upd = n.group ? await q(`UPDATE notifications SET title = $1, body = $2, actor_id = $3, created_at = now() WHERE user_id = $4 AND group_key = $5 AND NOT read RETURNING id`, [n.title, n.body || '', n.actor || null, r.id, n.group]) : [];
       if (!upd.length) await q(`INSERT INTO notifications (user_id, kind, title, body, link, actor_id, group_key) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.id, n.pref, n.title, n.body || '', link, n.actor || null, n.group || null]);
     }
-    if (nativeEnabled && allowsPush(p,n.pref)) await native.enqueue(r.id, n);
-    if (allowsPush(p,n.pref)) pushTo(r.id, { title: n.title, body: (n.body || '').slice(0, 160), tag: n.group || undefined, url: '/#go=' + encodeURIComponent(link) }).catch(() => {});
+    const push=n.pref==='dm'?{...n,title:'New private message',body:'Open Messages to read it.'}
+      :n.pref==='replies'?{...n,title:'New reply',body:'Open the post to read it.'}
+      :n.pref==='updates'?{...n,body:'Open the plan for details.'}:n;
+    if (nativeEnabled && allowsPush(p,n.pref)) await native.enqueue(r.id, push);
+    if (allowsPush(p,n.pref)) pushTo(r.id, { title: push.title, body: (push.body || '').slice(0, 160), tag: n.group || undefined, url: '/#go=' + encodeURIComponent(link) }).catch(() => {});
   }
 }
 const fire = (uids, n) => { notify(uids, n).catch(e => console.error('notify failed', e.message)); };
@@ -760,11 +767,23 @@ const postOut = (r,uid) => ({ id:r.id,kind:r.kind,title:r.title,body:r.body,plac
   invitation:r.mine_going?'going':r.response||null,cancelled:r.cancelled,cancelReason:r.cancel_reason || '',updatedAt:r.updated_at,seriesId:r.series_id || null });
 async function postAudience(id) { return (await q(`SELECT v.id FROM users v JOIN posts p ON p.id=$1 WHERE NOT v.banned AND ${postAccess('p','v.id')}`, [id])).map(r=>r.id); }
 async function postFollowers(id,includeInvited=false) { const allowed = new Set(await postAudience(id)); return (await q(`SELECT user_id FROM rsvps WHERE post_id=$1 UNION SELECT user_id FROM posts WHERE id=$1 UNION SELECT user_id FROM post_recipients WHERE post_id=$1 AND $2 AND response='pending'`, [id,includeInvited])).map(r=>r.user_id).filter(id=>allowed.has(id)); }
+function chatAccess(post,viewer,since='now()'){
+  return `(${post}.user_id=${viewer} OR EXISTS(SELECT 1 FROM rsvps cr WHERE cr.post_id=${post}.id AND cr.user_id=${viewer}
+    AND (cr.chat_start IS NULL OR cr.chat_start<=${since})))`;
+}
+async function canReceivePlan(link,uid,kind){
+  const p=await visiblePost(+link.post,uid);
+  if(!p)return false;
+  if(kind==='chat'||kind==='replies')return p.mine_going||p.user_id===uid;
+  if(kind==='reminders')return !!p.mine_going&&!p.cancelled&&new Date(p.ends_at)>new Date();
+  if(kind==='invites')return p.response==='pending'&&!p.mine_going&&!p.cancelled&&new Date(p.ends_at)>new Date();
+  return true;
+}
 async function postDetail(id, uid, before = 0) {
   const p = await visiblePost(id,uid); if (!p) return null;
   const blocked = [...await blockedEither(uid)], allowed = await postAudience(id);
   const participants = (await q(`SELECT x.id,x.display_name,x.avatar FROM rsvps r JOIN users x ON x.id=r.user_id WHERE r.post_id=$1 AND x.id=ANY($2::int[]) AND NOT(x.id=ANY($3::int[])) ORDER BY x.display_name`, [id,allowed,blocked])).map(r=>({id:r.id,name:r.display_name,avatar:r.avatar}));
-  const rows = await q(`SELECT c.*,x.display_name,x.avatar FROM post_comments c JOIN users x ON x.id=c.user_id WHERE c.post_id=$1 AND NOT c.removed AND NOT x.banned AND NOT(c.user_id=ANY($2::int[])) AND ($3::int=0 OR c.id<$3) ORDER BY c.id DESC LIMIT 101`, [id,blocked,before]);
+  const rows = await q(`SELECT c.*,x.display_name,x.avatar FROM post_comments c JOIN users x ON x.id=c.user_id JOIN posts chatplan ON chatplan.id=c.post_id WHERE c.post_id=$1 AND ${chatAccess('chatplan','$4','c.created_at')} AND NOT c.removed AND NOT x.banned AND NOT(c.user_id=ANY($2::int[])) AND ($3::int=0 OR c.id<$3) ORDER BY c.id DESC LIMIT 101`, [id,blocked,before,uid]);
   const more = rows.length>100, page=rows.slice(0,100).reverse();
   const recipients = p.user_id===uid ? (await q(`SELECT x.id,x.display_name,x.avatar,pr.response FROM post_recipients pr JOIN users x ON x.id=pr.user_id WHERE pr.post_id=$1 AND NOT(x.id=ANY($2::int[])) ORDER BY x.display_name`,[id,blocked])).map(r=>({id:r.id,name:r.display_name,avatar:r.avatar,response:r.response})) : [];
   return {post:{...postOut(p,uid),going:participants.length,...(p.user_id===uid ? {recipientIds:recipients.map(r=>r.id)} : {})},participants,recipients,
@@ -1105,7 +1124,7 @@ async function api(req, res, url) {
     // filters on profile details only match people who show those details to members (or are already friends)
     const rows = (await q(`SELECT x.id, x.display_name, x.avatar, x.interests, x.open_to, x.about, x.prompts, x.profile_vis, x.also_hoods, coalesce(x.primary_hood,h.hood) AS hood, h.kids, h.schools, h.activities FROM users x LEFT JOIN households h ON h.id = x.household_id
       WHERE x.discoverable AND NOT x.banned AND x.id <> $1 AND (cardinality($2::text[]) = 0 OR coalesce(x.primary_hood,h.hood) = ANY($2::text[]))
-      ORDER BY lower(x.display_name), x.id LIMIT 5000`, [u.id, hoods]))
+      ORDER BY (coalesce(x.primary_hood,h.hood) = $3) DESC NULLS LAST,lower(x.display_name), x.id LIMIT 5000`, [u.id, hoods, u.primary_hood||null]))
       .filter(r => !blocked.has(r.id)).map(r => ({ ...r, open: r.profile_vis === 'members' || fids.has(r.id) }))
       .filter(r => !words || hay(r).includes(words))
       .filter(r => (!kids.length || (r.open && anyOf(kids, r.kids))) && (!ints.length || (r.open && anyOf(ints, r.interests))) && (!opens.length || (r.open && anyOf(opens, r.open_to)))
@@ -1145,6 +1164,11 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (url === '/api/friends/remove' && m === 'POST') { const [a, c] = pair(u.id, +(await body(req)).userId); await q(`DELETE FROM friendships WHERE a = $1 AND b = $2`, [a, c]); return send(res, 200, { ok: true }); }
+  if(url==='/api/blocks' && m==='GET')return send(res,200,{people:await q('SELECT x.id,x.display_name AS name FROM blocks b JOIN users x ON x.id=b.blocked WHERE b.blocker=$1 ORDER BY x.display_name',[u.id])});
+  if(url==='/api/block' && m==='DELETE'){
+    await q('DELETE FROM blocks WHERE blocker=$1 AND blocked=$2',[u.id,+(await body(req)).userId]);
+    return send(res,200,{ok:true});
+  }
   if (url === '/api/block' && m === 'POST') { const other = +(await body(req)).userId; if (!other || other === u.id) return fail(res, 400, 'Pick someone else.'); const [a, c] = pair(u.id, other); await q(`INSERT INTO blocks VALUES ($1, $2) ON CONFLICT DO NOTHING`, [u.id, other]); await q(`DELETE FROM friendships WHERE a = $1 AND b = $2`, [a, c]); return send(res, 200, { ok: true }); }
 
   if (url === '/api/invites/email' && m === 'POST') {
@@ -1205,11 +1229,18 @@ async function api(req, res, url) {
       const p = await visiblePost(+b.id, u.id); if (!p || p.cancelled || +new Date(p.ends_at) < Date.now()) return fail(res, 404, 'That plan is over or no longer available.');
       const canSee = new Set((await q(`SELECT x.id FROM users x JOIN posts p ON p.id = $2 WHERE x.id = ANY($1::int[]) AND ${postAccess('p', 'x.id')}`, [ids, p.id])).map(r => r.id));
       const missing = ids.filter(id => !canSee.has(id));
-      if (missing.length) {
-        // A host sharing a picked-friends plan invites them; nobody else can widen someone's plan.
-        if (p.user_id === u.id && p.visibility === 'selected') await q(`INSERT INTO post_recipients(post_id, user_id) SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`, [p.id, missing]);
-        else return fail(res, 403, `${people.filter(x => missing.includes(x.id)).map(x => x.display_name).join(', ')} can’t see this plan. Only the host can invite more people.`);
+      if(b.invite===true){
+        if(p.user_id!==u.id)return fail(res,403,'Only the host can invite someone.');
+        if(missing.length && p.visibility!=='selected')return fail(res,403,'Some dads cannot see this plan. Review the audience first.');
+        const invited=await q(`INSERT INTO post_recipients(post_id,user_id)
+          SELECT p.id,x.id FROM posts p CROSS JOIN users x WHERE p.id=$1 AND p.user_id=$2 AND NOT p.cancelled AND p.ends_at>now()
+          AND x.id=ANY($3::int[]) AND NOT EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=x.id)
+          AND (p.visibility='selected' OR (${postAccess('p','x.id')})) ON CONFLICT DO NOTHING RETURNING user_id`,[p.id,u.id,ids]);
+        if(!invited.length)return fail(res,409,'These friends already have an invitation or are going.');
+        fire(invited.map(r=>r.user_id),{pref:'invites',actor:u.id,title:`${u.display_name} invited you to ${p.title}`,body:whenTxt(p.starts_at),link:{post:p.id}});
+        return send(res,200,{ok:true,sent:invited.length});
       }
+      if(missing.length)return fail(res,403,'One or more friends cannot see this plan. Ask the host to invite them.');
       share = { kind: 'post', id: p.id, title: p.title, start: p.starts_at, end: p.ends_at, allDay: false, place: p.place_label || '', townId: p.town_id || null };
     } else return fail(res, 400, 'Choose an event or plan to send.');
     for (const rid of ids) {
@@ -1296,7 +1327,7 @@ async function api(req, res, url) {
 
   // ---- notifications ----
   if (url === '/api/notifications' || url === '/api/notifications/unread') {
-    for (const n of await q(`SELECT id,link FROM notifications WHERE user_id=$1`,[u.id])) { const link=obj(n.link); if((link.post && !await visiblePost(+link.post,u.id)) || (link.thread && !await visibleThread(+link.thread,u.id))) await q(`DELETE FROM notifications WHERE id=$1 AND user_id=$2`,[n.id,u.id]); }
+    for (const n of await q(`SELECT id,link,kind FROM notifications WHERE user_id=$1`,[u.id])) { const link=obj(n.link); if((link.post && !await canReceivePlan(link,u.id,n.kind)) || (link.thread && !await visibleThread(+link.thread,u.id))) await q(`DELETE FROM notifications WHERE id=$1 AND user_id=$2`,[n.id,u.id]); }
   }
   if (url === '/api/notifications' && m === 'GET') {
     const rows = await q(`SELECT n.*, x.display_name, x.avatar FROM notifications n LEFT JOIN users x ON x.id = n.actor_id WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT 60`, [u.id]);
@@ -1524,7 +1555,7 @@ async function api(req, res, url) {
         INSERT INTO post_recipients(post_id,user_id) SELECT plan.id,r FROM plan CROSS JOIN unnest($12::int[]) r), attendance AS (
         INSERT INTO rsvps(post_id,user_id) SELECT plan.id,$1 FROM plan) SELECT id FROM plan`,[u.id,draft.kind,draft.title,draft.body,draft.place.label,draft.place.x,draft.place.y,draft.visibility,new Date(weeklyStart(draft.start,i)),new Date(weeklyStart(draft.start,i)+draft.end-draft.start),series,draft.recipients,JSON.stringify(draft.neighborhoods)]))[0]; ids.push(r.id);
     }
-    fire(await postAudience(ids[0]),{pref:draft.visibility==='selected'?'invites':'events',actor:u.id,hood:hoodAt(draft.place.x,draft.place.y),title:`${draft.visibility==='selected'?'You’re invited':weeks>1?'Weekly plan':'New plan'}: ${draft.title}`,body:`${whenTxt(draft.start)}${weeks>1?` · ${weeks} weeks`:''}`,link:{post:ids[0]}});
+    fire(await postAudience(ids[0]),{pref:draft.visibility==='selected'?'invites':'events',actor:u.id,hood:hoodAt(draft.place.x,draft.place.y),title:`${draft.visibility==='selected'?u.display_name+' invited you':weeks>1?'Weekly plan':'New plan'}: ${draft.title}`,body:`${whenTxt(draft.start)}${weeks>1?` · ${weeks} weeks`:''}`,link:{post:ids[0]}});
     return send(res,200,{id:ids[0],ids});
   }
   let mm;
@@ -1565,12 +1596,13 @@ async function api(req, res, url) {
       const b=await body(req),d=await planInput(b,u.id,p),previousAudience=new Set(await postAudience(id));
       if(p.town_id && (b.place!==undefined||b.startsAt!==undefined||b.endsAt!==undefined)) return fail(res,400,'The organizer sets this calendar event’s time and place. You can edit your invitation and audience.');
       await q(`WITH updated AS (UPDATE posts SET kind=$2,title=$3,body=$4,place_label=$5,x=$6,y=$7,visibility=$8,starts_at=$9,ends_at=$10,audience_hoods=$12,updated_at=now(),reminded=CASE WHEN starts_at<>$9 THEN FALSE ELSE reminded END WHERE id=$1 RETURNING id), removed_recipients AS (
-        DELETE FROM post_recipients WHERE post_id=$1 AND NOT(user_id=ANY($11::int[])))
+        DELETE FROM post_recipients WHERE post_id=$1 AND $8='selected' AND NOT(user_id=ANY($11::int[])))
         INSERT INTO post_recipients(post_id,user_id) SELECT updated.id,r FROM updated CROSS JOIN unnest($11::int[]) r ON CONFLICT DO NOTHING`,[id,d.kind,d.title,d.body,d.place.label,d.place.x,d.place.y,d.visibility,new Date(d.start),new Date(d.end),d.recipients,JSON.stringify(d.neighborhoods)]);
       // Remove stale public Board shares when a host narrows the audience.
       if(d.visibility!=='public') await q(`UPDATE threads SET removed=TRUE WHERE post_id=$1`,[id]);
       else await q(`UPDATE threads SET title=$2,active_at=now() WHERE post_id=$1 AND NOT removed`,[id,d.title]);
       const allowed=await postAudience(id);
+      if(d.visibility!=='selected')await q('DELETE FROM post_recipients WHERE post_id=$1 AND NOT(user_id=ANY($2::int[]))',[id,allowed]);
       fire(allowed.filter(uid=>!previousAudience.has(uid)),{pref:d.visibility==='selected'?'invites':'events',actor:u.id,title:`You’re invited: ${d.title}`,body:`${whenTxt(d.start)}`,link:{post:id}});
       await q(`DELETE FROM rsvps WHERE post_id=$1 AND NOT(user_id=ANY($2::int[]))`,[id,allowed]);
       const changed=d.title!==p.title||d.body!==p.body||d.place.label!==p.place_label||d.place.x!==p.x||d.place.y!==p.y||d.start!==+new Date(p.starts_at)||d.end!==+new Date(p.ends_at)||d.visibility!==p.visibility;
@@ -1588,19 +1620,25 @@ async function api(req, res, url) {
     if(action==='rsvp' && m==='POST') {
       const b=await body(req); if(typeof b.going!=='boolean') return fail(res,400,'Choose whether you are joining or leaving.');
       if(b.going && (p.cancelled||+new Date(p.ends_at)<Date.now()||p.town_id && townEvents().some(e=>e.id===p.town_id && eventCancelled(e)))) return fail(res,409,'This plan has ended or was canceled.');
+      if(!b.going && p.user_id===u.id)return fail(res,400,'Cancel your plan to stop hosting.');
       if(b.going) { const inserted=await q(`INSERT INTO rsvps(post_id,user_id) SELECT p.id,$2 FROM posts p WHERE p.id=$1 AND NOT p.cancelled AND p.ends_at>now() AND ${postAccess('p','$2')} ON CONFLICT DO NOTHING RETURNING user_id`,[id,u.id]);
         if(inserted.length) fire([p.user_id],{pref:'joins',actor:u.id,title:`${u.display_name} is in for "${p.title}"`,link:{post:id},group:'joins:'+id});
-      } else await q(`DELETE FROM rsvps WHERE post_id=$1 AND user_id=$2`,[id,u.id]);
+      } else {
+        await q(`DELETE FROM rsvps WHERE post_id=$1 AND user_id=$2`,[id,u.id]);
+        await q('DELETE FROM notifications WHERE user_id=$1 AND group_key=$2',[u.id,'post-comments:'+id]);
+      }
       await q('UPDATE post_recipients SET response=$3 WHERE post_id=$1 AND user_id=$2',[id,u.id,b.going?'going':'declined']);
       return send(res,200,{going:b.going});
     }
+    if((action==='comments'||action==='mute') && !p.mine_going && p.user_id!==u.id)return fail(res,403,'Join this plan to use group chat.');
     if(action==='comments' && m==='POST') {
+      if(p.cancelled||+new Date(p.ends_at)<=Date.now())return fail(res,409,'Chat is closed for this plan.');
       if(limited(req,'post-comment-'+u.id,20)) return fail(res,429,'Give the discussion a moment before posting again.');
       const text=String((await body(req)).body??'').replace(/\r/g,'').trim().slice(0,2000); if(!text) return fail(res,400,'Write a comment first.');
-      const r=(await q(`INSERT INTO post_comments(post_id,user_id,body) SELECT p.id,$2,$3 FROM posts p WHERE p.id=$1 AND ${postAccess('p','$2')} RETURNING id`,[id,u.id,text]))[0];
+      const r=(await q(`INSERT INTO post_comments(post_id,user_id,body) SELECT p.id,$2,$3 FROM posts p WHERE p.id=$1 AND NOT p.cancelled AND p.ends_at>now() AND ${postAccess('p','$2')} AND ${chatAccess('p','$2')} RETURNING id`,[id,u.id,text]))[0];
       if(!r) return fail(res,404,'That plan is no longer shared with you.');
       const muted=new Set((await q(`SELECT user_id FROM post_mutes WHERE post_id=$1`,[id])).map(r=>r.user_id));
-      fire((await postFollowers(id)).filter(uid=>!muted.has(uid)),{pref:'replies',actor:u.id,title:`Discussion: ${p.title}`,body:`${u.display_name}: ${text.slice(0,150)}`,link:{post:id},group:'post-comments:'+id});
+      fire((await postFollowers(id)).filter(uid=>!muted.has(uid)),{pref:'chat',actor:u.id,title:`Group chat · ${p.title}`,body:`${u.display_name} sent a message.`,link:{post:id},group:'post-comments:'+id});
       return send(res,200,{id:r.id,comment:{id:r.id,body:text,at:new Date().toISOString(),mine:true,author:{id:u.id,name:u.display_name,avatar:u.avatar}}});
     }
     if(action==='mute' && m==='POST') { const b=await body(req); if(typeof b.muted!=='boolean') return fail(res,400,'Choose whether to mute discussion replies.');
@@ -1616,7 +1654,7 @@ async function api(req, res, url) {
   }
   if((mm=/^\/api\/posts\/(\d+)\/comments\/(\d+)(?:\/(report))?$/.exec(url))) {
     const id=+mm[1],cid=+mm[2],p=await visiblePost(id,u.id); if(!p) return fail(res,404,'That plan is unavailable or is not shared with you.');
-    const c=(await q(`SELECT * FROM post_comments WHERE id=$1 AND post_id=$2 AND NOT removed`,[cid,id]))[0]; if(!c) return fail(res,404,'Comment not found.');
+    const c=(await q(`SELECT pc.* FROM post_comments pc JOIN posts cp ON cp.id=pc.post_id WHERE pc.id=$1 AND pc.post_id=$2 AND NOT pc.removed AND (pc.user_id=$3 OR ${chatAccess('cp','$3','pc.created_at')})`,[cid,id,u.id]))[0]; if(!c) return fail(res,404,'Comment not found.');
     if(!mm[3] && m==='DELETE') { if(c.user_id!==u.id && p.user_id!==u.id && !u.is_admin) return fail(res,403,'Only the author, host or organizer can remove this comment.'); await q(`UPDATE post_comments SET removed=TRUE WHERE id=$1`,[cid]); return send(res,200,{ok:true}); }
     if(mm[3]==='report' && m==='POST') { const reason=str((await body(req)).reason,300)||'Reported event comment'; await q(`INSERT INTO reports(reporter,user_id,post_id,post_comment_id,message_text,reason) VALUES($1,$2,$3,$4,$5,$6)`,[u.id,c.user_id,id,cid,c.body.slice(0,500),reason]); return send(res,200,{ok:true}); }
   }

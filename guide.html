@@ -857,7 +857,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .pane > .scroll, #pane-explore .scroll { padding: 20px 20px 36px; }
   .tabbar { border-color: var(--line); }
   .chips-row .chip { font-size: 13px; padding: 10px 12px; border-color: var(--line); }
-  #hpWhen .chip:nth-child(n+5):not(.on) { display: none; }
+  #hpWhen { flex-wrap:wrap; }
   .masthead .facts { display: none; }
   .masthead h1 { font-size: 34px; }
   .masthead { padding-bottom: 20px; }
@@ -997,13 +997,58 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
  .tabbar .tab{font-size:11.5px}
  .pane>.scroll{padding-top:8px}
 }
+/* Neighborhood views */
+.topline,.filter-line,#quickDates{display:flex;align-items:center;gap:6px}
+.topline,.filter-line{justify-content:space-between;flex-wrap:wrap}
+.topline h3{margin:0}
+#neighborHub{margin:18px 0;border-block:1px solid var(--rule);padding:10px 0}
+#neighborHub .link,.filter-line button,#dadsTabs button,.hp-mode button,#myPlansTabs button,#inviteBtn,#findPanel .row-btns button,#frResults button,#frList button,#blockedList button,#frOutgoing button,.agenda-card .btn{min-height:44px;box-sizing:border-box}
+#quickDates{gap:4px}
+.zoom #mapOptions{display:none}
+#guide .ux-shortcuts .btn,#guide .row-btns .btn{min-height:44px;box-sizing:border-box}
+#thHood:disabled{opacity:.55}
+#pinConfirm{line-height:1.4;cursor:pointer}
+#pinConsent{flex:none;width:21px;height:21px}
+@media(max-width:820px){
+ .zoom #mapOptions{display:grid;font-size:13px}
+ .zoom #mapOptions[aria-expanded=false]~button{display:none}
+}
+#quickDates button{padding:4px 10px}
+#quickDates button.on,#frMyHoods.on,#frMyInterests.on{background:var(--ink);color:var(--paper)}
+.filter-line{margin:8px 0}
+#dadsTabs,#myPlansTabs{display:flex;width:100%;box-sizing:border-box;margin:14px 0}
+#dadsTabs button,#myPlansTabs button,.hp-mode button{text-align:center;flex:1}
+#nextPlan .ux-overline{display:block;font-size:13px;color:#216044;margin-bottom:4px}
+#nextPlan .local-card{font:600 18px/1.25 var(--f-body);text-align:left}
+#nextPlan small{font:400 14px/1.4 var(--f-body)}
+.home-cta .btn{width:100%;min-height:46px}
+#connectNote{height:auto;resize:vertical}
+#inviteBtn{margin-left:8px}
+#app:not([data-event-map=true]) #mapNotice,.topbar #acctBtn.in{display:none}
+#mapNotice{background:var(--paper);padding:8px 12px;font:600 13px/1.3 var(--f-body)}
+#mapNotice .link{margin-left:10px;min-height:36px}
+#notifPrefs h3{margin:24px 0 8px}
+#notifPrefs .sseg button{min-height:44px;white-space:normal;line-height:1.2;padding-inline:6px}
+#localBoard{position:relative;padding-inline:8px}
+#youFace .ev-face,#obFace .ev-face{width:100%;height:100%;font-size:18px}
+#findPanel .row-btns{gap:5px}
+#findPanel .row-btns .btn{padding-inline:11px}
+@media(max-width:820px){
+ #app:not([data-screen=explore]) .omni{display:none}
+ #app:not([data-screen=explore]) #brandName{display:inline}
+ #app:not([data-screen=explore]) .brand{margin-right:auto;width:auto;padding:0 14px 0 10px}
+ #mapNotice{position:fixed;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 145px);left:10px;right:10px;box-shadow:var(--shadow);border-radius:16px;text-align:center}
+ .sheet:not([data-size=peek]) #mapNotice{display:none}
+}
+@media(max-width:370px){#quickDates button{padding-inline:6px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important}}
 </style>
 
 <div class="app" id="app">
   <div class="mapwrap" id="mapwrap">
     <canvas id="map" tabindex="0" role="img" aria-label="Map of Mt. Lebanon. Arrow keys pan; plus and minus zoom. Use search or Explore lists to select a place."></canvas>
-    <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="satBtn" aria-pressed="false" aria-label="Satellite view" title="Satellite view"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.6"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
-    <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Plan something here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
+    <div class="zoom"><button type="button" id="locateMe" aria-label="Show my current location" title="My current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button><button type="button" id="zin" aria-label="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button type="button" id="mapOptions" aria-label="Map options" aria-expanded="false" title="Map options">•••</button><button type="button" id="zall" aria-label="Show the whole township" title="Whole township"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button><button type="button" id="satBtn" aria-pressed="false" aria-label="Satellite view" title="Satellite view"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.6"/></svg></button><button type="button" id="zregion" aria-label="Show South Hills region" title="South Hills region"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button></div>
+    <div class="pop" id="pop" hidden><button class="x" id="popX" type="button" aria-label="Close">×</button><span class="k" id="popK"></span><span class="t" id="popT"></span><span class="m" id="popM"></span><a id="popA" target="_blank" rel="noopener" hidden></a><div class="pop-info" id="popInfo" hidden></div><div id="popCommunity" class="pop-info" hidden></div><div class="pop-next" id="popNext" hidden></div><div class="pop-acts" id="popActs"></div><button class="btn" id="popPlan" type="button">Make a plan here</button><button class="btn walk" id="popWalk" type="button">Walk here</button></div>
     <div class="key" id="key" style="display:none">
       <button class="key-toggle" id="keyToggle" type="button" aria-expanded="false">Map layers</button>
       <div class="key-body" id="keyBody">
@@ -1043,22 +1088,22 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <button class="tab" type="button" data-tab="board" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12.5h5"/></svg><span>Board</span><b class="badge" id="badgeBoard" hidden></b></button>
       <button class="tab" type="button" data-tab="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.1 4.6 1.8 5.3 4.8"/></svg><span>Dads</span><b class="badge" id="badgeFriends" hidden></b></button>
       <button class="tab" type="button" data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
-      <button class="tab" type="button" data-tab="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/></svg><span>You</span></button>
+      <button class="tab" type="button" data-tab="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/></svg><span>Profile</span></button>
     </nav>
 
     <!-- EXPLORE: the walking guide -->
     <div class="pane" id="pane-plans" hidden><div class="scroll" id="plansPage"></div></div>
     <div class="pane" id="pane-explore" hidden>
-      <div id="mapTools">
+      <div id="mapNotice" hidden></div><div id="mapTools">
         <div class="local-meta"><button type="button" id="mapArea" class="link">All Lebo</button><button class="link" type="button" id="mapToList">List</button><button class="link" type="button" id="mapPlaces">Places & routes</button></div>
         <div class="map-filters"><select aria-label="When" id="mapWhen"></select><select aria-label="Activity" id="mapWhat"></select><select aria-label="Show plans or events" id="mapMode"><option value="all">All</option><option value="dads">Dads</option><option value="calendar">Events</option></select></div>
       </div>
       <div class="scroll" id="guide">
         <header class="masthead">
           <div class="kicker"><span>Your neighborhood guide</span><span>Mt. Lebanon, Pa.</span></div>
-          <h1>Explore Lebo</h1>
+          <h1>Places &amp; routes</h1>
           <p class="dek">Find a place or plan a walk. Tap the map or browse below.</p>
-          <div class="row-btns ux-shortcuts"><button class="btn" type="button" id="uxWeekend">This weekend</button><button class="btn ghost" type="button" id="uxPlay">Playgrounds</button><button class="btn ghost" type="button" id="uxWalk">Walking routes</button></div><div class="facts" id="facts"></div>
+          <div class="row-btns ux-shortcuts"><button class="btn" type="button" id="uxWeekend">Event map</button><button class="btn ghost" type="button" id="uxPlay">Saved places</button><button class="btn ghost" type="button" id="uxWalk">Directions</button></div><div class="facts" id="facts"></div>
         </header>
         <nav class="toc" id="toc" aria-label="Guide sections"></nav>
         <button type="button" class="explore-category" id="browseNeighborhoods">Neighborhoods <span aria-hidden="true">›</span></button>
@@ -1072,7 +1117,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <button class="btn ghost wide" id="placeMore" type="button" hidden>Show more</button>
           </div>
         </details>
-        <div class="row-btns"><button class="btn" id="addMapPlace" type="button">+ Add a place</button><button class="btn ghost" id="savedMapPlaces" type="button">Saved places</button></div>
+        <div class="row-btns"><button class="btn ghost" id="addMapPlace" type="button">Suggest a place</button><button class="btn ghost" id="savedMapPlaces" type="button">Saved places</button></div>
         <p class="fine">Know a good spot? Add it to the map. <button class="link" id="helpPlaygrounds" type="button">Help fill in playground details →</button></p>
         <details id="communityPlaces" class="explore-tools"><summary>Places added by dads</summary><p class="fine">Reviewed local suggestions. Tap a place to rate it, save it or plan a meetup.</p><button class="link" id="myPlaceSubmissions" type="button">My place submissions</button><div id="communityPlaceList" class="stack"></div></details>
         <details id="southHillsDestinations" class="explore-tools"><summary>Places to go</summary><p class="fine">Find a spot in Lebo and around the region, then invite other dads along.</p><div id="destinationList" class="row-btns" style="display:grid;grid-template-columns:minmax(0,1fr)"></div></details>
@@ -1102,9 +1147,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div id="sections"></div>
         <p class="colophon">Places, buildings, sidewalks and trails from OpenStreetMap contributors. Neighborhood borders from the township's 2017 neighborhood map. Surrounding roads and municipal boundaries from Allegheny County GIS. Featured park boundaries from Allegheny County and Pennsylvania DCNR; Montour routes and trailheads from Montour Trail Council. Full T routes from Pittsburgh Regional Transit GTFS. Relief shading from Terrain Tiles (USGS). Some shops may have moved or closed since they were mapped. <a href="/privacy">Privacy</a></p>
       </div>
-      <div class="scroll" id="exploreCategoryView" hidden><button type="button" class="link neighborhood-back" id="exploreCategoryBack">‹ Explore Lebo</button><h2 id="exploreCategoryTitle" tabindex="-1"></h2><div id="exploreCategoryBody"></div></div>
+      <div class="scroll" id="exploreCategoryView" hidden><button type="button" class="link neighborhood-back" id="exploreCategoryBack">‹ Places & routes</button><h2 id="exploreCategoryTitle" tabindex="-1"></h2><div id="exploreCategoryBody"></div></div>
       <div class="scroll" id="neighborhoodPicker" hidden>
-        <button class="link neighborhood-back" id="neighborhoodPickerBack" type="button">‹ Explore Lebo</button>
+        <button class="link neighborhood-back" id="neighborhoodPickerBack" type="button">‹ Places & routes</button>
         <h2>Neighborhoods</h2>
         <details class="hoods" id="hoods" hidden><summary>Neighborhoods</summary>
           <div class="hoods-head"><span class="lab">Neighborhoods</span><span class="hoods-n" id="hoodsN"></span></div>
@@ -1129,17 +1174,17 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="pane" id="pane-happening">
       <div class="scroll">
         <div class="pane-head"><button id="areaName" type="button" class="link">All Lebo</button><button id="showEventMap" type="button" class="btn ghost">Map</button></div>
-        <div id="localIntro" hidden></div><div id="nextPlan"></div>
-        <div class="local-actions"><button class="btn" id="newPost" type="button">Make a plan</button><button type="button" class="btn ghost" id="localAsk">Ask neighbors</button></div>
-        <div class="local-actions"><button class="local-card" id="localDads" type="button">Find dads</button><button class="local-card" id="localBoard" type="button">Board <small>Local discussions</small></button></div>
-        <div id="localTopic"></div>
-        <div class="seg hp-mode" role="group" aria-label="Browse plans or calendar"><button class="seg-b" id="hpAll" type="button">All</button><button class="seg-b on" id="hpDads" type="button" aria-pressed="true">Dads’ plans</button><button class="seg-b" id="hpCalendar" type="button" aria-pressed="false">Local calendar</button></div>
-        <details class="hp-search-tools"><summary>Search & filters</summary><div class="hp-search"><input class="search" id="hpQ" type="search" placeholder="Search events, places and plans" autocomplete="off" aria-label="Search what's happening"></div>
+        <div id="localIntro" hidden><h2>Meet dads near you.</h2><p>Browse local events or sign in with an invitation to meet neighbors and make plans.</p><div class="row-btns"><button type="button" class="btn" data-signin>I have an invite</button><button type="button" class="link" id="needInvite">Need an invite?</button></div></div>
+        <div id="nextPlan"></div>
+        <div class="home-cta" hidden><button class="btn" id="newPost" type="button">＋ Make a plan</button></div>
+        <section id="neighborHub" hidden><div id="gettingStarted" hidden><div class="gs-hello" id="gsHello"></div><button class="link" id="dismissGettingStarted" type="button">Dismiss</button></div><div class="topline"><h3>Neighborhood posts</h3><button class="link" id="localBoard" type="button">See all</button></div><div id="localTopic"></div><button type="button" class="link" id="localAsk">＋ Ask a question</button></section>
+        <div class="seg hp-mode" role="group" aria-label="Browse plans or calendar"><button class="seg-b" id="hpAll" type="button">Nearby</button><button class="seg-b on" id="hpDads" type="button" aria-pressed="true">Dads’ plans</button><button class="seg-b" id="hpCalendar" type="button" aria-pressed="false">Local calendar</button></div>
+        <div class="filter-line"><div id="quickDates" role="group" aria-label="Quick dates"></div><button type="button" id="openFilters" class="link" aria-expanded="false">Filters</button></div><div class="hp-search-tools" hidden><div class="hp-search"><input class="search" id="hpQ" type="search" placeholder="Search events, places and plans" autocomplete="off" aria-label="Search what's happening"></div>
         <div class="hp-filters">
           <div class="chips-row" id="hpWhen" role="group" aria-label="When"></div>
           <details class="ux-filter-box"><summary id="hpFilterLabel">Filters</summary><p class="fine">Activity</p><div class="chips-row" id="hpWhat" role="group" aria-label="What"></div><p class="fine">Source</p><div class="chips-row" id="hpFrom" role="group" aria-label="From"></div></details>
         </div>
-        </details><p class="fine" id="hpHealth" role="status"></p><button class="link" id="hpRetry" type="button" hidden>Retry calendars</button><p class="hp-count" id="hpCount"></p>
+        </div><p class="fine" id="hpHealth" role="status"></p><button class="link" id="hpRetry" type="button" hidden>Retry calendars</button><p class="hp-count" id="hpCount"></p>
         <div class="gate gate-mini" data-gate></div>
         <p class="fine" id="dadFeedStatus" role="status" hidden></p><button type="button" class="link" id="dadFeedRetry" hidden>Retry plans</button><div class="signed-in" hidden><ul class="posts" id="postList" hidden></ul></div>
         <ul class="town-list" id="hpFeed"><li class="dads-empty">Loading what's happening…</li></ul>
@@ -1152,12 +1197,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="pane" id="pane-board" hidden>
       <div class="scroll">
         <div id="boardList">
-          <div class="pane-head"><h2>Board</h2><button class="btn" id="newThread" type="button" hidden>+ Post</button></div>
+          <button type="button" class="link" id="postsBack">‹ Home</button><div class="pane-head"><h2>Neighborhood posts</h2><button class="btn" id="newThread" type="button" hidden>+ Post</button></div>
           <div class="gate" data-gate></div>
           <div class="signed-in" hidden>
             <div class="cats" id="boardCats"></div>
             <div class="board-tools">
-              <input class="search" id="boardQ" type="search" placeholder="Search the board" autocomplete="off" aria-label="Search Board posts">
+              <input class="search" id="boardQ" type="search" placeholder="Search posts" autocomplete="off" aria-label="Search Board posts">
               <label class="mini-tog"><input type="checkbox" id="boardNear"> My neighborhoods</label>
               <label class="mini-tog"><input type="checkbox" id="boardOpen"> Open only</label>
             </div>
@@ -1165,7 +1210,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           </div>
         </div>
         <div id="threadView" hidden>
-          <button class="link back" id="threadBack" type="button">‹ Board</button>
+          <button class="link back" id="threadBack" type="button">‹ Neighborhood posts</button>
           <article class="thread-full" id="threadFull"></article>
           <ul class="replies" id="replyList"></ul>
           <div class="pics" id="replyPics"></div>
@@ -1184,7 +1229,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div id="inboxView">
           <div class="pane-head"><h2>Messages</h2></div>
           <ul class="convos" id="convoList"></ul><button class="btn ghost wide" id="inboxMore" type="button" hidden>Load more conversations</button>
-          <p class="fine">Message a friend from Friends, or anyone about their Board post. Only the two of you can read a conversation. The organizer can't read messages, and only sees one if it's reported.</p>
+          <p class="fine"><button class="link" type="button" id="messageFriend">Choose a friend</button> or message a neighbor from their post. Only the two of you can read a conversation. The organizer can't read messages, and only sees one if it's reported.</p>
         </div>
         <div id="chatView" hidden>
           <div class="chat-head"><button class="link back" id="chatBack" type="button">‹ Messages</button><button class="chat-who" id="chatWho" type="button" aria-label="Open their profile"><span class="mini-face" id="chatFace"></span><b id="chatName"></b></button><button class="link" id="chatAbout" type="button" hidden></button></div>
@@ -1240,12 +1285,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="pane" id="pane-notifs" hidden>
       <div class="scroll">
         <div class="pane-head"><h2>Notifications</h2><button class="link" id="notifSetBtn" type="button">Settings</button></div><button class="link" id="notifReadAll" type="button">Mark all as read</button>
-        <div class="card push-card" id="pushCard" hidden></div>
         <div class="card" id="notifSettings" hidden>
+          <div class="card push-card" id="pushCard" hidden></div>
           <h3>What to tell you about</h3>
-          <p class="fine">Pick who it's from. Each choice includes the ones before it, so "My neighborhood" also covers friends. These apply to this list and to phone alerts.</p>
+          <p class="fine">“Friends + nearby” includes friends anywhere and your chosen neighborhoods. Choose who you hear from here and on your phone.</p>
           <div id="notifPrefs"></div>
-          <p class="fine" id="noHoodNote" hidden>Choose a neighborhood below to use "My neighborhoods." No home address is needed.</p>
+          <p class="fine" id="noHoodNote" hidden>Choose neighborhoods below to include nearby activity. No home address is needed.</p>
           <h3 class="hoods-h">Your neighborhoods</h3>
           <p class="fine" id="hoodsNote"></p>
           <div class="chips" id="alsoHoods"></div>
@@ -1257,12 +1302,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <!-- FRIENDS -->
     <div class="pane" id="pane-friends" hidden>
       <div class="scroll">
-        <div class="pane-head"><h2>Dads</h2><button class="btn" id="inviteBtn" type="button" hidden>Invite a dad</button></div>
+        <div class="pane-head"><h2>Dads</h2><button class="btn" id="inviteBtn" type="button" hidden>Invite to Lebo Dads</button></div>
         <div class="gate" data-gate></div>
         <div class="signed-in" hidden>
           <div class="block" id="reqWrap" hidden><h3>Requests</h3><ul class="people" id="frIncoming"></ul></div>
-          <details class="ux-filter-box"><summary>Your friends</summary><ul class="people" id="frList"></ul><p class="fine" id="frOutgoing"></p></details>
-          <p class="fine" id="memberDiscoveryState"></p><button class="link" id="memberDiscoveryEdit" type="button">Review my discovery settings</button><div class="block"><h3>Find dads</h3><p class="fine">Filter by neighborhood, shared interests, schools or kids’ ages. Choose several options within a filter; combine filters to narrow the list.</p><div class="row-btns"><button class="btn ghost" id="frMyHoods" type="button">My neighborhoods</button><button class="btn ghost" id="frMyInterests" type="button">My interests</button><button class="link" id="frClear" type="button">Clear filters</button></div>
+          <div class="seg" id="dadsTabs"><button class="seg-b on" id="dadsNearby" type="button" aria-pressed="true">Find dads</button><button class="seg-b" id="dadsFriends" type="button" aria-pressed="false">Friends</button></div>
+          <div id="friendsPanel" hidden><input class="search" id="friendSearch" type="search" placeholder="Search friends" aria-label="Search friends"><ul class="people" id="frList"></ul><div id="frOutgoing"></div></div>
+          <div class="block" id="findPanel"><div class="row-btns"><button class="btn ghost" id="frMyHoods" type="button">My neighborhoods</button><button class="btn ghost" id="frMyInterests" type="button">My interests</button><button class="link" id="frClear" type="button">Clear filters</button></div>
             <input class="search" id="frSearch" type="search" placeholder="Search names, schools, interests…" autocomplete="off" aria-label="Search members">
             <details class="ux-filter-box" id="memberFilters"><summary id="memberFilterLabel">Filter dads</summary><div class="filters">
               <details class="mdrop" id="fHood" data-ph="Any neighborhood" data-one="neighborhood"><summary class="search fsel"></summary><div class="mdrop-list"></div></details>
@@ -1275,7 +1321,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <p class="fine" id="frHint" role="status" aria-live="polite"></p>
             <ul class="people" id="frResults"></ul>
             <div class="pager" id="frPager" hidden><button class="btn ghost" id="frPrev" type="button">‹ Prev</button><span id="frPage"></span><button class="btn ghost" id="frNext" type="button">Next ›</button></div>
-            <p class="fine">Only dads who turned on "Let dads find me" show up. Kids' ages, schools and interests show only if they chose to share them with members.</p>
+            <p class="fine" id="memberDiscoveryState"></p><button class="link" id="memberDiscoveryEdit" type="button">Who can find me?</button>
           </div>
         </div>
       </div>
@@ -1283,18 +1329,18 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
     <!-- YOU -->
     <div class="pane" id="pane-you" hidden>
-      <div class="scroll"><button class="link" id="aboutLebo" type="button">What is Lebo Dads?</button><div class="block" id="accountPlans"><h2>My plans</h2><div id="planInvites"></div><p class="fine" id="myPlansState"></p><div class="seg" id="myPlansTabs" data-filter="joined"><button class="seg-b" type="button" data-my="joined">Joining</button><button class="seg-b" type="button" data-my="hosted">Hosting</button><button class="seg-b" type="button" data-my="saved">Saved</button></div><button class="link" type="button" id="myPlansRetry">Refresh my plans</button><ul class="town-list" id="savedPlans"></ul></div>
+      <div class="scroll"><button class="link" id="aboutLebo" type="button">What is Lebo Dads?</button><div class="block" id="accountPlans"><h2>My plans</h2><div id="planInvites"></div><p class="fine" id="myPlansState"></p><div class="seg" id="myPlansTabs" data-filter="upcoming"><button class="seg-b" type="button" data-my="upcoming">Upcoming</button><button class="seg-b" type="button" data-my="hosted">Hosting</button><button class="seg-b" type="button" data-my="past">Past</button></div><button class="link" type="button" id="myPlansRetry" hidden>Retry</button><ul class="town-list" id="savedPlans"></ul></div>
         <div class="gate" data-gate></div>
         <div class="signed-in" hidden>
-          <div class="card" id="gettingStarted" hidden><div class="gs-hello" id="gsHello" hidden></div><h3>Make yourself at home</h3><p class="fine">A few optional ways to get connected. No rush.</p><ul id="gettingStartedItems"></ul><button class="link" id="dismissGettingStarted" type="button">Dismiss checklist</button></div><div class="card" id="localProfileHelp" hidden><p>Make Lebo Dads useful for you: choose your neighborhoods and add an interest so you can find relevant people and plans.</p><div class="row-btns"><button class="btn ghost" id="setupNeighborhoods" type="button">Choose neighborhoods</button><button class="btn ghost" id="setupInterests" type="button">Add interests</button></div></div><p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
+          <p class="fine" id="profileSaveStatus" role="status" aria-live="polite"></p><button class="link" id="profileSaveRetry" type="button" hidden>Retry saving changes</button>
           <div class="hh-prompt" id="hhPrompt" hidden><span id="hhPromptText"></span><div class="row-btns"><button class="btn" id="hhJoin" type="button">Join household</button><button class="btn ghost" id="hhNo" type="button">Not now</button></div></div>
           <div class="profile">
             <div class="face-wrap"><div class="face" id="youFace"></div><button class="face-edit" id="photoBtn" type="button" aria-label="Change profile photo">✎</button></div>
-            <div class="profile-txt"><input class="name-in" id="meName" maxlength="40" aria-label="Your name"><span class="fine" id="youSub"></span><span class="row-btns"><button class="link" id="photoBtn2" type="button">Change photo</button><button class="link danger" id="photoRemove" type="button" hidden>Remove photo</button></span></div>
+            <div class="profile-txt"><input class="name-in" id="meName" maxlength="40" aria-label="Your name"><span class="fine" id="youSub"></span><span class="row-btns"><button hidden class="link" id="photoBtn2" type="button">Change photo</button><button class="link danger" id="photoRemove" type="button" hidden>Remove photo</button></span></div>
           </div>
 
           <details class="card you-setting" id="youNeighborhoods"><summary><h3>My neighborhoods</h3></summary>
-            <p class="fine">Choose neighborhoods you spend time in for member and Board filters and local alerts. No home address is needed.</p>
+            <p class="fine">Your home neighborhood helps dads find you. Follow nearby areas for plans and posts. No street address needed.</p>
             <div id="profileAreas" class="area-editor"></div><p class="fine" id="profileHoodNote"></p><div class="chips" id="profileHoods"></div><p class="fine" id="mobileVersion" hidden></p>
           </details>
           <details class="card you-setting">
@@ -1305,11 +1351,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           </details>
 
           <details class="card you-setting">
-            <summary id="youFamilySummary"><h3>Family & interests</h3></summary>
+            <summary id="youFamilySummary"><h3>Interests & family</h3></summary>
             <p class="nudge" id="meNudge" hidden></p>
             <span class="sublab">Kids' ages <small>(age ranges only, never names or birthdays)</small></span>
             <div class="chips" id="meKids"></div>
-            <span class="sublab">Kids' schools <small>(household members can edit; visibility follows Who sees this below)</small></span>
+            <span class="sublab">Kids' schools <small>(household members can edit; visibility follows each profile’s settings)</small></span>
             <div class="chips" id="meSchools"></div>
             <span class="sublab">Kids' activities</span>
             <div class="chips" id="meActs"></div>
@@ -1320,18 +1366,18 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <label class="sublab" for="meAbout">About you</label><input class="search" id="meAbout" maxlength="160" placeholder="One line about you (optional), e.g. Coaching U8 soccer this fall">
             <span class="sublab">Useful details <small>(optional)</small></span>
             <div class="prompts" id="mePrompts"></div>
-            <span class="sublab">Who sees this</span>
+            <span class="sublab" id="visLabel">Who sees your details?</span>
             <div class="seg" id="meVis"><button class="seg-b" type="button" data-v="members">Members who can find me</button><button class="seg-b" type="button" data-v="friends">Friends only</button></div>
           </details>
 
           <details class="card you-setting">
             <summary id="youPrivacySummary"><h3>Privacy</h3></summary>
             <label class="sw-row"><span><b>Let dads find me</b><small>Other members can find you by name and neighborhood to send a friend request. Never your address.</small></span><input type="checkbox" class="switch" id="meDisc"></label>
-            <div class="seen" id="seenBy"></div>
+            <div class="seen" id="seenBy"></div><button type="button" class="link" id="listBlocks">Blocked dads</button><div id="blockedList" role="status"></div>
           </details>
 
           <details class="card you-setting">
-            <summary><h3>Household</h3></summary>
+            <summary><h3>Household</h3></summary><p class="fine">People in this household share the saved address and kids’ details. Each account has its own friends and profile visibility.</p>
             <ul class="people" id="hhList"></ul>
             <div class="row-btns"><button class="btn ghost" id="hhInvite" type="button">Add someone you live with</button><button class="link" id="hhLeave" type="button" hidden>Leave household</button></div>
           </details>
@@ -1407,6 +1453,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   <div class="modal" id="areaModal" hidden role="dialog" aria-modal="true" aria-labelledby="areaTitle"><div class="modal-card">
 <button class="x" type="button" data-close aria-label="Close">×</button><h2 id="areaTitle">Where do you want to look?</h2><div id="areaList"></div>
 <button class="link" id="editAreas" type="button">Edit my neighborhoods</button></div></div>
+<div class="modal" id="connectModal" hidden role="dialog" aria-modal="true" aria-labelledby="connectTitle"><div class="modal-card">
+<button class="x" type="button" data-close aria-label="Close">×</button>
+<h2 id="connectTitle"></h2><label class="lab" for="connectNote">Private introduction · Optional</label>
+<textarea class="search" rows="3" maxlength="200" id="connectNote" placeholder="Hi! We’re often at the playground on Saturdays. Want to join us?"></textarea>
+<p class="fine">Only this dad will get your note. Once he accepts you can message each other.</p><button type="button" class="btn wide" id="connectSend">Send friend request</button></div></div>
 <div class="modal" id="arrivalModal" hidden role="dialog" aria-modal="true" aria-labelledby="arrivalTitle"><div class="modal-card">
 <button class="x" type="button" data-close aria-label="Close">×</button>
 <p class="kicker">Meeting spot</p><h2 id="arrivalTitle"></h2><div id="arrivalOptions" class="stack"></div>
@@ -1421,7 +1472,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <button class="x" type="button" data-close aria-label="Close">×</button>
       <div class="step" data-step="start">
         <div class="face ob-inviter" id="inviteBanner" hidden></div>
-        <h2 id="authTitle">Sign in to Lebo Dads</h2>
+        <h2 id="authTitle">Sign in to Lebo Dads</h2><p class="fine" id="inviteDisclosure" hidden>Joining through this invitation adds the person who invited you as a friend.</p>
         <p class="dek-s">Plans, neighbors and the dads down the street.</p>
         <div id="gbtn" class="gbtn"></div>
         <button class="btn ghost wide" id="emailOr" type="button">Continue with email</button>
@@ -1445,7 +1496,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="row-btns"><button class="link" id="codeBack" type="button">Use a different email</button><button class="link" id="codeResend" type="button">Send a new code</button></div>
       </div>
       <div class="step" data-step="name" hidden>
-        <div class="ob-dots" aria-label="Step 1 of 3"><b class="on"></b><b></b><b></b></div>
+        <div class="ob-dots" aria-label="Step 1 of 2"><b class="on"></b><b></b></div>
         <h2>What should dads call you?</h2>
         <p class="dek-s">First name and last initial works great.</p>
         <div class="ob-photo"><div class="face" id="obFace"></div><button class="btn ghost" id="obPhoto" type="button">Add a photo</button></div>
@@ -1455,9 +1506,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <p class="fine ob-center">By continuing, you agree to keep it neighborly.</p>
       </div>
       <div class="step" data-step="local" hidden>
-        <div class="ob-dots" aria-label="Step 2 of 3"><b class="on"></b><b class="on"></b><b></b></div>
+        <div class="ob-dots" aria-label="Step 2 of 2"><b class="on"></b><b class="on"></b></div>
         <h2>My neighborhoods</h2><div id="obAreas" class="area-editor"></div>
-        <p class="dek-s">Look up your street or choose on the map to find plans and dads nearby.</p>
+        <details class="ux-filter-box" id="obLookup"><summary>Not sure which neighborhood?</summary>
         <input type="hidden" id="obNeighborhood">
         <label class="lab" for="obHoodAddr">Your street <small>· optional</small></label>
         <input class="search big-in" id="obHoodAddr" type="search" placeholder="House number and street" autocomplete="off">
@@ -1465,20 +1516,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <p class="ob-hood" id="obNeighborhoodName" hidden></p>
         <p class="fine">Only the neighborhood is saved, never your address.</p>
         <button class="btn ghost wide" id="obChooseNeighborhood" type="button">Choose on the map</button>
-        <p class="fine">Tap anywhere in your neighborhood—not necessarily your house.</p>
-        <span class="sublab">Kids’ ages <small>· optional</small></span>
-        <div class="chips" id="obLocalKids"></div>
-        <label class="sw-row ob-find"><span><b>Show me in Dads</b><small>Your name and neighborhood only.</small></span><input type="checkbox" class="switch" id="obDisc" checked></label>
-        <button class="btn wide" id="obLocalNext" type="button">Continue</button>
-      </div>
-      <div class="step" data-step="alerts" hidden>
-        <div class="ob-dots" aria-label="Step 3 of 3"><b class="on"></b><b class="on"></b><b class="on"></b></div>
-        <div class="ob-bell" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
-        <h2 class="ob-center">Don’t miss a plan</h2>
-        <p class="dek-s ob-center">We’ll let you know when a friend messages you or someone joins your plan. Quiet from 9 p.m. to 8 a.m.</p>
-        <p class="err" id="obPushError" hidden></p>
-        <button class="btn wide" id="obAlertsOn" type="button">Turn on alerts</button>
-        <button class="link ob-center" id="obNotNow" type="button">Not now</button>
+        <p class="fine">Tap any point inside your neighborhood.</p></details>
+        <label class="sw-row ob-find"><span><b>Show me in Dads</b><small>Members can find your name, photo and home neighborhood and send a friend request.</small></span><input type="checkbox" class="switch" id="obDisc" checked></label>
+        <button class="btn wide" id="obLocalNext" type="button">See what’s nearby</button>
       </div>
     </div>
   </div>
@@ -1495,7 +1535,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   <div class="modal" id="inviteModal" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
     <div class="modal-card">
       <button class="x" type="button" data-close aria-label="Close">×</button>
-      <h2 id="invTitle">Invite a dad</h2>
+      <h2 id="invTitle">Invite to Lebo Dads</h2>
       <p class="dek-s" id="invDek">They'll join Lebo Dads and start out as your friend.</p>
       <form id="invEmailForm" class="stack">
         <label class="lab" for="invEmail">Their email</label>
@@ -1528,7 +1568,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   <div id="planDetailBody" class="ev-meta"></div>
   <div id="evFriends" class="ev-friends" hidden></div>
   <div id="evStatus" class="ev-status" hidden></div>
-  <div id="planDetailActions" class="ev-actions"></div>
+  <div id="planDetailActions" class="ev-actions"></div><div id="planContext" class="fine"></div>
   <div id="evCal" class="ev-cal" hidden></div>
   <p id="evAbout" class="ev-about" hidden></p>
   <div id="planCancelBox" hidden><label for="planCancelReason">Let people know why (optional)</label><input class="search" id="planCancelReason" maxlength="300"><button class="btn danger" id="planConfirmCancel" type="button">Cancel this plan and notify everyone</button></div>
@@ -1555,7 +1595,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
    <button class="go-opt" type="button" role="radio" data-gvis="selected"><span class="go-dot" aria-hidden="true"></span><span><b>Friends I pick</b><small>Choose from your friends</small></span></button>
    <div id="goFriends" hidden><label class="ev-sr" for="goFriendSearch">Find friends</label><input id="goFriendSearch" class="search" type="search" placeholder="Search friends"><div id="goFriendList"></div></div>
    <button class="go-opt" type="button" role="radio" data-gvis="public"><span class="go-dot" aria-hidden="true"></span><span><b>Everyone on Lebo Dads</b><small>Any member can see it and join you</small></span></button>
-   <button class="go-opt" type="button" role="radio" data-gvis="me"><span class="go-dot" aria-hidden="true"></span><span><b>Just me</b><small>In My plans. Nobody is told.</small></span></button>
+   <button class="go-opt" type="button" role="radio" data-gvis="me"><span class="go-dot" aria-hidden="true"></span><span><b>Go privately</b><small>Only you see this in My plans.</small></span></button>
   </div>
   <div id="goNoteBox" hidden><label class="ev-sr" for="goNote">Add a note (optional)</label><textarea id="goNote" class="search" rows="2" maxlength="300" placeholder="Add a note (optional): bringing the kids, meet by the tree?"></textarea></div>
   <p class="fine" id="goSignInNote" hidden>Sign in to tell other dads. “Just me” works without an account.</p>
@@ -1569,7 +1609,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <div class="modal" id="sendModal" hidden role="dialog" aria-modal="true" aria-labelledby="sendTitle">
  <div class="modal-card send-card">
   <div class="ev-head"><div class="ev-head-text"><h2 id="sendTitle">Send to dads</h2></div><button class="ev-icon ev-close" type="button" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="send-item" id="sendItem"></div>
+  <div class="send-item" id="sendItem"></div><p class="fine" id="sendExplain"></p>
   <label class="ev-sr" for="sendSearch">Search friends</label><input id="sendSearch" class="search" type="search" placeholder="Search friends">
   <div id="sendList" class="send-list"></div>
   <label class="ev-sr" for="sendNote">Add a message</label><input id="sendNote" class="search" maxlength="500" placeholder="Add a message (optional)">
@@ -1597,7 +1637,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <label class="lab" for="pfBody">Details (optional)</label><textarea class="search" id="pfBody" maxlength="500" rows="3" placeholder="Details (optional)"></textarea>
         <div id="pfWhenJoin" class="when"><span class="lab">For the next</span><div class="seg" id="pfHours"><button class="seg-b" type="button" data-h="1">1 hr</button><button class="seg-b on" type="button" data-h="2">2 hrs</button><button class="seg-b" type="button" data-h="3">3 hrs</button><button class="seg-b" type="button" data-h="4">4 hrs</button></div></div>
         <div id="pfWhenEvent" class="when" hidden><label class="lab" for="pfStart">Starts</label><input class="search" id="pfStart" type="datetime-local"><span class="lab">Lasts</span><div class="seg" id="pfDur"><button class="seg-b" type="button" data-d="1">1 hr</button><button class="seg-b on" type="button" data-d="2">2 hrs</button><button class="seg-b" type="button" data-d="3">3 hrs</button><button class="seg-b" type="button" data-d="4">4 hrs</button></div></div>
-        <label id="pfRepeatWrap" class="stack" hidden>Repeat<select class="search" id="pfRepeat"><option value="1">Once</option><option value="4">Weekly for 4 weeks</option><option value="8">Weekly for 8 weeks</option></select></label><div class="row-btns"><button class="link" id="planTimingBack" type="button">Change now / later</button><button class="btn wide" id="cmpNext1" type="button">Next: where</button></div>
+        <label id="pfRepeatWrap" class="stack" hidden>Repeat · Each date is edited separately<select class="search" id="pfRepeat"><option value="1">Once</option><option value="4">Weekly for 4 weeks</option><option value="8">Weekly for 8 weeks</option></select></label><div class="row-btns"><button class="link" id="planTimingBack" type="button">Change now / later</button><button class="btn wide" id="cmpNext1" type="button">Next: where</button></div>
       </div>
       <div class="step" data-step="where" hidden>
         <p class="stepper" id="cmpStep2">2 of 3</p>
@@ -1607,7 +1647,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="choice-grid">
           <button class="choice" type="button" id="pfDrop"><b>Drop a pin</b><small>Choose the exact meeting spot on the map</small></button>
         </div>
-        <input class="search" id="pfDropLabel" maxlength="60" placeholder="Name the spot (for a dropped pin)" hidden>
+        <input class="search" id="pfDropLabel" maxlength="60" placeholder="Exact spot, e.g. playground by the swings" hidden>
         <p class="ok" id="pfPlaceNow" hidden></p>
         <div class="row-btns"><button class="btn wide" id="cmpNext2" type="button">Next: who sees it</button><button class="link" id="cmpBack2" type="button">Back</button></div>
       </div>
@@ -1618,9 +1658,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           <button class="choice" type="button" data-vis="friends"><b>All my friends</b><small id="planFriendCount"></small></button>
           <button class="choice" type="button" data-vis="public" id="pfPublic"><b>All Lebo Dads</b><small>Visible to every member.</small></button>
         </div>
-        <button class="choice wide" type="button" data-vis="neighborhoods" id="pfNeighborhoods"><b>My neighborhoods</b><small>Members who live in or follow these areas · <span id="planNeighborhoodNames"></span></small></button>
+        <button class="choice wide" type="button" data-vis="neighborhoods" id="pfNeighborhoods"><b>Choose neighborhoods</b><small>Any member who selects these areas can see your pin · <span id="planNeighborhoodNames"></span></small></button>
         <div id="planAreaChecks"></div><button class="choice wide" type="button" data-vis="selected"><b>Specific friends</b><small>Only the people you choose, plus you.</small></button><div id="planSelectedFriends" hidden><label for="planFriendSearch">Find friends to invite</label><input id="planFriendSearch" class="search" type="search"><div id="planFriendList"></div></div><p class="fine" id="pfPublicNote" hidden>Everyone in this audience can see your exact pin. Hosting at home? Choose specific friends.</p>
-        <div class="review" id="cmpReview"></div>
+        <div class="review" id="cmpReview"></div><div class="row-btns"><button type="button" class="link" id="reviewTime">Edit plan & time</button><button type="button" class="link" id="reviewSpot">Edit location</button></div>
+        <label id="pinConfirm" class="plan-friend" hidden><input type="checkbox" id="pinConsent">I’m comfortable sharing this exact location with the audience above.</label>
         <p class="err" id="pfErr" hidden></p>
         <div class="row-btns"><button class="btn wide" id="pfSubmit" type="button">Post it</button><button class="link" id="cmpBack3" type="button">Back</button></div>
       </div>
@@ -1630,7 +1671,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   <div class="modal" id="threadModal" hidden role="dialog" aria-modal="true" aria-labelledby="thTitle">
     <div class="modal-card">
       <button class="x" type="button" data-close aria-label="Close">×</button>
-      <h2 id="thTitle">Post to the board</h2>
+      <h2 id="thTitle">New neighborhood post</h2>
       <div class="stack">
         <span class="lab">What kind of post</span>
         <div class="choice-grid three" id="thCats"></div>
@@ -1643,7 +1684,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <span class="lab">Who can see it</span>
         <div class="seg" id="thVis"><button class="seg-b on" type="button" data-v="members">All members</button><button class="seg-b" type="button" data-v="area">Neighborhood</button><button class="seg-b" type="button" data-v="friends">Friends only</button></div>
         <label class="sw-row"><span><b>Show my neighborhood</b><small id="thHoodNote">Helps people nearby. Never your address.</small></span><input type="checkbox" class="switch" id="thHood" checked></label><label class="lab" for="thHoodPick">Neighborhood</label><select class="search" id="thHoodPick"></select>
-        <p class="fine">Don't put your address in the post. Share pickup details directly with the person.</p>
+        <p class="fine">Keep home addresses out of posts. Send private details by message.</p>
         <p class="err" id="thErr" hidden></p>
         <button class="btn wide" id="thPost" type="button">Post</button>
       </div>
@@ -2725,7 +2766,7 @@ function openExploreScreen(screen = 'root', record = true) {
     document.getElementById('exploreCategoryBody').replaceChildren(node);
     target = document.getElementById('exploreCategoryView');
   }
-  target.hidden = false; target.scrollTop = exploreScroll.get(screen) || 0; document.getElementById('exploreCategoryBack').textContent = screen.startsWith('destinations:') ? '‹ Places to go' : screen.startsWith('hoodplaces:') ? '‹ Neighborhood' : '‹ Explore Lebo';
+  target.hidden = false; target.scrollTop = exploreScroll.get(screen) || 0; document.getElementById('exploreCategoryBack').textContent = screen.startsWith('destinations:') ? '‹ Places to go' : screen.startsWith('hoodplaces:') ? '‹ Neighborhood' : '‹ Places & routes';
   if (curTab !== 'explore') showTab('explore', false);
   if (record && (history.state?.leboTab !== 'explore' || history.state?.exploreScreen !== screen)) history.pushState({ leboTab: 'explore', exploreScreen: screen }, '', '#tab=explore&view=' + encodeURIComponent(screen));
   dirty = true;
@@ -2898,7 +2939,7 @@ function localAreas(){
 }
 function localName(){
  const areas=localAreas();
- return areas.length>1?'My neighborhoods':areas[0]||'All Lebo';
+ return areas.length>1?areas[0]+' + '+(areas.length-1):areas[0]||'All Lebo';
 }
 function eventArea(e){
  if(e.x==null||e.y==null)return '';
@@ -2925,20 +2966,37 @@ function localHome(){
  const signed=!!DADS.me,who=DADS.me?.id||null;
  if(neighborhood.owner!==who){
    neighborhood.owner=who;neighborhood.scope='mine';neighborhood.lastRefresh=0;neighborhood.lastStats=0;neighborhood.topicRequest++;
+   $d('friendSearch').value='';$d('frSearch').value='';$d('blockedList').replaceChildren();
    $d('localTopic').replaceChildren();$d('planInvites').replaceChildren();
    HP.mode='all';Object.assign(HP,{q:'',what:'all',from:'all',when:'any'});$d('hpQ').value='';
  }
  for(const id of ['areaName','mapArea'])$d(id).textContent=localName()+' ▾';
- $d('localDads').textContent=localAreas().length?'Dads nearby':'Find dads';
  $d('localIntro').hidden=signed;
- $d('localIntro').innerHTML='<h2>Get to know the dads next door.</h2><p>Browse local events and places. Open an invitation from a member to meet dads or make plans.</p>';
- $d('newPost').parentElement.hidden=!signed;$d('localDads').parentElement.hidden=!signed;
+ $d('newPost').parentElement.hidden=!signed;
+ $d('neighborHub').hidden=!signed||HP.mode!=='all';
  $d('badgeBoard').hidden=!signed||$d('badgeBoard').hidden;
- $d('nextPlan').replaceChildren();
+ const box=$d('nextPlan');box.replaceChildren();
  if(!signed)return;
- const next=DADS.posts.filter(p=>p.imGoing||p.mine||p.invitation==='pending').sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt))[0];
- if(next)addLocalCard($d('nextPlan'),(next.mine?'Hosting':next.imGoing?'You’re going':'You’re invited')+' · '+next.title,when(next)+' · '+next.place,()=>openPlanDetail(next.id),true);
- else if(!myHoods().length)addLocalCard($d('nextPlan'),'Choose my neighborhoods','See plans and dads nearby. No address required.',openNeighborhoodPreferences,true);
+ const commitments=DADS.posts.filter(p=>!p.cancelled&&Date.parse(p.endsAt)>Date.now())
+   .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+ const urgent=commitments.find(p=>(p.mine||p.imGoing)&&Date.parse(p.startsAt)-Date.now()<3600000);
+ const invitations=commitments.filter(p=>p.invitation==='pending');
+ const next=urgent||invitations[0];
+ if(next){
+   const label=urgent?(next.mine?'Hosting soon':'Coming up'):next.author.name+' invited you';
+   addLocalCard(box,next.title,[when(next),next.place].filter(Boolean).join(' · '),()=>openPlanDetail(next.id),true);
+   const card=box.firstElementChild,b=document.createElement('span');
+   b.className='ux-overline';b.textContent=label;card.prepend(b);
+   if(urgent&&next.x!=null)box.append(localButton('Directions',async()=>{
+     await openPlanDetail(next.id);
+     if(PLAN.id===next.id)$d('planDetailActions').querySelector('[data-ev=navigate]')?.click();
+   },'btn next-directions'));
+   const more=invitations.length-(urgent?0:1);
+   if(more)box.append(localButton('View '+more+(urgent?'':' more')+' invitation'+(more>1?'s':''),()=>showTab('plans'),'link'));
+ }else if(!myHoods().length){
+   addLocalCard(box,'Choose my neighborhoods','See nearby plans and dads. No address needed.',openNeighborhoodPreferences,true);
+ }
+ $d('newPost').classList.toggle('ghost',!!urgent);
 }
 async function loadLocalTopic(){
  const id=++neighborhood.topicRequest,box=$d('localTopic');box.replaceChildren();
@@ -2951,28 +3009,55 @@ async function loadLocalTopic(){
  }catch{}
 }
 function bindHome(){
+ const extra=$d('addMapPlace').parentElement,contribute=extra.nextElementSibling;
+ $d('savedMapPlaces').hidden=true;
+ $d('sections').after($d('communityPlaces'),extra,contribute);
+
+ $d('southHillsDestinations').querySelector('summary').textContent='Around the South Hills';
+ $d('sections').after($d('walkTools'));
  const nav=$d('tabbar'),tab=n=>nav.querySelector('[data-tab="'+n+'"]');
  nav.insertBefore(tab('plans'),tab('you'));
  $d('localBoard').append($d('badgeBoard'));
+ const choices=document.querySelector('.go-opts');choices.prepend(choices.querySelector('[data-gvis=me]'));
  $d('plansPage').append($d('accountPlans'));
+ const family=$d('youFamilySummary').parentElement;
+ $d('meNudge').before($d('visLabel'),$d('meVis'));
+ $d('meVis').after($d('meInterests').previousElementSibling,$d('meInterests'),$d('meOpen').previousElementSibling,$d('meOpen'),$d('meAbout').previousElementSibling,$d('meAbout'));
+ family.after($d('youPrivacySummary').parentElement,$d('openNotifSet').closest('details'),$d('hhList').closest('details'),$d('homeEdit').closest('details'));
+ const help=$d('openIdeas').closest('details'),bugs=$d('openBugs').closest('details');
+ const ideas=$d('openIdeas');help.innerHTML='<summary><h3>Help & feedback</h3></summary>';
+ help.append($d('aboutLebo'),document.createElement('br'),ideas,bugs.querySelector('button'),$d('bugOpenCount'));
+ bugs.remove();
  $d('areaName').onclick=$d('mapArea').onclick=openScope;
  $d('editAreas').onclick=()=>{closeModal('areaModal');openNeighborhoodPreferences()};
- $d('localDads').onclick=()=>showTab('friends');
+ $d('needInvite').onclick=()=>{openAuth();$d('authAskInvite').closest('details').open=true};
+ $d('openFilters').onclick=()=>{
+   const tools=document.querySelector('.hp-search-tools');tools.hidden=!tools.hidden;
+   $d('openFilters').setAttribute('aria-expanded',String(!tools.hidden));
+   if(!tools.hidden)$d('hpFilterLabel').parentElement.open=true;
+ };
+ for(const [key,label] of [['today','Today'],['tomorrow','Tomorrow'],['weekend','Weekend']]){
+    const chip=localButton(label,()=>{HP.when=HP.when===key?'any':key;HP.limit=50;renderFeed()},'chip');
+    chip.dataset.date=key;$d('quickDates').append(chip);
+ }
  $d('localBoard').onclick=()=>{closeThread();$d('boardNear').checked=!!localAreas().length;showTab('board')};
+ $d('postsBack').onclick=()=>showTab('happening');
  $d('localAsk').onclick=()=>{
    if(!DADS.me)return openAuth();
    showTab('board');$d('newThread').click();
    $d('thCats').querySelector('[data-cat="question"]')?.click();
-   if(localAreas().length)$d('thHoodPick').value=localAreas()[0];
+   $d('thHoodPick').value=localAreas().length===1?localAreas()[0]:'';
    $d('thVis').querySelector('[data-v="'+(localAreas().length?'area':'members')+'"]').click();
  };
  $d('hpAll').onclick=()=>chooseHpMode('all');
  $d('showEventMap').onclick=()=>showTab('explore');
  $d('mapToList').onclick=()=>showTab('happening');
- $d('mapPlaces').onclick=()=>{endEventMap();openExploreScreen('root');if(phone())sheetEl.dataset.size='half'};
+ const options=$d('mapOptions');
+ options.onclick=()=>options.setAttribute('aria-expanded',String(options.getAttribute('aria-expanded')!=='true'));
+ $d('mapPlaces').onclick=()=>{options.setAttribute('aria-expanded','false');endEventMap();openExploreScreen('root');if(phone())sheetEl.dataset.size='half'};
  for(const [id,key,options] of [['mapWhen','when',HP_WHEN],['mapWhat','what',HP_WHAT],['mapMode','mode',[]]]){
   const select=$d(id);for(const [value,label] of options)select.add(new Option(label,value));
-  select.onchange=()=>{HP[key]=select.value;HP.limit=50;renderFeed();fitEventMap()};
+  select.onchange=()=>{HP[key]=select.value;if(key==='mode')HP.from='all';HP.limit=50;renderFeed();fitEventMap()};
  }
 }
 // Compute suggested neighbors from the same cells as map selection.
@@ -3007,7 +3092,11 @@ function areaEditor(id,primary,selected){
  box.replaceChildren();box.dataset.user=DADS.me.id;
  const label=document.createElement('label'),sel=document.createElement('select');
  label.textContent='Home neighborhood';sel.id=id+'Home';sel.add(new Option('Choose by name',''));
- for(const name of options)sel.add(new Option(name,name));
+ for(const [group,local] of [['Mt. Lebanon neighborhoods',true],['Nearby towns',false]]){
+   const list=document.createElement('optgroup');list.label=group;
+   for(const name of options)if(!!hd?.names?.includes(name)===local)list.append(new Option(name,name));
+   if(list.children.length)sel.append(list);
+ }
  sel.value=primary||'';label.append(sel);box.append(label);
  const top=[...new Set([...selected,...near])].filter(n=>n!==primary);
  if(primary||top.length){
@@ -3050,11 +3139,21 @@ function filterMap(events){
  neighborhood.groups=[...places.values()];
  $d('mapWhen').value=HP.when;$d('mapWhat').value=HP.what;$d('mapMode').value=HP.mode;
  $d('mapToList').textContent='List · '+events.length;
- $d('showEventMap').textContent='Map · '+[...places.values()].reduce((n,p)=>n+p.items.length,0);
+ const pinCount=[...places.values()].reduce((n,p)=>n+p.items.length,0);
+ $d('showEventMap').textContent='Map · '+pinCount;
+ const note=$d('mapNotice'),hiddenFilters=HP.q||HP.from!=='all';
+ note.replaceChildren();note.hidden=!!pinCount&&!hiddenFilters&&events.length===pinCount;
+ if(!note.hidden){
+   note.append(!events.length?'No matching plans':events.length>pinCount?(events.length-pinCount)+' only in list':'Filtered results');
+   if(hiddenFilters||HP.when!=='any'||HP.what!=='all'||HP.mode!=='all')note.append(localButton('Clear filters',()=>{Object.assign(HP,{mode:'all',when:'any',what:'all',from:'all',q:'',limit:50});store.set('lebo-hp',null);$d('hpQ').value='';renderFeed();fitEventMap()},'link'));
+   else if(localAreas().length)note.append(localButton('See all Lebo',()=>pickScope('all'),'link'));
+   else note.append(localButton('See list',()=>showTab('happening'),'link'));
+ }
  dirty=true;
 }
 function mapActivity(e){
  const t=e.title||'';
+ if(/^(walk|hike|run)\b/i.test(t))return ['Walk','#15674b'];
  if(/story ?time/i.test(t))return ['Story time','#1f6094'];
  if(/playground|playdate/i.test(t))return ['Playground','#1f6094'];
  if(/walk|hike|trail/i.test(t))return ['Walk','#15674b'];
@@ -3114,6 +3213,7 @@ const initialExploreScreen = new URLSearchParams(location.hash.slice(1)).get('vi
 history.replaceState({ leboTab: initialTab || 'happening', exploreScreen: initialExploreScreen }, '');
 addEventListener('popstate', ev => { const tab = ev.state?.leboTab || 'happening'; showTab(tab, false); if (tab === 'explore') { const screen = ev.state?.exploreScreen || 'root'; if (screen.startsWith('hood:')) selectHood(+screen.slice(5), false, false, false); else openExploreScreen(screen, false); } });
 function showTab(name, open = true) {
+  $d('brand').setAttribute('aria-label',name!=='explore'&&phone()?'Home':'Show the whole township');
   endEventMap();const previousTab = curTab; curTab = name;
   $d('app').dataset.screen = name; setMapView(false);
   if (open && previousTab !== name) history.pushState({ leboTab: name }, '', '#tab=' + name);
@@ -3132,17 +3232,19 @@ function showTab(name, open = true) {
   if (name === 'board' && DADS.me) { loadBoard(); apiCall('/api/board/seen', { method: 'POST', body: {} }).then(() => { $d('badgeBoard').hidden = true; }).catch(() => {}); }
   if(phone())sheetEl.dataset.size='full';
   if(name==='explore'){
+    $d('mapOptions').setAttribute('aria-expanded','false');
     neighborhood.map=true;$d('app').dataset.eventMap='true';
     if(phone())sheetEl.dataset.size='peek';
     renderFeed();setTimeout(fitEventMap,330);
   }
   if(name==='happening')renderFeed();
+  if(name==='board')document.querySelector('.tab[data-tab=happening]').classList.add('on');
   if (name !== 'explore' && DADS.me && Date.now()-neighborhood.lastRefresh>10000) refresh();
   if (name === 'friends' && DADS.me) primeFind();
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { showTab(t.dataset.tab); if (t.dataset.tab === 'explore') openExploreScreen('root'); }));
-$d('uxWeekend').onclick = () => { Object.assign(HP, { mode: 'calendar', when: 'weekend', what: 'all', from: 'all', q: '', limit: 50 }); $d('hpQ').value = ''; showTab('happening'); renderFeed(); };
-$d('uxPlay').onclick = () => { openExploreScreen('sec-play'); document.querySelector('#sec-play')?.scrollIntoView({ block: 'start' }); if (phone()) sheetEl.dataset.size = 'full'; };
+$d('uxWeekend').onclick=()=>showTab('explore');
+$d('uxPlay').onclick = () => $d('savedMapPlaces').click();
 $d('uxWalk').onclick = () => { openExploreScreen('walkTools'); $d('dir').scrollIntoView({ block: 'start' }); if (phone()) sheetEl.dataset.size = 'full'; $d('from').focus(); };
 function setMapView(on) {
   if(on)endEventMap();
@@ -3195,7 +3297,7 @@ $d('uxLayout').onclick = () => { if (phone()) sheetEl.dataset.size = sheetEl.dat
 }
 $d('keyToggle').addEventListener('click', () => { const k = $d('key'), o = k.classList.toggle('open'); $d('keyToggle').setAttribute('aria-expanded', String(o)); });
 $d('key').classList.remove('open');
-$d('brand').addEventListener('click', () => { closeSpot(); if (hoodSel != null) selectHood(null); active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); fit(tb); dirty = true; });
+$d('brand').addEventListener('click', () => { if(curTab!=='explore'&&phone()){showTab('happening');return}closeSpot(); if (hoodSel != null) selectHood(null); active = null; SECTIONS.forEach(x => x.chip.classList.remove('on')); fit(tb); dirty = true; });
 
 // ---- one search for places, streets, addresses, neighborhoods ----
 const omni = $d('omni'), omniRes = $d('omniRes');
@@ -3263,7 +3365,7 @@ function closeModal(id) {
   if (trigger?.isConnected && trigger.getClientRects().length && !trigger.closest('[inert]')) trigger.focus();
   else if (modalStack.length) focusModalStep(modalStack.at(-1));
 }
-function dismissModal(m) { if(m.id==='hoodChoiceModal'){finishHoodChooser();return;} if (m.id === 'avatarCropModal') clearAvatarCrop(); if (m.id === 'authModal') { pendingTownAction=null;pendingPlan=false;pendingPlanPlace=null;pendingPlanDetail=null; } if (m.id === 'welcomeModal') store.set('lebo-welcome-hidden', $d('welcomeRemember').checked ? true : null); closeModal(m.id); }
+function dismissModal(m) { if(m.id==='hoodChoiceModal'){finishHoodChooser();return;} if (m.id === 'avatarCropModal') clearAvatarCrop(); if (m.id === 'authModal') { pendingMemberLink=null;pendingTownAction=null;pendingPlan=false;pendingPlanPlace=null;pendingPlanDetail=null; } if (m.id === 'welcomeModal') store.set('lebo-welcome-hidden', $d('welcomeRemember').checked ? true : null); closeModal(m.id); }
 function showWelcome() { $d('welcomeRemember').checked = !!store.get('lebo-welcome-hidden'); openModal('welcomeModal'); }
 $d('aboutLebo').onclick = showWelcome;
 $d('welcomeBrowse').onclick = () => { dismissModal($d('welcomeModal')); showTab('explore'); };
@@ -3279,8 +3381,9 @@ document.addEventListener('keydown', e => {
   }
 });
 const authStep = s => { document.querySelectorAll('#authModal .step').forEach(el => el.hidden = el.dataset.step !== s); if (!$d('authModal').hidden) focusModalStep($d('authModal')); };
-let pendingSetupLink=false, pendingTownAction = null, pendingPlan = false, pendingPlanPlace = null, pendingPlanDetail = null;
+let pendingMemberLink=null,pendingSetupLink=false, pendingTownAction = null, pendingPlan = false, pendingPlanPlace = null, pendingPlanDetail = null;
 function resumeTownAction() {
+  if(pendingMemberLink){const l=pendingMemberLink;pendingMemberLink=null;goLink(l);return true}
   if (pendingPlanDetail) { const id=pendingPlanDetail;pendingPlanDetail=null;openPlanDetail(id);return true; }
   if (pendingPlan) { pendingPlan = false; const place = pendingPlanPlace; pendingPlanPlace = null; showTab('happening'); $d('newPost').click(); if (place) prefillPlanPlace(place); return true; }
   const id = pendingTownAction; pendingTownAction = null; if (id == null) return false;
@@ -3322,7 +3425,7 @@ async function dadsInit() {
   setInterval(() => { if (DADS.me && !document.hidden) { dmUnread(); notifUnread(); if (curTab === 'messages' && !DM.open) loadInbox(); if (curTab === 'notifs') loadNotifs(); } }, 20000);
   if (DADS.me) { pushResync(); if(DADS.me.onboarded)goFromHash(); else if(/[#&]go=/.test(location.hash))pendingSetupLink=true; } else if (/[#&]go=/.test(location.hash)) goFromHash();
   if (!DADS.me) renderFeed();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && DADS.me) { dmUnread(); notifUnread(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && DADS.me) { dmUnread(); notifUnread(); if(curTab==='plans')syncAccountPlans();if(curTab==='happening')refresh(); } });
 }
 $d('authAskInvite').onclick = async () => { const text = 'Can you send me an invitation to Lebo Dads? ' + (window.LEBO_NATIVE?.publicUrl || location.origin);
   try { await navigator.clipboard.writeText(text); toast('Invite request copied. Paste it in a message to a member you know.'); }
@@ -3331,7 +3434,7 @@ $d('authAskInvite').onclick = async () => { const text = 'Can you send me an inv
 async function openAuth() {
   $d('authErr').hidden = true; authStep('start'); openModal('authModal');
   const inv = store.get('lebo-invite'), ban = $d('inviteBanner');
-  const showInvite = i => { ban.hidden = !i; if (i) ban.innerHTML = faceHTML({ name: i.from || '?' }); $d('authTitle').textContent = i ? `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads` : 'Sign in to Lebo Dads'; };
+  const showInvite = i => { $d('inviteDisclosure').hidden=!i||!!i.household;ban.hidden = !i; if (i) ban.innerHTML = faceHTML({ name: i.from || '?' }); $d('authTitle').textContent = i ? `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads` : 'Sign in to Lebo Dads'; };
   showInvite(null); if (inv && DADS.on) { try { const i = await apiCall('/api/invite-info?code=' + encodeURIComponent(inv)); showInvite(i.valid ? i : null); } catch {} }
 }
 async function finishSignIn(promise) {
@@ -3355,7 +3458,7 @@ $d('codeBack').addEventListener('click', () => authStep('start'));
 $d('codeResend').addEventListener('click', async () => { try { await apiCall('/api/auth/email/start', { method: 'POST', body: { email: codeEmail, invite: store.get('lebo-invite') || '' } }); toast('New code sent.'); } catch (e) { $d('codeErr').textContent = e.message; $d('codeErr').hidden = false; } });
 
 // ---- first-time setup: name → neighborhood → alerts ----
-let obLocalKids=[];
+
 function startOnboarding() { openModal('authModal'); onboardingError('');$d('obFace').innerHTML=faceHTML(DADS.me);$d('obName').value=DADS.me.name||'';authStep('name');$d('obName').focus(); }
 function onboardingError(message) {
   let el = $d('obError');
@@ -3373,31 +3476,23 @@ const communityAreaNames=()=>[...new Set([...(hd?.names||[]),...(neighborData?.m
 function setObHood(name,note){areaEditor('obAreas',name,$d('obAreas').dataset.user===String(DADS.me.id)?areaValues('obAreas'):DADS.me.alsoHoods||[]); $d('obNeighborhood').value = name || ''; const el = $d('obNeighborhoodName'); el.hidden = !name && !note; el.classList.toggle('miss', !name); el.textContent = name ? '✓ ' + name : note || ''; }
 function showLocalOnboarding() {
   $d('obHoodAddr').value = ''; $d('obHoodRes').hidden = true; setObHood(DADS.me.hood||'');
-  obLocalKids=[...(DADS.me.kids||[])];chipPicker('obLocalKids',KID_L,obLocalKids,v=>obLocalKids=v);
+  $d('obLookup').open=false;
   $d('obDisc').checked = true; authStep('local');
 }
 wireAddressSearch('obHoodAddr', 'obHoodRes', a => { const found = neighborhoodAtPoint(a.x, a.y); setObHood(found?.name, found ? '' : 'That address isn’t in a neighborhood we know. Try picking on the map.'); });
 $d('obLocalNext').onclick = () => busy($d('obLocalNext'), async () => {
   onboardingError(''); try { const name = $d('obNeighborhood').value, also = DADS.me.alsoHoods || [];
-    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { primaryHood:name||null,alsoHoods:areaValues('obAreas'), kids: obLocalKids, discoverable: $d('obDisc').checked } })).me; await showAlertsStep(); }
+    DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { primaryHood:name||null,alsoHoods:areaValues('obAreas'), discoverable: $d('obDisc').checked } })).me; await finishOnboarding(); }
   catch (err) { onboardingError('Could not save these choices. Please try again.'); }
 });
-// Skip the alerts ask where it can't work or is already on.
-async function showAlertsStep() {
-  if (!window.LEBO_NATIVE && (!pushOK() || Notification.permission === 'denied' || await currentSub())) return finishOnboarding();
-  $d('obPushError').hidden = true; authStep('alerts');
-  try { Object.assign(NT, await apiCall('/api/notifications/settings')); } catch { $d('obPushError').hidden = false; $d('obPushError').textContent = 'Alerts are unavailable right now. You can turn them on later under You.'; }
-}
-$d('obAlertsOn').onclick = () => busy($d('obAlertsOn'), async () => { await pushOn(document.createElement('div')); await finishOnboarding(); });
-$d('obNotNow').onclick = () => finishOnboarding();
 async function finishOnboarding() {
-  onboardingError(''); const buttons = [...$d('authModal').querySelectorAll('#obAlertsOn, #obNotNow')]; buttons.forEach(b => b.disabled = true);
+  onboardingError('');
   try {
     DADS.me = (await apiCall('/api/me', { method: 'PATCH', body: { onboarded: true } })).me;
     closeModal('authModal'); renderAll(); await refresh();
     if (pendingSetupLink){pendingSetupLink=false;goFromHash()} else if (!resumeTownAction()) { showTab('happening'); }
   } catch (e) { onboardingError(e.message || 'Could not finish setup. Please try again.'); }
-  finally { buttons.forEach(b => b.disabled = false); }
+
 }
 // extra neighborhoods: count as "my neighborhood" for alerts and the Board filter
 const myHoods = () => [...new Set([DADS.me?.hood, ...(DADS.me?.alsoHoods || [])].filter(Boolean))];
@@ -3410,20 +3505,32 @@ function renderProfileHoods() {
  if(!DADS.me)return;
  const editor=$d('profileAreas');
  if(!editor.children.length||editor.dataset.user!==String(DADS.me.id))areaEditor('profileAreas',DADS.me.hood,DADS.me.alsoHoods);
- $d('profileHoodNote').textContent=DADS.me.hood?'From your optional home address: '+DADS.me.hood:'Not sure about your saved neighborhood? Check its boundary on the map.';$d('profileHoods').replaceChildren();
+ $d('profileHoodNote').textContent=DADS.me.hood?'Home neighborhood · '+DADS.me.hood:'Not sure about your saved neighborhood? Check its boundary on the map.';$d('profileHoods').replaceChildren();
 }
-$d('setupNeighborhoods').onclick = () => openNeighborhoodPreferences();
-$d('setupInterests').onclick = () => { const section = $d('youFamilySummary').parentElement; section.open = true; $d('meInterests').scrollIntoView({ block: 'center' }); };
+$d('listBlocks').onclick=()=>safeCommunity(async()=>{
+  const owner=DADS.me.id,box=$d('blockedList'),{people}=await apiCall('/api/blocks');
+  if(owner!==DADS.me?.id)return;
+  box.textContent=people.length?'Unblocking does not restore a friendship.':'No blocked dads.';
+  for(const p of people){
+    const row=document.createElement('div');row.className='topline';row.textContent=p.name;
+    const undo=localButton('Unblock',()=>safeCommunity(async()=>{
+      await apiCall('/api/block',{method:'DELETE',body:{userId:p.id}});row.remove();toast('Unblocked '+p.name);refresh();
+    },undo),'link');row.append(undo);box.append(row);
+  }
+},$d('listBlocks'));
 function openNeighborhoodPreferences() { showTab('you'); $d('youNeighborhoods').open = true; $d('youNeighborhoods').scrollIntoView({ block: 'start' }); }
 function renderHoodPicks() {
   $d('hoodsNote').textContent = (DADS.me?.hood ? `Home: ${DADS.me.hood}. ` : '') + 'Add others to hear about them too, like ones next door or where your kids\' friends live.';
   $d('alsoHoods').replaceChildren(localButton('Manage my neighborhoods',openNeighborhoodPreferences));$d('noHoodNote').hidden=!!myHoods().length;
 }
 async function composeInviterHello(){const inv=DADS.me?.inviter;if(!inv)return;const {id}=await apiCall('/api/dm/start',{method:'POST',body:{userId:inv.id}});showTab('messages');await openChat(id);if(DM.open?.id===id&&!$d('chatIn').value){$d('chatIn').value='Hey '+inv.name+' — thanks for inviting me! Glad to be here.';retainChatDraft();}$d('chatIn').focus();toast('Edit your hello, then tap Send.');}
-function renderGettingStarted(){const m=DADS.me,box=$d('gettingStarted');box.hidden=!m||!!m.checklist?.dismissed;if(box.hidden)return;const list=$d('gettingStartedItems');list.replaceChildren();
- const hi=$d('gsHello');hi.hidden=!m.inviter||!!m.checklist?.hello;if(!hi.hidden){hi.innerHTML='<div class="face">'+faceHTML(m.inviter)+'</div>'+'<div><b></b><small>Say hi to get things rolling.</small></div><button class="btn" type="button">Say hi</button>';hi.querySelector('b').textContent='You and '+m.inviter.name+' are friends';const sb=hi.querySelector('button');sb.onclick=()=>safeCommunity(composeInviterHello,sb);}
- const tasks=[['Add a profile photo',!!m.avatar,()=> $d('photoBtn').click()],['Find a plan to join',!!m.checklist?.joined,()=>showTab('happening')],['Invite a neighbor',!!m.checklist?.invited,()=>openInvite('network')]];
- for(const [label,done,action]of tasks){const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='link';b.textContent=(done?'✓ ':'')+label;b.disabled=done;b.onclick=()=>safeCommunity(action,b);li.append(b);list.append(li);}
+function renderGettingStarted(){
+ const m=DADS.me,box=$d('gettingStarted'),hi=$d('gsHello');
+ hi.replaceChildren();box.hidden=!m?.inviter||!!m.checklist?.hello||!!m.checklist?.dismissed;
+ if(box.hidden)return;
+ hi.innerHTML='<div class="face">'+faceHTML(m.inviter)+'</div><div><b></b></div>';
+ hi.querySelector('b').textContent='You and '+m.inviter.name+' are friends';
+ const msg=localButton('Message',()=>safeCommunity(composeInviterHello,msg),'btn ghost');hi.append(msg);
 }
 $d('dismissGettingStarted').onclick=()=>safeCommunity(async()=>{DADS.me=(await apiCall('/api/me',{method:'PATCH',body:{checklistDismissed:true}})).me;renderGettingStarted();});
 
@@ -3481,10 +3588,10 @@ async function checkHouseholdInvite() {
 // ---- rendering ----
 const hoodName = (x, y) => { const k = HOOD ? HOOD.at(x, y) : 255; return k === 255 ? null : HOOD.info[k].n; };
 const initial = n => (String(n || '?').trim()[0] || '?').toUpperCase();
-function faceHTML(m) { return m.avatar ? `<img src="${esc(m.avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="ini">${esc(initial(m.name))}</span>`; }
+
 function gateHTML(kind) {
   if (!DADS.on) return '<h3>Accounts aren\'t available here</h3><p>This copy of the map works on its own. Sign-in and friends live on the full site.</p>';
-  if (kind === 'happening') return '<p>Planning something with other dads? <button class="link" type="button" data-signin>Sign in</button></p>';
+  if (kind === 'happening') return '';
   const t = { happening: ['See what\'s happening', 'Friends\' plans and local events show up here and as pins on the map.'],
     board: ['The neighborhood board', 'Free stuff, things you\'re looking for, questions and recommendations from Mt. Lebanon dads.'],
     friends: ['Member directory', 'Find neighbors by name, neighborhood, interests, school or kids’ ages. Add people you know or share an activity with.'],
@@ -3498,7 +3605,7 @@ function renderAll() { if (DADS.me && PLAN.account !== DADS.me.id) syncAccountPl
   const ab = $d('acctBtn'); ab.disabled=dadsBooting; ab.classList.toggle('in', !!m); $d('acctFace').innerHTML = m ? faceHTML(m) : 'Sign in'; ab.setAttribute('aria-label', m ? `Your account (${m.name})` : 'Sign in');
   for (const p of ['happening', 'board', 'friends', 'you']) { const pane = $d('pane-' + p); pane.querySelector('[data-gate]').innerHTML = m ? '' : gateHTML(p); pane.querySelector('.signed-in').hidden = !m; }
   $d('newPost').hidden = false; $d('inviteBtn').hidden = !m; $d('newThread').hidden = !m; $d('inboxBtn').hidden = !m; $d('bellBtn').hidden = !m; if (!m) { $d('badgeDm').hidden = true; $d('badgeBell').hidden = true; } if (!m) $d('badgeBoard').hidden = true;
-  const nowN = DADS.posts.filter(p => new Date(p.startsAt) <= Date.now()).length; $d('badgeNow').hidden = !m || !nowN; $d('badgeNow').textContent = nowN;
+  $d('badgeNow').hidden=true;
   $d('badgeFriends').hidden = !m || !DADS.incoming.length; $d('badgeFriends').textContent = DADS.incoming.length;
   if (!m) {renderFeed();dirty = true; return; }
   renderPosts(); renderFriends(); renderMe(); try { refreshHomeBtn(); } catch {}
@@ -3533,6 +3640,25 @@ function person(name, sub, avatar, id) { const li = document.createElement('li')
     li.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); openProfile(id); } }); }
   return li; }
 async function safeCommunity(fn, button) { return busy(button, async () => { try { return await fn(); } catch (err) { toast(err.message || 'That did not save. Please try again.'); } }); }
+function dadsPanel(friends){
+ $d('friendsPanel').hidden=!friends;$d('findPanel').hidden=friends;
+ for(const id of ['dadsNearby','dadsFriends']){
+   const on=(id==='dadsFriends')===friends;$d(id).classList.toggle('on',on);$d(id).setAttribute('aria-pressed',String(on));
+ }
+ if(friends)renderFriends();else runFind();
+}
+$d('dadsNearby').onclick=()=>dadsPanel(false);
+$d('dadsFriends').onclick=()=>dadsPanel(true);
+$d('friendSearch').oninput=()=>renderFriends();
+function connectWith(p){
+ $d('connectTitle').textContent='Connect with '+p.name;$d('connectNote').value='';
+ const send=$d('connectSend');
+ send.onclick=()=>safeCommunity(async()=>{
+   await apiCall('/api/friends/request',{method:'POST',body:{userId:p.id,introduction:$d('connectNote').value.trim()}});
+   closeModal('connectModal');toast('Friend request sent to '+p.name);await refresh();runFind(true);
+ },send);
+ openModal('connectModal');
+}
 function renderFriends() {
   const inc = $d('frIncoming'); inc.innerHTML = '';
   for (const f of DADS.incoming) { const li = person(f.name, f.introduction || f.hood || 'Wants to be friends', f.avatar, f.id);
@@ -3541,8 +3667,9 @@ function renderFriends() {
     d.onclick = () => safeCommunity(async () => { await apiCall('/api/friends/respond', { method: 'POST', body: { userId: f.id, accept: false } }); refresh(); }); li.append(a, d); inc.appendChild(li); }
   $d('reqWrap').hidden = !DADS.incoming.length;
   const fl = $d('frList'); fl.innerHTML = '';
-  if (!DADS.friends.length) fl.innerHTML = '<li class="dads-empty">No friends yet. Tap <b>Invite a dad</b> above, or find dads below.</li>';
-  for (const f of DADS.friends) { const li = richPerson(f, f.household ? 'Your household' : f.hood || 'Mt. Lebanon');
+  const term=norm($d('friendSearch').value.trim()),friends=DADS.friends.filter(f=>norm(f.name).includes(term));
+  if(!friends.length){const item=document.createElement('li');item.className='dads-empty';item.textContent=term?'No matching friends.':'No friends yet. ';if(!term)item.append(localButton('Find dads nearby',()=>dadsPanel(false),'link'));fl.append(item);}
+  for (const f of friends) { const li = richPerson(f, f.household ? 'Your household' : f.hood || 'Mt. Lebanon');
     if (f.home) { const s = document.createElement('button'); s.className = 'btn ghost'; s.type = 'button'; s.textContent = 'Show'; s.onclick = () => { goTo(f.home.x, f.home.y, 1.6); openFriendHome(f); if (phone()) sheetEl.dataset.size = 'peek'; }; li.appendChild(s); }
     { const msg = document.createElement('button'); msg.className = 'btn ghost'; msg.type = 'button'; msg.textContent = 'Message'; msg.onclick = () => startChat(f.id); li.appendChild(msg); }
     if (!f.household) { const mbtn = document.createElement('button'); mbtn.className = 'link'; mbtn.type = 'button'; mbtn.textContent = 'More'; li.appendChild(mbtn);
@@ -3551,7 +3678,14 @@ function renderFriends() {
         d.children[0].onclick = () => safeCommunity(async () => { await apiCall('/api/friends/remove', { method: 'POST', body: { userId: f.id } }); toast(`Removed ${f.name}.`); refresh(); });
         d.children[1].onclick = () => safeCommunity(async () => { await apiCall('/api/block', { method: 'POST', body: { userId: f.id } }); toast(`Blocked ${f.name}.`); refresh(); }); }; }
     fl.appendChild(li); }
-  $d('frOutgoing').textContent = DADS.outgoing.length ? `Waiting on: ${DADS.outgoing.map(o => o.name).join(', ')}` : '';
+  const out=$d('frOutgoing');out.replaceChildren();
+  if(DADS.outgoing.length)out.innerHTML='<h3>Sent requests</h3>';
+  for(const f of DADS.outgoing){
+    const row=document.createElement('div');row.className='topline';row.textContent=f.name;
+    const withdraw=localButton('Withdraw',()=>safeCommunity(async()=>{
+      await apiCall('/api/friends/respond',{method:'POST',body:{userId:f.id,accept:false}});await refresh();runFind();
+    },withdraw),'link');row.append(withdraw);out.append(row);
+  }
 }
 function renderMe() {
   renderGettingStarted();
@@ -3568,7 +3702,7 @@ function renderMe() {
   $d('hhLeave').hidden = hh.length < 2;
   $d('acctEmail').textContent = m.email; $d('acctMethods').textContent = `Sign in with ${[m.methods?.google ? 'Google' : null, DADS.cfg.emailEnabled ? 'an emailed code' : null].filter(Boolean).join(' or ') || 'Google'}.`;
   $d('adminWrap').hidden = !m.isAdmin;
-  renderCrew(); renderProfileHoods(); $d('localProfileHelp').hidden = !!(myHoods().length && m.interests?.length);
+  renderCrew(); renderProfileHoods();
 }
 
 // ---- You tab actions ----
@@ -3582,6 +3716,8 @@ $d('meDisc').addEventListener('change', async e => { const control = e.target, w
   catch (err) { control.checked = previous; toast('Privacy setting was not saved. ' + err.message); } finally { control.disabled = false; }
 });
 function resetCommunityState() {
+  $d('notifPrefs').replaceChildren();$d('notifSettings').hidden=true;$d('notifList').replaceChildren();$d('pushCard').replaceChildren();
+  $d('connectNote').value='';$d('connectSend').onclick=null;if(!$d('connectModal').hidden)closeModal('connectModal');
   placeRatingRequest++;$d('popCommunity').replaceChildren();$d('popCommunity').hidden=true;$d('personalPlaceList').replaceChildren();PLACE_ADD.picking=false;PLACE_ADD.point=null;for(const id of ['addPlaceModal','placeListModal'])if(!$d(id).hidden)closeModal(id);for(const id of ['addPlaceName','addPlaceAddress','addPlaceWebsite'])$d(id).value='';$d('addPlaceSuccess').hidden=true;$d('addPlaceModal').querySelector('.stack').hidden=false;
   refreshRequest++; clearTimeout(saveT); profileSaveEpoch++; profileSaveActive = false;
   Object.keys(profilePending).forEach(k => delete profilePending[k]); Object.keys(profileFailed).forEach(k => delete profileFailed[k]); profileSaveStatus('');
@@ -3658,13 +3794,14 @@ let invMode = 'network', inviteRequest=0, preparedInvite=null;
 function openInvite(mode) {
   invMode = mode; preparedInvite=null; $d('invErr').hidden = true; $d('invLinkBox').hidden = true; $d('invEmail').value = $d('invNote').value = '';
   const house = mode === 'household', email = DADS.cfg.emailEnabled;
-  $d('invTitle').textContent = house ? 'Add someone you live with' : 'Invite a dad';
+  $d('invTitle').textContent = house ? 'Add someone you live with' : 'Invite to Lebo Dads';
   $d('invDek').textContent = house ? 'They\'ll join your household: you share one home (private to your household) and see each other\'s plans.' : 'They\'ll join Lebo Dads and start out as your friend.';
   $d('invEmailForm').hidden = !email; $d('invOr').hidden = !email;
   $d('invShare').textContent = navigator.share ? 'Share invite' : 'Copy invite link';
   $d('invFine').textContent = house ? 'Household links work once and expire in 3 days.' : 'Links work for 5 people over 14 days. Emailed invites work once.';
   openModal('inviteModal'); (email ? $d('invEmail') : $d('invShare')).focus(); prepareInviteLink();
 }
+$d('messageFriend').onclick=()=>{showTab('friends');dadsPanel(true);};
 $d('inviteBtn').addEventListener('click', () => openInvite('network'));
 $d('hhInvite').addEventListener('click', () => openInvite('household'));
 $d('invEmailForm').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => {
@@ -3691,7 +3828,7 @@ function cStep(step) {
   $d('cmpStep2').textContent = F.prefilled ? 'Change location' : '2 of 3';
   $d('planReviewStep').textContent = F.prefilled ? '2 of 2' : '3 of 3';
   $d('cmpNext1').textContent = F.prefilled ? 'Next: who can join' : 'Next: where';
-  $d('pfSubmit').textContent = F.editId ? 'Save changes' : 'Post plan';
+  if(step==='who')review();
   document.querySelectorAll('#composer .step').forEach(el => el.hidden = el.dataset.step !== step);
   if (!$d('composer').hidden) focusModalStep($d('composer'));
   savePlanDraft();
@@ -3709,6 +3846,7 @@ function startPlan(restore = true, editId = null) {
   for (const id of ['pfTitle','pfBody','pfPlace','pfStart','pfDropLabel','planFriendSearch']) $d(id).value = '';
   $d('pfRepeat').value = '1'; $d('pfErr').hidden = true; $d('pfPlaceRes').hidden = true; $d('pfPlaceRes').replaceChildren();
   let draft = null; if (restore) { try { draft = JSON.parse(sessionStorage.getItem(planDraftKey()) || 'null'); } catch {} }
+  $d('planDiscard').hidden=!draft?.title||!!editId;
   if (draft) { Object.assign(F, draft, {editId:null}); $d('pfTitle').value=draft.title||''; $d('pfBody').value=draft.body||''; $d('pfStart').value=draft.start||''; $d('pfDropLabel').value=draft.pinLabel||''; $d('pfRepeat').value=draft.repeatWeeks||'1'; }
   setPlace(F.place); setPlanKind(F.kind);
   document.querySelectorAll('#pfHours .seg-b, #pfDur .seg-b').forEach(b => b.classList.toggle('on', +(b.dataset.h || b.dataset.d) === (b.dataset.h ? F.hours : F.dur)));
@@ -3735,7 +3873,7 @@ function validPlan(requirePlace = true, requireAudience = false) {
   if (!message && requirePlace && !F.place) {message='Choose a place or drop a meeting pin.';target='pfPlace';}
   if (!message && requirePlace && F.place?.drop && (!$d('pfDropLabel').value.trim() || $d('pfDropLabel').value.trim()==='Dropped pin')) {message='Name the meeting spot so others can find you.';target='pfDropLabel';}
   if (!message && requireAudience && !F.vis) {message='Choose who can see and join this plan.';target='pfPublic';}
-  if (!message && requireAudience && F.vis==='neighborhoods' && !F.neighborhoods?.length) {message='Choose your neighborhoods under You first. No home address is needed.';target='pfNeighborhoods';}
+  if (!message && requireAudience && F.vis==='neighborhoods' && !F.neighborhoods?.length) {message=myHoods().length?'Select at least one neighborhood below.':'Add a neighborhood in Profile first. No address needed.';target='pfNeighborhoods';}
   if (!message && requireAudience && F.vis==='selected' && !F.recipients.length) {message='Choose at least one friend.';target='planFriendSearch';}
   if (!message && requireAudience && F.vis==='friends' && !DADS.friends.length) {message='You have no friends added yet. Choose All Lebo Dads or add a friend first.';target='pfPublic';}
   if (message) {toast(message); const el=$d(target); if (!el.getClientRects().length) cStep(['pfTitle','pfStart'].includes(target)?'what':['pfPlace','pfDropLabel'].includes(target)?'where':'who');el.focus();return false;} return true;
@@ -3757,7 +3895,8 @@ function returnToPlanLocation() {
 function pickPlanPin(mx,my) {
   const x=wx(mx),y=wy(my);
   if(x<0||y<0||x>W||y>H){toast('Choose a pin inside the Lebo map, or use a listed regional place.');return;}
-  setPlace({drop:true,x,y,label:'Dropped pin'});$d('pfPlace').value='';$d('pfDropLabel').value='';
+  const venue=F.place?.drop?$d('pfDropLabel').value:F.place?.label;
+  setPlace({drop:true,x,y,label:venue||'Dropped pin'});$d('pfPlace').value='';$d('pfDropLabel').value=(venue||'').slice(0,60);
   returnToPlanLocation();$d('pfDropLabel').focus();
 }
 $d('pfDrop').onclick=()=>{savePlanDraft();closeSpot();closeModal('composer');DADS.dropMode=true;satForPick(true);$d('dropHint').firstChild.textContent='Tap the map to choose your meeting spot. ';$d('dropCancel').textContent='Back to event';$d('dropHint').hidden=false;cv.style.cursor='crosshair';if(phone())sheetEl.dataset.size='peek';cv.focus({preventScroll:true});};
@@ -3776,7 +3915,7 @@ function renderPlanAudience() {
  const checks=$d('planAreaChecks');checks.replaceChildren();
  if(F.vis==='neighborhoods')areaChoices(checks,myHoods(),F.neighborhoods||[]);
  checks.onchange=()=>{F.neighborhoods=areaValues('planAreaChecks');review();savePlanDraft();$d('planNeighborhoodNames').textContent=F.neighborhoods.join(', ')||'Choose below'};
-  $d('planNeighborhoodNames').textContent=(F.vis==='neighborhoods'?F.neighborhoods:myHoods())?.join(', ') || (myHoods().length?'Select below':'Choose neighborhoods under You first. No address needed.');
+  $d('planNeighborhoodNames').textContent=(F.vis==='neighborhoods'?F.neighborhoods:myHoods())?.join(', ') || (myHoods().length?'Select below':'Choose neighborhoods in Profile first. No address needed.');
   document.querySelectorAll('#composer [data-vis]').forEach(b=>{b.classList.toggle('on',b.dataset.vis===F.vis);b.setAttribute('aria-pressed',String(b.dataset.vis===F.vis));});
   $d('planFriendCount').textContent=`${DADS.friends.length} friend${DADS.friends.length===1?'':'s'} · includes friends you add later`;
   $d('planSelectedFriends').hidden=F.vis!=='selected';const q=norm($d('planFriendSearch').value),box=$d('planFriendList');box.replaceChildren();
@@ -3785,14 +3924,26 @@ function renderPlanAudience() {
 }
 $d('planFriendSearch').oninput=renderPlanAudience;
 document.querySelectorAll('#composer [data-vis]').forEach(b=>b.onclick=()=>{F.vis=b.dataset.vis;if(F.vis==='neighborhoods')F.neighborhoods=localAreas().length===1?localAreas():[];renderPlanAudience();review();savePlanDraft();});
+$d('reviewTime').onclick=()=>cStep('what');
+$d('reviewSpot').onclick=()=>cStep('where');
 function review(){
   const start=F.kind==='event'?new Date($d('pfStart').value):new Date();const whenText=Number.isFinite(+start)?`${F.kind==='joinme'?'Now':start.toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${F.kind==='joinme'?F.hours:F.dur} hours`:'Choose a time';
-  const names=F.recipients.map(id=>DADS.friends.find(f=>f.id===id)?.name||'Selected friend');const audience=F.vis==='neighborhoods'?'Residents and followers of '+(F.neighborhoods||[]).join(', '):F.vis==='public'?'All Lebo Dads':F.vis==='friends'?`All ${DADS.friends.length} friends`:F.vis==='selected'?names.join(', ')||'Choose friends':'Choose an audience';
+  const names=F.recipients.map(id=>DADS.friends.find(f=>f.id===id)?.name||'Selected friend');const audience=F.vis==='neighborhoods'?(F.neighborhoods.length?'Residents and followers of '+F.neighborhoods.join(', '):'Choose a neighborhood'):F.vis==='public'?'All Lebo Dads':F.vis==='friends'?`All ${DADS.friends.length} friends`:F.vis==='selected'?names.join(', ')||'Choose friends':'Choose an audience';
+  const weekly=F.kind==='event'&&!F.editId?+$d('pfRepeat').value:1;
+  $d('pfSubmit').textContent=F.editId?'Save changes':weekly>1?'Post '+weekly+' dates':F.vis==='selected'&&names.length?'Invite '+names.length+(names.length===1?' dad':' dads'):'Post plan';
+  const changed=F.editId&&F.initialAudience!==JSON.stringify([F.vis,F.neighborhoods||[],F.recipients]);
+  const needsConsent=(F.place?.drop&&['public','neighborhoods'].includes(F.vis))||changed;
+  $d('pinConfirm').hidden=!needsConsent;$d('pinConsent').checked=false;
   $d('cmpReview').innerHTML=`<b>${esc($d('pfTitle').value.trim())}</b><br>${esc(whenText)}<br>${esc(F.place?.drop?$d('pfDropLabel').value:F.place?.label||'Choose a place')}<br><b>Visible to:</b> ${esc(audience)}${F.kind==='event'&&+$d('pfRepeat').value>1&&!F.editId?'<br>Weekly, '+$d('pfRepeat').value+' occurrences. Each can be edited or canceled separately.':''}${F.editId?'<p>Changes to time, location or cancellation notify attendees. Review the audience before saving.</p>':''}`;
+  if(weekly>1){
+    const dates=Array.from({length:weekly},(_,i)=>new Date(+start+i*7*864e5).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}));
+    const summary=document.createElement('p');summary.textContent=dates.join(' · ')+(F.vis==='selected'?' · '+names.length+' invited per date':'');$d('cmpReview').append(summary);
+  }
 }
 for(const id of ['pfTitle','pfBody','pfStart','pfDropLabel','pfRepeat'])$d(id).addEventListener('input',savePlanDraft);
 $d('pfSubmit').onclick=()=>busy($d('pfSubmit'),async()=>{
   if(!validPlan(true,true))return;const err=$d('pfErr');err.hidden=true;
+  if(!$d('pinConfirm').hidden&&!$d('pinConsent').checked){err.hidden=false;err.textContent='Confirm who can see this location before posting.';$d('pinConsent').focus();return;}
   const place=F.place.drop?{x:F.place.x,y:F.place.y,label:$d('pfDropLabel').value.trim()}:{key:F.place.key};
   const start=F.kind==='event'?new Date(F.editId && $d('pfStart').value===F.originalStartInput ? F.originalStartsAt : $d('pfStart').value):null;
   const body={kind:F.kind,title:$d('pfTitle').value.trim(),body:$d('pfBody').value,place,visibility:F.vis,neighborhoods:F.vis==='neighborhoods'?F.neighborhoods:[],recipientIds:F.vis==='selected'?F.recipients:[],hours:F.hours,startsAt:start?.toISOString(),endsAt:start?new Date(+start+F.dur*3600e3).toISOString():undefined,repeatWeeks:F.editId?1:+$d('pfRepeat').value};
@@ -3887,7 +4038,7 @@ function renderCrew() {
 function crewNudge() { const m = DADS.me; if (!m) return;
   const n = ['kids', 'schools', 'activities', 'interests', 'openTo'].reduce((s, k) => s + (m[k] || []).length, 0) + (m.about ? 1 : 0) + Object.keys(m.prompts || {}).length;
   const el = $d('meNudge'); el.hidden = n >= 3;
-  el.textContent = 'Optional: add interests or family details to make member filters more useful. Your discovery and sharing settings below control who sees them.'; }
+  el.textContent = 'Optional: add interests or family details to make member filters more useful. Choose who sees them above. Everyone in your household can edit shared kids’ details.'; }
 $d('meAbout').addEventListener('change', e => saveProfile({ about: e.target.value }));
 document.querySelectorAll('#meVis .seg-b').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('#meVis .seg-b').forEach(x => x.classList.toggle('on', x === b)); saveProfile({ profileVis: b.dataset.v }); }));
 // tags with overlaps highlighted; shared schools first, they're the strongest local link
@@ -3926,8 +4077,8 @@ let findT, findPage = 1, findRan = false, findRequest = 0;
 function selectFindValues(id, values) { const el = $d(id), box = el.querySelector('.mdrop-list');
   for (const v of values) if (![...box.querySelectorAll('input')].some(i => i.value === v)) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.value = v; l.append(i, ' ' + (id === 'fInterest' ? lab(v, INT_L) : v)); box.prepend(l); }
   el.querySelectorAll('input').forEach(i => i.checked = values.includes(i.value)); mdSummary(el); }
-$d('frMyHoods').onclick = () => { const values = myHoods(); if (!values.length) { toast('Choose the neighborhoods you want to follow.'); openNeighborhoodPreferences(); return; } selectFindValues('fHood', values); runFind(); };
-$d('frMyInterests').onclick = () => { const values = DADS.me?.interests || []; if (!values.length) { toast('Choose an interest below, or add your interests under You.'); $d('memberFilters').open = true; $d('fInterest').open = true; return; } selectFindValues('fInterest', values); runFind(); };
+$d('frMyHoods').onclick = () => { const values = $d('frMyHoods').classList.contains('on')?[]:myHoods();if(!values.length&&myHoods().length){selectFindValues('fHood',[]);runFind();return;} if (!values.length) { toast('Choose the neighborhoods you want to follow.'); openNeighborhoodPreferences(); return; } selectFindValues('fHood', values); runFind(); };
+$d('frMyInterests').onclick = () => { if($d('frMyInterests').classList.contains('on')){selectFindValues('fInterest',[]);runFind();return;}const values = DADS.me?.interests || []; if (!values.length) { toast('Choose an interest below, or add your interests in Profile.'); $d('memberFilters').open = true; $d('fInterest').open = true; return; } selectFindValues('fInterest', values); runFind(); };
 $d('frClear').onclick = () => { $d('frSearch').value = ''; for (const id of ['fHood','fKid','fSchool','fAct','fInterest','fOpen']) selectFindValues(id, []); runFind(); };
 
 $d('frPrev').addEventListener('click', () => { findPage--; runFind(true); });
@@ -3935,6 +4086,11 @@ $d('frNext').addEventListener('click', () => { findPage++; runFind(true); });
 function runFind(keepPage) { if (keepPage !== true) findPage = 1; findRan = true; clearTimeout(findT); const request = ++findRequest; findT = setTimeout(async () => {
   const qs = new URLSearchParams({ q: $d('frSearch').value.trim(), hood: mdVals('fHood').join('|'), kid: mdVals('fKid').join(','), interest: mdVals('fInterest').join(','), open: mdVals('fOpen').join(','), school: mdVals('fSchool').join(','), act: mdVals('fAct').join(','), page: findPage });
   const ul = $d('frResults'), any = qs.get('q').length >= 2 || qs.get('hood') || qs.get('kid') || qs.get('interest') || qs.get('open') || qs.get('school') || qs.get('act');
+  for(const [id,filter] of [['frMyHoods','fHood'],['frMyInterests','fInterest']]){
+    const selected=mdVals(filter),all=filter==='fHood'?myHoods():DADS.me?.interests||[];
+    const on=selected.length>0&&selected.length===all.length&&all.every(v=>selected.includes(v));
+    $d(id).classList.toggle('on',on);$d(id).setAttribute('aria-pressed',String(on));
+  }
   const filterCount = ['fHood','fKid','fSchool','fAct','fInterest','fOpen'].reduce((n,id) => n + mdVals(id).length, 0); $d('memberFilterLabel').textContent = filterCount ? `Filters (${filterCount} selected)` : 'Filter dads';
   $d('frHint').textContent = 'Finding dads…';
   try { const { people, page, pages, total } = await apiCall('/api/people?' + qs); if (request !== findRequest) return; ul.innerHTML = '';
@@ -3942,11 +4098,15 @@ function runFind(keepPage) { if (keepPage !== true) findPage = 1; findRan = true
     $d('frHint').textContent = total ? `${total} dad${total === 1 ? '' : 's'}${any ? ' match' + (total === 1 ? 'es' : '') : ' you can find'}.` : '';
     if (!people.length) { ul.innerHTML = `<li class="dads-empty">${any ? 'No one matches yet. Try fewer filters, or invite a dad you know.' : 'No other dads are discoverable yet. Invite a dad you know.'}</li>`; return; }
     if (keepPage === true) $d('frSearch').scrollIntoView({ block: 'start', behavior: 'smooth' });
-    for (const p of people) { const li = richPerson(p, p.hood || 'Mt. Lebanon');
-      const label = { none: 'Say hi', requested: 'Requested', 'wants-you': 'Accept', friends: 'Friends' }[p.status];
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (p.status === 'none' || p.status === 'wants-you' ? '' : ' ghost'); b.textContent = label; b.disabled = p.status === 'requested' || p.status === 'friends';
-      b.onclick = async () => {const introduction=p.status==='none'?prompt('Send '+p.name+' a private hello with your friend request (200 characters).','Hi! Want to get together for a walk sometime?'):'';if(introduction===null)return; b.disabled = true; try { await apiCall('/api/friends/request', { method: 'POST', body: { userId: p.id,introduction } }); b.textContent = p.status === 'wants-you' ? 'Friends' : 'Requested'; b.disabled = true; toast(p.status === 'wants-you' ? `You and ${p.name} are friends.` : `Friend request sent to ${p.name}.`); refresh(); } catch (err) { b.disabled = false; toast('Friend request was not sent. ' + err.message); } };
-      li.appendChild(b); ul.appendChild(li); } }
+    for (const p of people) {
+      const li=richPerson(p,p.hood||'Mt. Lebanon');
+      if(p.status==='none')li.append(localButton('Connect',()=>connectWith(p),'btn'));
+      else if(p.status==='friends')li.append(localButton('Message',()=>startChat(p.id),'btn ghost'));
+      else if(p.status==='requested')li.append(localButton('Requested',()=>dadsPanel(true),'link'));
+      else li.append(localButton('Review request',()=>{ $d('reqWrap').scrollIntoView({block:'start'}); },'link'));
+      ul.appendChild(li);
+    }
+  }
   catch (e) { if (request !== findRequest) return; $d('frHint').textContent = ''; showLoadError('frResults', e.message, runFind); } }, 250); }
 for (const id of ['frSearch', 'fHood', 'fKid', 'fSchool', 'fAct', 'fInterest', 'fOpen']) $d(id).addEventListener(id === 'frSearch' ? 'input' : 'change', runFind);
 function primeFind() { selectFindValues('fHood',localAreas()); $d('memberDiscoveryState').textContent = DADS.me?.discoverable ? 'Other members can find you in this directory.' : 'Your profile is hidden from member search. You can still browse and send friend requests.'; runFind(); }
@@ -4157,7 +4317,7 @@ async function openProfile(id) {
   body.querySelectorAll('[data-go-plan]').forEach(b => b.onclick = () => { const x = p.plans[+b.dataset.goPlan], e = x.townId ? townWithGoers(x.townId) : null; if (e) openEvent(e); else openPlanDetail(x.id); });
   const acts = $d('profActs'), btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = () => safeCommunity(fn, b); acts.appendChild(b); return b; };
   const again = () => { refresh(); openProfile(id); };
-  if (p.status === 'none') btn('Say hi', 'btn', async () => {const introduction=prompt('Add a private hello to your friend request (200 characters).','Hi! Want to get together for a walk sometime?');if(introduction===null)return; await apiCall('/api/friends/request', { method: 'POST', body: { userId: id,introduction } }); toast(`Friend request sent to ${p.name}.`); again(); });
+  if(p.status==='none')btn('Connect','btn',async()=>{closeModal('profileModal');connectWith(p);});
   if (p.status === 'wants-you') { btn('Accept', 'btn', async () => { await apiCall('/api/friends/respond', { method: 'POST', body: { userId: id, accept: true } }); toast(`You and ${p.name} are friends.`); again(); });
     btn('Decline', 'btn ghost', async () => { await apiCall('/api/friends/respond', { method: 'POST', body: { userId: id, accept: false } }); again(); }); }
   if (p.status === 'requested') { const b = btn('Requested', 'btn ghost', async () => {}); b.disabled = true; }
@@ -4269,38 +4429,114 @@ loadCommunityPlaces();
 const TOWNEV = { all: [], sources: {}, loaded: false, error: false };
 const savedTown = new Map((store.get('lebo-saved-events') || []).filter(e => e && e.id).map(e => [e.id, e]));
 const PLAN = { id:null, data:null, request:0, busy:new Set(), drafts:new Map(), account:null, my:[], savedReady:false, sync:null };
-function resetPlanAccountState() { PLAN.id=null; PLAN.data=null; PLAN.request++; PLAN.my=[]; PLAN.savedReady=false; PLAN.account=null; PLAN.sync=null; PLAN.drafts.clear(); $d('planCommentText').value=''; if(!$d('planDetailModal').hidden)closeModal('planDetailModal'); savedTown.clear(); for(const e of store.get('lebo-saved-events')||[]) if(e?.id)savedTown.set(e.id,e); renderSavedPlans(); }
+function resetPlanAccountState() { PLAN.id=null; PLAN.data=null; PLAN.request++; PLAN.my=[];PLAN.lastSync=null; $d('myPlansTabs').dataset.filter='upcoming'; PLAN.savedReady=false; PLAN.account=null; PLAN.sync=null; PLAN.drafts.clear(); $d('planCommentText').value=''; if(!$d('planDetailModal').hidden)closeModal('planDetailModal'); savedTown.clear(); for(const e of store.get('lebo-saved-events')||[]) if(e?.id)savedTown.set(e.id,e); renderSavedPlans(); }
 async function syncAccountPlans() {
   if(!DADS.me){renderSavedPlans();return;} const uid=DADS.me.id;
   if(PLAN.sync&&PLAN.account===uid)return PLAN.sync;
-  PLAN.account=uid;
-  const task=(async()=>{try{const [mine,saved]=await Promise.all([apiCall('/api/my-plans'),apiCall('/api/saved-events')]);if(DADS.me?.id!==uid)return;PLAN.my=mine.posts||[];savedTown.clear();for(const e of saved.events||[])savedTown.set(e.id,e);PLAN.savedReady=true;renderSavedPlans();}catch(e){if(DADS.me?.id===uid){$d('myPlansState').textContent='Could not load your plans. Try again.';}}})();
+  PLAN.account=uid;if(!PLAN.savedReady)renderSavedPlans();
+  const task=(async()=>{try{const [mine,saved]=await Promise.all([apiCall('/api/my-plans'),apiCall('/api/saved-events')]);if(DADS.me?.id!==uid)return;PLAN.my=mine.posts||[];PLAN.lastSync=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});savedTown.clear();for(const e of saved.events||[])savedTown.set(e.id,e);PLAN.savedReady=true;renderSavedPlans();}catch(e){if(DADS.me?.id===uid){$d('myPlansState').hidden=false;$d('myPlansRetry').hidden=false;$d('myPlansState').textContent='Could not refresh your plans.'+(PLAN.lastSync?' Last updated '+PLAN.lastSync+'.':' Try again.');}}})();
   PLAN.sync=task;try{await task;}finally{if(PLAN.sync===task)PLAN.sync=null;}
 }
 $d('myPlansRetry').onclick=syncAccountPlans;
 $d('myPlansTabs').onclick=e=>{const b=e.target.closest('[data-my]');if(!b)return;$d('myPlansTabs').dataset.filter=b.dataset.my;renderSavedPlans();};
-function renderSavedPlans() {
- const invites=$d('planInvites');invites.replaceChildren();
- for(const p of PLAN.my)if(p.invitation==='pending'&&!p.cancelled&&new Date(p.endsAt)>new Date())addLocalCard(invites,p.author.name+' invited you',p.title+' · '+when(p),()=>openPlanDetail(p.id),true);
- const ul=$d('savedPlans');ul.replaceChildren();const mode=$d('myPlansTabs').dataset.filter||'joined';
- $d('myPlansTabs').hidden=!DADS.me;$d('myPlansRetry').hidden=!DADS.me;
- for(const b of $d('myPlansTabs').querySelectorAll('button')){b.classList.toggle('on',b.dataset.my===mode);b.setAttribute('aria-pressed',String(b.dataset.my===mode));}
- $d('myPlansState').textContent=DADS.me?'Your plans and events you’re going to follow your account.':'Events you mark “just me” stay in this browser until you sign in. Going does not book a spot.';
- if(DADS.me&&mode!=='saved') {
-   const list=PLAN.my.filter(p=>mode==='hosted'?p.mine:p.imGoing&&!p.mine).sort((a,b)=>{
-    const now=Date.now(),past=p=>new Date(p.endsAt)<now;return past(a)!==past(b)?Number(past(a))-Number(past(b)):(new Date(a.startsAt)-new Date(b.startsAt))*(past(a)?-1:1);
-   });
-   for(const p of list){const li=document.createElement('li');li.className='tev';li.innerHTML=`<b>${esc(p.title)}</b><span>${esc(when(p))} · ${esc(p.place)}</span>${p.cancelled?'<strong>Cancelled</strong>':new Date(p.endsAt)<new Date()?'<span>Past plan</span>':''}<button type="button" class="btn ghost">Details & discussion</button>`;li.querySelector('button').onclick=()=>openPlanDetail(p.id);ul.append(li);}
-   if(!list.length)ul.innerHTML=`<li class="dads-empty">${PLAN.savedReady?(mode==='hosted'?'Plans you post will appear here.':'Join a dad’s plan to see it here.'):'Loading your plans…'}</li>`;return;
- }
- for(const [id,old] of savedTown){const e=TOWNEV.all.find(x=>x.id===id)||old,li=document.createElement('li');li.className='tev';li.innerHTML=`<b>${esc(e.title)}</b><span>${esc(dayLabel(e.start))} · ${esc(evWhen(e))} · ${esc(e.place||'')}</span><span class="fine">${eventCancelled(e)?'Cancelled — check organizer details.':new Date(e.end||e.start)<new Date()?'Past activity':'Saved privately'}</span><div class="row-btns">${e.url?`<a class="btn ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Organizer details</a>`:''}<button class="btn ghost" type="button">Not going anymore</button></div>`;li.querySelector('button').onclick=()=>toggleSaved(e);ul.append(li);}
- if(!savedTown.size)ul.innerHTML='<li class="dads-empty">No saved calendar events yet.</li>';
+function agendaItems(){
+  const items=new Map(), byTown=new Map(TOWNEV.all.map(e=>[e.id,e]));
+  const row=(p,e)=>{
+    const key=e?'town:'+e.id:'post:'+p.id;
+    let r=items.get(key);
+    if(!r){
+      r={e,plans:[],roles:[],title:e?.title||p.title,place:e?.place||p?.place,
+        start:e?.start||p?.startsAt,end:e?.end||p?.endsAt||e?.start,allDay:e?.allDay};
+      items.set(key,r);
+    }
+    return r;
+  };
+  for(const p of PLAN.my){
+    if(!p.mine&&!p.imGoing&&!p.cancelled)continue;
+    const r=row(p,p.townId&&byTown.get(p.townId));
+    r.plans.push(p);
+    if(!p.cancelled)r.roles.push(p.mine?(p.townId?'Leading a group':'Hosting'):'Going with '+p.author.name);
+  }
+  for(const [id,e] of savedTown){
+    const r=row(null,byTown.get(id)||e);
+    r.private=true;r.roles.push('Going privately');
+  }
+  for(const r of items.values()){
+    r.cancelled=!!(r.e&&eventCancelled(r.e))||(!r.private&&r.plans.every(p=>p.cancelled));
+    r.past=Date.parse(r.end)<Date.now();
+  }
+  return [...items.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+}
+function renderSavedPlans(){
+  const invites=$d('planInvites'),ul=$d('savedPlans'),tabs=$d('myPlansTabs');
+  const mode=tabs.dataset.filter||'upcoming',me=DADS.me;
+  invites.replaceChildren();ul.replaceChildren();
+  for(const p of PLAN.my){
+    if(p.invitation==='pending'&&!p.cancelled&&Date.parse(p.endsAt)>Date.now())
+      addLocalCard(invites,p.author.name+' invited you · '+p.title,[when(p),p.place,'View invite →'].filter(Boolean).join(' · '),()=>openPlanDetail(p.id),true);
+  }
+  const state=$d('myPlansState');
+  const waiting=me&&!PLAN.savedReady;
+  state.textContent=waiting?'Loading your plans…':!me&&savedTown.size?'Private choices are saved on this device. Going does not reserve a spot.':'';
+  state.hidden=!state.textContent;$d('myPlansRetry').hidden=true;
+  tabs.hidden=!me&&!savedTown.size;
+  for(const b of tabs.querySelectorAll('button')){
+    b.classList.toggle('on',b.dataset.my===mode);b.setAttribute('aria-pressed',String(b.dataset.my===mode));
+  }
+  const rows=agendaItems().filter(r=>mode==='past'?r.past:!r.past&&(mode!=='hosted'||r.plans.some(p=>p.mine)));
+  if(mode==='past')rows.reverse();
+  let last='';
+  for(const r of rows){
+    const day=r.past?new Date(r.start).toLocaleDateString([],{weekday:'short',month:'long',day:'numeric',year:'numeric'}):dayLabel(r.start);
+    if(day!==last){const h=document.createElement('li');h.className='town-day';h.textContent=day;ul.append(h);last=day}
+    const li=document.createElement('li');li.className='agenda-card';
+    const active=r.plans.find(p=>!p.cancelled),first=active||r.plans[0];
+    const details=()=>first&&!r.private?openPlanDetail(first.id):openEvent(r.e);
+    const status=r.cancelled?'Cancelled':r.roles.join(' · ');
+    addLocalCard(li,r.title,[evWhen(r),r.place,status].filter(Boolean).join(' · '),details);
+    const actions=document.createElement('div');actions.className='row-btns';
+    if(!r.cancelled&&!r.past){
+      if((r.e||active)?.x!=null && Date.parse(r.start)-Date.now()<86400000){
+        actions.append(localButton('Directions',async()=>{
+          await details();
+          if(!$d('planDetailModal').hidden)$d('planDetailActions').querySelector('[data-ev="navigate"]')?.click();
+        },'btn'));
+      }
+      for(const p of r.plans.filter(p=>!p.cancelled)){
+        const full=r.plans.length>1||r.private;
+        actions.append(localButton(p.mine?'Manage plan':full?p.author.name+'’s chat':'Group chat',async()=>{
+          await openPlanDetail(p.id);
+          if(!p.mine&&PLAN.id===p.id&&!$d('evChat').hidden)$d('evChat').scrollIntoView({block:'start'});
+        },'btn ghost'));
+      }
+      if(r.e?.reg&&r.e.url){const a=document.createElement('a');a.href=r.e.url;a.target='_blank';a.rel='noopener';a.className='link';a.textContent='Register with organizer ↗';actions.append(a)}
+      if(r.private)actions.append(localButton('Remove private RSVP',()=>toggleSaved(r.e),'link'));
+    }else if(active?.mine&&!active.townId){
+      actions.append(localButton('Plan again',()=>{
+        startPlan(false);$d('pfTitle').value=active.title;$d('pfBody').value=active.body||'';
+        setPlanKind('event');cStep('what');
+      }));
+    }
+    if(actions.childElementCount)li.append(actions);
+    ul.append(li);
+  }
+  if(!rows.length&&!waiting){
+    const empty=document.createElement('li');empty.className='dads-empty';
+    empty.textContent=mode==='past'?'No past plans yet.':mode==='hosted'?'You’re not hosting anything yet.':'Nothing planned yet.';
+    if(mode!=='past'){
+      if(mode!=='hosted')empty.append(localButton('Find a plan',()=>showTab('happening'),'btn wide'));
+      if(me)empty.append(localButton('Make a plan',()=>startPlan(),'btn ghost wide'));
+      else empty.append(localButton('Sign in with an invitation',openAuth,'btn ghost wide'));
+    }
+    ul.append(empty);
+  }
 }
 let saveEventsQueue=Promise.resolve();
 async function toggleSaved(e){
- const uid=DADS.me?.id; if(uid){if(PLAN.sync)await PLAN.sync;else if(!PLAN.savedReady||PLAN.account!==uid)await syncAccountPlans();if(DADS.me?.id!==uid)return;if(!PLAN.savedReady||PLAN.account!==uid){toast('Your saved events could not be loaded. Please try again before changing them.');return;}} const had=savedTown.has(e.id),old=savedTown.get(e.id);if(had)savedTown.delete(e.id);else{const {goers,friendsGoing,...publicEvent}=e;savedTown.set(e.id,publicEvent);}
+ const uid=DADS.me?.id; if(uid){if(PLAN.sync)await PLAN.sync;else if(!PLAN.savedReady||PLAN.account!==uid)await syncAccountPlans();if(DADS.me?.id!==uid)return false;if(!PLAN.savedReady||PLAN.account!==uid){toast('Your saved events could not be loaded. Please try again before changing them.');return false;}} const had=savedTown.has(e.id),old=savedTown.get(e.id);if(had)savedTown.delete(e.id);else{const {goers,friendsGoing,...publicEvent}=e;savedTown.set(e.id,publicEvent);}
  if(!uid)store.set('lebo-saved-events',[...savedTown.values()]);renderSavedPlans();renderFeed();
- if(uid){const events=[...savedTown.values()];saveEventsQueue=saveEventsQueue.catch(()=>{}).then(()=>{if(DADS.me?.id!==uid)throw new Error('Account changed');return apiCall('/api/saved-events',{method:'PUT',body:{events}});});try{await saveEventsQueue;}catch(err){if(DADS.me?.id===uid){if(had)savedTown.set(e.id,old);else savedTown.delete(e.id);renderSavedPlans();renderFeed();toast('Could not save that change. Please try again.');}}}
+ if(uid){const events=[...savedTown.values()];saveEventsQueue=saveEventsQueue.catch(()=>{}).then(()=>{if(DADS.me?.id!==uid)throw new Error('Account changed');return apiCall('/api/saved-events',{method:'PUT',body:{events}});});try{await saveEventsQueue;}catch(err){if(DADS.me?.id===uid){if(had)savedTown.set(e.id,old);else savedTown.delete(e.id);renderSavedPlans();renderFeed();toast('Could not save that change. Please try again.');}return false;}}
+ return true;
 }
 async function openPlanDetail(id,e=null){
  if(!DADS.me){pendingPlanDetail=+id;openAuth();return;}
@@ -4326,13 +4562,13 @@ $d('planCommentText').oninput=()=>{if(PLAN.id!=null)PLAN.drafts.set(PLAN.id,$d('
 $d('planCommentForm').onsubmit=e=>{e.preventDefault();const id=PLAN.id,text=$d('planCommentText').value.trim();if(!text)return;busy(e.submitter,async()=>{try{await apiCall(`/api/posts/${id}/comments`,{method:'POST',body:{body:text}});PLAN.drafts.delete(id);if(PLAN.id===id){$d('planCommentText').value='';await refreshPlanDetail();}}catch(err){toast(err.message);}});};
 $d('planMute').onclick=()=>busy($d('planMute'),async()=>{try{const id=PLAN.id;await apiCall(`/api/posts/${id}/mute`,{method:'POST',body:{muted:!PLAN.data.muted}});if(PLAN.id===id)await refreshPlanDetail();}catch(e){toast(e.message);}});
 $d('planConfirmCancel').onclick=()=>busy($d('planConfirmCancel'),async()=>{try{const id=PLAN.id;await apiCall(`/api/posts/${id}/cancel`,{method:'POST',body:{reason:$d('planCancelReason').value}});$d('planCancelBox').hidden=true;await refresh();await syncAccountPlans();if(PLAN.id===id)await refreshPlanDetail();toast('Plan canceled. Attendees have been notified.');}catch(e){toast(e.message);}});
-function editPlan(p,recipients=[]){closeModal('planDetailModal');startPlan(false,p.id);F.editId=p.id;F.prefilled=true;F.kind='event';F.vis=p.visibility;F.neighborhoods=p.neighborhoods||[];F.recipients=(p.recipientIds||recipients.map(x=>typeof x==='number'?x:x.id));F.dur=Math.max(1,(new Date(p.endsAt)-new Date(p.startsAt))/3600e3);$d('pfTitle').value=p.title;$d('pfBody').value=p.body||'';const date=new Date(p.startsAt);$d('pfStart').value=new Date(date-date.getTimezoneOffset()*60e3).toISOString().slice(0,16);F.originalStartInput=$d('pfStart').value;F.originalStartsAt=p.startsAt;const known=PUBLIC_PLACES.find(x=>norm(x.label)===norm(p.place)&&Math.hypot(x.x-p.x,x.y-p.y)<500);setPlace(known||{drop:true,x:p.x,y:p.y,label:p.place});$d('pfDropLabel').value=p.place;setPlanKind('event');renderPlanAudience();cStep('what');}
+function editPlan(p,recipients=[]){closeModal('planDetailModal');startPlan(false,p.id);F.editId=p.id;F.initialAudience=JSON.stringify([p.visibility,p.neighborhoods||[],recipients.map(x=>x.id||x)]);F.prefilled=true;F.kind='event';F.vis=p.visibility;F.neighborhoods=p.neighborhoods||[];F.recipients=(p.recipientIds||recipients.map(x=>typeof x==='number'?x:x.id));F.dur=Math.max(1,(new Date(p.endsAt)-new Date(p.startsAt))/3600e3);$d('pfTitle').value=p.title;$d('pfBody').value=p.body||'';const date=new Date(p.startsAt);$d('pfStart').value=new Date(date-date.getTimezoneOffset()*60e3).toISOString().slice(0,16);F.originalStartInput=$d('pfStart').value;F.originalStartsAt=p.startsAt;const known=PUBLIC_PLACES.find(x=>norm(x.label)===norm(p.place)&&Math.hypot(x.x-p.x,x.y-p.y)<500);setPlace(known||{drop:true,x:p.x,y:p.y,label:p.place});$d('pfDropLabel').value=p.place;setPlanKind('event');renderPlanAudience();cStep('what');}
 function showPlanMap(p){setMapView(true);closeSpot();openIt={x:p.x,y:p.y,dy:20,n:p.place,post:p};$d('popK').textContent=p.cancelled?'Cancelled plan':'Dad’s plan';$d('popT').textContent=p.title;$d('popM').textContent=`${when(p)} · ${p.place}`;$d('popA').hidden=true;$d('popActs').innerHTML='<button type="button" class="btn">Details & discussion</button>';$d('popActs').querySelector('button').onclick=()=>openPlanDetail(p.id);const locate=document.createElement('button');locate.type='button';locate.className='btn ghost';locate.textContent='Show me + meetup';locate.onclick=()=>locateOnMap({x:p.x,y:p.y,label:p.place});$d('popActs').append(locate);pop.hidden=false;goTo(p.x,p.y,Math.max(view.s,1.3));dirty=true;}
 
 const eventCancelled = e => typeof e.cancelled === 'boolean' ? e.cancelled : /^\s*(?:\[|\()?cancell?ed\b/i.test(e.title || '');
 const HP = { mode: 'all', when: 'any', what: 'all', from: 'all', q: '', limit: 50 };
-const HP_WHEN = [['today', 'Today'], ['weekend', 'Weekend'], ['week', 'Next 7 days'], ['any', 'All dates'], ['now', 'Now'], ['tomorrow', 'Tomorrow']];
-const HP_WHAT = [['all', 'Everything'], ['kids', 'Kids & family'], ['outdoors', 'Outdoors'], ['arts', 'Arts & music'], ['active', 'Active'], ['learning', 'Learning'], ['games', 'Games'], ['food', 'Food'], ['community', 'Community'], ['teens', 'Teens']];
+const HP_WHEN = [['any','All dates'],['now','Now'],['today','Today'],['tomorrow','Tomorrow'],['weekend','Weekend'],['week','Next 7 days']];
+const HP_WHAT = [['all', 'Activity'], ['kids', 'Kids & family'], ['outdoors', 'Outdoors'], ['arts', 'Arts & music'], ['active', 'Active'], ['learning', 'Learning'], ['games', 'Games'], ['food', 'Food'], ['community', 'Community'], ['teens', 'Teens']];
 const HP_FROM = [['all', 'All sources'], ['dads', 'Dads'], ['friends', 'Friends'], ['library', 'Library'], ['township', 'Township'], ['schools', 'Schools'], ['lebomag', 'Lebo Mag'], ['region', 'Nearby towns']];
 const dayKey = d => new Date(d).toLocaleDateString('en-CA');
 function dayLabel(d) { const k = dayKey(d), t = dayKey(Date.now()), tm = dayKey(Date.now() + 86400e3);
@@ -4367,6 +4603,7 @@ const evDayLong = d => new Date(d).toLocaleDateString([], { weekday: 'short', mo
 const FACE_COLORS = ['#2f6fa8', '#7a4a8c', '#3e7a46', '#a86f12', '#1d7a73', '#c23f22', '#5b6275'];
 const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 function faceHTML(name, avatar, key) {
+  if(name && typeof name==='object'){key=name.id;avatar=name.avatar;name=name.name;}
   const c = FACE_COLORS[[...String(key ?? name)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % FACE_COLORS.length];
   return `<span class="ev-face" style="background:${c}" aria-hidden="true">${esc(initials(name))}${avatar ? `<img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer" data-face>` : ''}</span>`;
 }
@@ -4408,7 +4645,7 @@ async function openEvent(e) {
   PLAN.id = null; PLAN.data = null; PLAN.request++; EV.e = e; resetSheet(); openModal('planDetailModal'); renderPlanDetail();
 }
 function resetSheet() {
-  for (const id of ['planDetailBody', 'planDetailActions', 'planParticipants', 'planComments', 'evMenu', 'evJoin', 'evFriends', 'evStatus', 'evLinks', 'evCal']) $d(id).replaceChildren();
+  for (const id of ['planContext','planDetailBody', 'planDetailActions', 'planParticipants', 'planComments', 'evMenu', 'evJoin', 'evFriends', 'evStatus', 'evLinks', 'evCal']) $d(id).replaceChildren();
   for (const id of ['planDetailError', 'planCancelBox', 'evFriends', 'evStatus', 'evCal', 'evAbout', 'evWhoBox', 'evJoin', 'evChat', 'evMenu', 'evMenuBtn', 'planCommentsEarlier']) $d(id).hidden = true;
   $d('evMenuBtn').setAttribute('aria-expanded', 'false'); $d('planCancelReason').value = '';
 }
@@ -4461,7 +4698,7 @@ function openArrival(item,p){
   options.append(maps,localButton('Walking directions',()=>{
     closeModal('arrivalModal');closeModal('planDetailModal');
     walkTo({label:item.place||item.title,x:item.x,y:item.y,kind:'event'});
-  }),localButton('Point me to the pin',()=>pointTo(item,'the pin')));
+  }),localButton('Find the group · North is up',()=>pointTo(item,'the pin')));
   openModal('arrivalModal');
   if(!p?.mine&&!p?.imGoing)return;
   async function update(){
@@ -4481,11 +4718,11 @@ function openArrival(item,p){
         if(activePoint && activePoint!=='pin'&&!valid.some(r=>r.id+':'+r.expires===activePoint))stopWatch();
       }else if(valid.length){
         const r=valid[0];
-        addLocalCard(extras,'Remove my position','Visible to '+p.author.name+' until '+new Date(r.expires).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),async()=>{
+        addLocalCard(extras,'Stop sharing my location','Visible to '+p.author.name+' until '+new Date(r.expires).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),async()=>{
           try{await apiCall(url,{method:'DELETE',body:{}});await update()}catch(err){if(current())status.textContent=err.message}
         });
       }else{
-        addLocalCard(extras,'Send my position to '+p.author.name,'One location, visible only to the host for up to 15 minutes.',ev=>{
+        addLocalCard(extras,'Send my location once to '+p.author.name,'One location, visible only to the host for up to 15 minutes.',ev=>{
           if(!geo)return warn();
           if(!confirm('Send your current position once to '+p.author.name+'? It expires in 15 minutes or when the plan ends.'))return;
           const button=ev.currentTarget;button.disabled=true;
@@ -4543,7 +4780,10 @@ function renderPlanDetail() {
       else acts.innerHTML+=btn('Send to dads','send','btn ghost',IC.send);
     }else if (town && !s && !p) acts.innerHTML = (e.noschool ? '' : btn('I’m going', 'going', 'btn primary')) + btn('Send to dads', 'send', 'btn ghost', IC.send);
     else if (town || p.mine || p.imGoing) { calInActions = true; acts.innerHTML = btn(p?.mine && !town ? 'Invite more dads' : 'Send to dads', 'send', 'btn ghost', IC.send) + btn('Add to calendar', 'cal', 'btn ghost', IC.cal); }
-    if(inMap)acts.insertAdjacentHTML('beforeend',btn('Navigate to meeting spot','navigate',p?.imGoing||p?.mine||s?'btn primary':'btn ghost'));
+    if(inMap){
+      const soon=!!(p?.imGoing||p?.mine||s)&&Date.parse(item.start)-now<86400000;
+      acts.insertAdjacentHTML(soon?'afterbegin':'beforeend',btn(soon?'Directions':'View directions','navigate',soon?'btn primary':'btn ghost'));
+    }
   } else acts.replaceChildren();
   $d('evAbout').hidden = !item.about; $d('evAbout').textContent = item.about;
   // who's going
@@ -4562,8 +4802,10 @@ function renderPlanDetail() {
   $d('evJoin').hidden = !groups.length || !DADS.me;
   $d('evJoin').innerHTML = groups.length ? `<span>${s ? 'Other groups going:' : 'Join a group going:'}</span>${groups.map(g => `<button class="btn ghost" type="button" data-ev="plan" data-postid="${g.id}">${esc(g.author.name)}${g.imGoing ? ' · Joined' : ''}</button>`).join('')}` : '';
   // group chat
-  $d('evChat').hidden = !d;
-  if (d) {
+  const hasChat=!!(d&&(p.mine||p.imGoing));
+  $d('evChat').hidden=!hasChat;
+  if(!hasChat){$d('planComments').replaceChildren();$d('planCommentText').value=''}
+  if(hasChat){
     $d('evChatTitle').textContent = !town || p.mine ? 'Group chat' : `${p.author.name}’s group chat`;
     $d('planMute').textContent = d.muted ? 'Unmute' : 'Mute'; $d('planMute').setAttribute('aria-pressed', String(!!d.muted));
     $d('planCommentsEarlier').hidden = !d.nextBefore;
@@ -4576,12 +4818,27 @@ function renderPlanDetail() {
     if (!box.children.length) box.innerHTML = '<p class="fine">No messages yet. Say hi or share a meeting detail.</p>';
     $d('planCommentForm').hidden = !live;
   }
+  const context=$d('planContext');context.replaceChildren();
+  if(live && p && !p.mine&&!p.imGoing)context.textContent='The host and other viewers can see who joins. Group chat opens when you join.';
+  if(hasChat)context.textContent='Group chat is for the host and attendees. New attendees see messages from when they join.';
+  if(live && e?.reg){
+    const note=document.createElement('p');note.textContent='Registration required. Going here does not reserve a spot.';
+    if(e.url){const a=document.createElement('a');a.href=e.url;a.target='_blank';a.rel='noopener';a.className='btn';a.textContent='Register with organizer ↗';note.append(a)}
+    context.prepend(note);
+  }
+  if(live&&hasChat&&p.kind==='event'&&DADS.me&&!store.get('reminder-hint-'+DADS.me.id)&&
+     ('Notification' in window&&Notification.permission==='default'||window.LEBO_NATIVE)){
+    const key='reminder-hint-'+DADS.me.id;
+    const hint=document.createElement('div');hint.className='row-btns';
+    hint.append(localButton('Get plan reminders',()=>{store.set(key,true);closeModal('planDetailModal');$d('openNotifSet').click()},'link'),
+      localButton('Not now',()=>{store.set(key,true);hint.remove()},'link'));context.append(hint);
+  }
   // quiet links
   const links = [];
   if (live && !calInActions && !e?.noschool) links.push('<button class="link" type="button" data-ev="cal">Add to calendar</button>');
-  if (item.x != null && inMap) links.push('<button class="link" type="button" data-ev="map">Show on map</button>');
+  if (live && item.x != null && inMap) links.push('<button class="link" type="button" data-ev="map">Show on map</button>');
   if (live) links.push('<button class="link" type="button" data-ev="share">Share link</button>');
-  if (town && e.url) links.push(`<a class="link" href="${esc(e.url)}" target="_blank" rel="noopener">${e.reg ? 'Register with the organizer' : 'Organizer’s page'} ↗</a>`);
+  if (town && e.url && !e.reg) links.push(`<a class="link" href="${esc(e.url)}" target="_blank" rel="noopener">${e.reg ? 'Register with the organizer' : 'Organizer’s page'} ↗</a>`);
   if (p && !p.mine) links.push('<button class="link" type="button" data-ev="report">Report</button>');
   $d('evLinks').innerHTML = links.join(''); $d('evLinks').hidden = !links.length;
   $d('evCal').innerHTML = '<span>Add to:</span>' + calHTML(item);
@@ -4595,7 +4852,16 @@ $d('planDetailModal').addEventListener('click', ev => {
   const t = ev.target.closest('[data-ev]'); if (!t) { if (!ev.target.closest('#evMenu, #evMenuBtn')) { $d('evMenu').hidden = true; $d('evMenuBtn').setAttribute('aria-expanded', 'false'); } return; }
   const a = t.dataset.ev, d = PLAN.data, p = d?.post, e = EV.e, item = EV.item;
   const run = fn => busy(t, async () => { try { await fn(); } catch (err) { $d('planDetailError').textContent = err.message; $d('planDetailError').hidden = false; } });
-  if (a==='navigate')return openArrival(item,p);
+  if(a==='navigate')return run(async()=>{
+    if(p){
+      const current=await apiCall('/api/posts/'+p.id);
+      if(PLAN.id!==p.id||$d('planDetailModal').hidden)return;
+      PLAN.data=current;renderPlanDetail();
+      if(current.post.cancelled||Date.parse(current.post.endsAt)<=Date.now()||!$d('planDetailActions').querySelector('[data-ev=navigate]'))return;
+      if(current.post.x!==p.x||current.post.y!==p.y||current.post.startsAt!==p.startsAt){toast('Plan changed. Check the new details before leaving.');return}
+    }
+    openArrival(EV.item,PLAN.data?.post);
+  });
   if (a==='later')return closeModal('planDetailModal');
   if (a==='decline')return run(async()=>{
     await apiCall('/api/posts/'+p.id+'/rsvp',{method:'POST',body:{going:false}});
@@ -4603,6 +4869,7 @@ $d('planDetailModal').addEventListener('click', ev => {
   });
   if (a === 'going') return openGoing(e);
   if (a === 'change') return openGoing(e, true);
+  if(a==='send'&&p?.mine&&!town)return openSend({kind:'post',p,d,invite:true});
   if (a === 'send') return openSend(e && (!p || p.townId === e.id) ? { kind: 'town', e } : { kind: 'post', p, d });
   if (a === 'cal') { $d('evCal').hidden = !$d('evCal').hidden; return; }
   if (a === 'ics') return downloadIcs(item);
@@ -4633,7 +4900,8 @@ async function openGoing(e, change = false) {
   $d('goNote').value = ''; $d('goFriendSearch').value = ''; $d('goErr').hidden = true;
   $d('goEventLine').textContent = `${GO.e.title} · ${evDayLong(GO.e.start)}`;
   $d('goTitle').textContent = GO.change ? 'Who knows you’re going?' : 'Who should know you’re going?';
-  $d('goSub').textContent = GO.change ? 'Only people you add get a notification.' : 'Only the people you pick get a notification.';
+  $d('goSub').textContent = GO.change ? 'Only people you add get a notification.' : 'Go privately or start a group. Only the audience you choose can see your group.';
+  if(e.reg)$d('goSub').textContent+=' Register separately with the organizer.';
   $d('goLeave').hidden = !GO.change;
   renderGoWho(); openModal('goingModal');
 }
@@ -4646,13 +4914,13 @@ function renderGoWho() {
     for (const f of DADS.friends.filter(f => norm(f.name).includes(q))) { const row = document.createElement('label'); row.className = 'plan-friend'; const input = document.createElement('input'); input.type = 'checkbox'; input.checked = GO.picks.includes(f.id);
       input.onchange = () => { GO.picks = GO.picks.filter(id => id !== f.id); if (input.checked) GO.picks.push(f.id); renderGoWho(); }; row.append(input, document.createTextNode(f.name)); box.append(row); }
     if (!box.children.length) box.textContent = DADS.friends.length ? 'No matching friends.' : 'You haven’t added any friends yet. Find dads under Dads.'; }
-  $d('goSubmit').textContent = !GO.vis ? 'Choose who to tell' : GO.change ? 'Save' : GO.vis === 'me' ? 'Save it' : !signed ? 'Sign in to tell them' : GO.vis === 'selected' ? (n ? `Tell ${n} friend${n === 1 ? '' : 's'}` : 'Pick at least one friend') : GO.vis === 'public' ? 'Tell everyone' : 'Tell my friends';
+  $d('goSubmit').textContent = !GO.vis ? 'Choose who to tell' : GO.change ? 'Save' : GO.vis === 'me' ? 'Go privately' : !signed ? 'Sign in to tell them' : GO.vis === 'selected' ? (n ? `Tell ${n} friend${n === 1 ? '' : 's'}` : 'Pick at least one friend') : GO.vis === 'public' ? 'Tell everyone' : 'Tell my friends';
 }
 document.querySelectorAll('#goingModal [data-gvis]').forEach(b => b.onclick = () => { GO.vis = b.dataset.gvis; $d('goErr').hidden = true; renderGoWho(); });
 $d('goFriendSearch').oninput = renderGoWho;
 const goingCall = (e, body) => apiCall(`/api/town/${encodeURIComponent(e.id)}/going`, { method: 'POST', body });
 async function afterGoingChange(e, msg) {
-  closeModal('goingModal'); await refresh(); toast(msg);
+  closeModal('goingModal'); await refresh();await syncAccountPlans(); toast(msg);
   const fresh = townWithGoers(e.id) || e;
   if (!$d('planDetailModal').hidden || !GO.change) { if ($d('planDetailModal').hidden) openEvent(fresh); else { closeModal('planDetailModal'); openEvent(fresh); } }
 }
@@ -4662,7 +4930,7 @@ $d('goSubmit').onclick = () => busy($d('goSubmit'), async () => {
   try {
     if (GO.vis === 'me') {
       if (s?.kind === 'shared') await goingCall(e, {});
-      if (!savedTown.has(e.id)) await toggleSaved(e);
+      if (!savedTown.has(e.id)&&!await toggleSaved(e))return fail('Your private RSVP could not be saved. Please try again.');
       return afterGoingChange(e, GO.change ? 'Updated. Nobody else will be told.' : 'You’re going. It’s in My plans.');
     }
     if (!DADS.me) { pendingTownAction = e.id; closeModal('goingModal'); return openAuth(); }
@@ -4674,13 +4942,17 @@ $d('goSubmit').onclick = () => busy($d('goSubmit'), async () => {
 });
 $d('goLeave').onclick = () => busy($d('goLeave'), async () => {
   const e = GO.e, s = goState(e);
-  try { if (s?.kind === 'shared') await goingCall(e, {}); if (savedTown.has(e.id)) await toggleSaved(e); await afterGoingChange(e, 'Okay, you’re off the list.'); }
+  try { if (s?.kind === 'shared') await goingCall(e, {}); if (savedTown.has(e.id)&&!await toggleSaved(e))return; await afterGoingChange(e, 'Okay, you’re off the list.'); }
   catch (x) { $d('goErr').textContent = x.message; $d('goErr').hidden = false; }
 });
 // ---- Send to dads: a message card to picked friends ----
 const SEND = { item: null, picks: [], going: new Set() };
 function openSend(item) {
   if (!DADS.me) { toast('Sign in to send this to other dads.'); return openAuth(); }
+  $d('sendTitle').textContent=item.invite?'Invite to plan':'Send to dads';
+  $d('sendNote').hidden=!!item.invite;
+  $d('sendOut').parentElement.hidden=!!item.invite;
+  $d('sendExplain').textContent=item.invite?(item.p.visibility==='selected'?'Inviting a friend gives them access to this plan and its exact meeting spot.':'Only friends in this plan’s audience can be invited. They’ll see the invite in My plans.'):'Each friend gets a separate message. Sending a link does not grant access.';
   SEND.item = item; SEND.picks = []; $d('sendSearch').value = ''; $d('sendNote').value = ''; $d('sendErr').hidden = true;
   const t = item.kind === 'town' ? item.e : { title: item.p.title, start: item.p.startsAt, end: item.p.endsAt, place: item.p.place };
   $d('sendItem').innerHTML = `${dateTile(t.start)}<span><b>${esc(t.title)}</b><small>${esc(evDayLong(t.start))}${t.allDay ? '' : ' · ' + esc(evWhen(t))}${t.place ? ' · ' + esc(t.place) : ''}</small></span>`;
@@ -4693,20 +4965,30 @@ function renderSend() {
   const recent = q ? [] : (DM.convos || []).map(c => friends.find(f => f.id === c.with?.id)).filter(Boolean).slice(0, 3);
   const rest = friends.filter(f => !recent.includes(f)).sort((a, b) => a.name.localeCompare(b.name));
   const section = (label, arr) => { if (!arr.length) return; const h = document.createElement('div'); h.className = 'send-lab'; h.textContent = label; list.append(h);
-    for (const f of arr) { const going = SEND.going.has(f.id), row = document.createElement('label'); row.className = 'send-row';
-      row.innerHTML = `${faceHTML(f.name, f.avatar, f.id)}<span><b>${esc(f.name)}</b>${going ? '<small class="ok">Already going</small>' : f.hood ? `<small>${esc(f.hood)}</small>` : ''}</span>`;
-      const input = document.createElement('input'); input.type = 'checkbox'; input.disabled = going; input.checked = SEND.picks.includes(f.id); input.setAttribute('aria-label', `Send to ${f.name}`);
+    for (const f of arr) { const going = SEND.going.has(f.id),responded=SEND.item.invite&&SEND.item.d.recipients?.find(x=>x.id===f.id), row = document.createElement('label'); row.className = 'send-row';
+      row.innerHTML = `${faceHTML(f.name, f.avatar, f.id)}<span><b>${esc(f.name)}</b>${going ? '<small class="ok">Already going</small>' : responded ? '<small>Already invited</small>' : f.hood ? `<small>${esc(f.hood)}</small>` : ''}</span>`;
+      const input = document.createElement('input'); input.type = 'checkbox'; input.disabled = going||!!responded; input.checked = SEND.picks.includes(f.id); input.setAttribute('aria-label', `Send to ${f.name}`);
       input.onchange = () => { SEND.picks = SEND.picks.filter(id => id !== f.id); if (input.checked) SEND.picks.push(f.id); renderSendBtn(); }; row.append(input); list.append(row); } };
   section('Recent', recent); section(recent.length ? 'All friends' : 'Your friends', rest);
   if (!list.children.length) list.innerHTML = `<p class="fine">${DADS.friends.length ? 'No matching friends.' : 'Add friends under Dads to send them things.'}</p>`;
   renderSendBtn();
 }
 function renderSendBtn() { const names = SEND.picks.map(id => DADS.friends.find(f => f.id === id)?.name.split(' ')[0]).filter(Boolean);
+  $d('sendGo').disabled=!names.length;
+  if(SEND.item.invite){$d('sendGo').textContent=names.length?'Invite '+(names.length===1?names[0]:names.length+' dads')+' to plan':'Choose friends';return}
   $d('sendGo').textContent = !names.length ? 'Pick friends to send to' : names.length <= 2 ? `Send to ${names.join(' and ')}` : `Send to ${names.length} friends`; }
 $d('sendSearch').oninput = renderSend;
 $d('sendGo').onclick = () => busy($d('sendGo'), async () => {
   const err = $d('sendErr'); err.hidden = true; if (!SEND.picks.length) { err.textContent = 'Pick at least one friend.'; err.hidden = false; return; }
   const it = SEND.item, names = SEND.picks.map(id => DADS.friends.find(f => f.id === id)?.name).filter(Boolean);
+  if(it.invite){
+    try{
+      const result=await apiCall('/api/share',{method:'POST',body:{kind:'post',id:it.p.id,userIds:SEND.picks,invite:true}});
+      closeModal('sendModal');toast(result.sent===1?'Invitation sent.':result.sent+' invitations sent.');
+      if(PLAN.id===it.p.id)await refreshPlanDetail();
+    }catch(x){err.textContent=x.message;err.hidden=false}
+    return;
+  }
   try { await apiCall('/api/share', { method: 'POST', body: { kind: it.kind, id: it.kind === 'town' ? it.e.id : it.p.id, userIds: SEND.picks, note: $d('sendNote').value.trim() } }); }
   catch (x) { err.textContent = x.message; err.hidden = false; return; }
   closeModal('sendModal'); toast(`Sent to ${names.length <= 2 ? names.join(' and ') : names.length + ' friends'}. It’s in your Messages.`);
@@ -4736,7 +5018,7 @@ function goingBtnHTML(e) {
 }
 
 function passWhen(e, w = HP.when) { const now = Date.now(), st = +new Date(e.start), en = +new Date(e.end || e.start);
-  if (w === 'any') return true; if (w === 'now') return st <= now + 2 * 3600e3 && en >= now; if (w === 'today') return dayKey(st) === dayKey(now) || (st < now && en > now);
+  if (w === 'any') return true; if (w === 'now') return st <= now && en >= now; if (w === 'today') return dayKey(st) === dayKey(now) || (st < now && en > now);
   if (w === 'tomorrow') { const k = dayKey(now + 86400e3); return dayKey(st) === k || (st < now + 86400e3 && en > now + 86400e3 && !e.allDay); }
   if (w === 'weekend') return inWeekend(e); if (w === 'week') return st <= now + 7 * 86400e3; return true; }
 const passWhat = (e, w = HP.what) => w === 'all' || (w === 'kids' ? e.kids || (e.themes || []).includes('kids') : w === 'teens' ? e.teens : (e.themes || []).includes(w));
@@ -4763,30 +5045,56 @@ function renderFeed() {
   localHome();const dadsMode = HP.mode === 'dads', mixed=HP.mode==='all';
   $d('dadFeedStatus').hidden=HP.mode==='calendar'||!DADS.feedError; $d('dadFeedStatus').textContent=DADS.feedError||''; $d('dadFeedRetry').hidden=HP.mode==='calendar'||!DADS.feedError;
   for (const [id, on] of [['hpAll',mixed],['hpDads', dadsMode], ['hpCalendar', HP.mode==='calendar']]) { $d(id).classList.toggle('on', on); $d(id).setAttribute('aria-pressed', String(on)); }
-  $d('hpSrc').hidden = HP.mode!=='calendar'; $d('hpHealth').hidden = dadsMode||mixed&&!TOWNEV.error; $d('hpRetry').hidden = dadsMode || !(TOWNEV.error || TOWNEV.partial);
+  $d('hpSrc').hidden = HP.mode!=='calendar'; $d('hpHealth').hidden = dadsMode||mixed&&!TOWNEV.error&&!TOWNEV.partial; $d('hpRetry').hidden = dadsMode || !(TOWNEV.error || TOWNEV.partial);
   $d('hpFrom').parentElement.querySelector('p:last-of-type').hidden = dadsMode; $d('hpFrom').hidden = dadsMode;
   const all=feedItems().filter(e=>!eventCancelled(e)&&localMatch(e)&&(mixed||(dadsMode?e.dad||e.goers?.length:!e.dad)));
   chipRow('hpWhen', HP_WHEN, 'when', k => all.filter(e => passWhen(e, k) && passWhat(e) && passFrom(e) && passQ(e)).length);
   chipRow('hpWhat', HP_WHAT, 'what', k => all.filter(e => passWhen(e) && passWhat(e, k) && passFrom(e) && passQ(e)).length);
   chipRow('hpFrom', HP_FROM, 'from', k => all.filter(e => passWhen(e) && passWhat(e) && passFrom(e, k) && passQ(e)).length);
   $d('hpFilterLabel').textContent = ['Filters', HP.what !== 'all' ? HP_WHAT.find(x => x[0] === HP.what)?.[1] : '', HP.from !== 'all' ? HP_FROM.find(x => x[0] === HP.from)?.[1] : ''].filter(Boolean).join(' · ');
-  const list = all.filter(hpPass), ul = $d('hpFeed'), now = Date.now(); ul.innerHTML = '';filterMap(list);
+  const list = all.filter(hpPass), ul = $d('hpFeed'), now = Date.now();
+  const hub=$d('neighborHub');
+  if(mixed){
+    const rank=e=>e.dad?0:e.goers?.length?1:2;
+    list.sort((a,b)=>rank(a)-rank(b)||Date.parse(a.start)-Date.parse(b.start));
+  }
+  ul.after(hub);ul.replaceChildren();filterMap(list);
+  for(const b of $d('quickDates').children){
+    const on=b.dataset.date===HP.when;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+  }
+  const activeFilters=[HP.from!=='all',HP.what!=='all',!!HP.q,!['any','today','tomorrow','weekend'].includes(HP.when)].filter(Boolean).length;
+  $d('openFilters').textContent='Filters'+(activeFilters?' · '+activeFilters:'');
   const filtered = HP.when !== 'any' || HP.what !== 'all' || HP.from !== 'all' || HP.q;
-  $d('hpCount').innerHTML = (list.length ? esc(`${list.length} ${dadsMode ? 'plan' : 'event'}${list.length === 1 ? '' : 's'} ${HP.when === 'any' ? 'coming up' : HP_WHEN.find(w => w[0] === HP.when)[1].toLowerCase()}`) : '') + (filtered ? ' · <button class="link" type="button" id="hpClear">Clear filters</button>' : '');
+  const waiting=(DADS.me&&!DADS.feedLoaded&&!DADS.feedError&&!(!dadsMode&&!mixed))||(!dadsMode&&!TOWNEV.loaded&&!TOWNEV.error);
+  const missing=list.filter(e=>e.x==null||e.y==null).length;
+  $d('hpCount').textContent=missing?missing+' without a map pin · ':filtered&&list.length?list.length+' matches · ':'';
+  if(filtered)$d('hpCount').insertAdjacentHTML('beforeend','<button class="link" type="button" id="hpClear">Clear filters</button>');
   if (filtered) $d('hpClear').onclick = () => { Object.assign(HP, { when: 'any', what: 'all', from: 'all', q: '', limit: 50 }); $d('hpQ').value = ''; store.set('lebo-hp', null); renderFeed(); };
   if(!list.length){
     const empty=document.createElement('li');empty.className='dads-empty';
+    if(waiting){empty.textContent='Finding plans nearby…';ul.append(empty);$d('hpMore').hidden=true;return}
     empty.textContent=filtered?'No matches. Try a different day or clear filters.':dadsMode&&!DADS.me?'Sign in with an invitation to see dads’ plans.':dadsMode&&!DADS.feedLoaded?'Loading plans…':!dadsMode&&!TOWNEV.loaded?(TOWNEV.error?'Could not load local events.':'Loading events…'):'No upcoming plans here yet.';
     ul.append(empty);
     if(localAreas().length)empty.append(localButton('See all Lebo',()=>pickScope('all'),'btn ghost wide'));
+    if(DADS.me)empty.append(localButton('Find dads nearby',()=>showTab('friends'),'link'));
     if(dadsMode)empty.append(localButton('Browse local events',()=>chooseHpMode('calendar'),'btn ghost wide'));
     $d('hpMore').hidden=true;return;
   }
-  let last = '';
-  for (const e of list.slice(0, HP.limit)) {
+  let last = '',previousSection='',shown=0;
+  const limit=mixed&&HP.limit===50?Math.min(50,Math.max(5,list.filter(e=>e.dad||e.goers?.length).length+3)):HP.limit;
+  const insertHub=()=>{
+    if(hub.hidden||ul.contains(hub))return;
+    const slot=document.createElement('li');slot.append(hub);ul.append(slot);last='';
+  };
+  for (const e of list.slice(0, limit)) {
+    const section=e.dad?'Plans nearby':e.goers?.length?'Dads going':'Local calendar';
+    if(mixed&&section!==previousSection){
+      if(previousSection&&section==='Local calendar')insertHub();
+      previousSection=section;last='';
+    }
     const st = +new Date(e.start), en = +new Date(e.end || e.start), live = st <= now && en > now, ongoing = live && (e.dad || st < now - 3600e3);
     const day = ongoing ? 'Happening now' : dayLabel(e.start);
-    if (day !== last) { const h = document.createElement('li'); h.className = 'town-day'; h.textContent = day; ul.appendChild(h); last = day; }
+    if (day !== last) { const h = document.createElement('li'); h.className = 'town-day'; h.textContent = mixed?section+' · '+day:day; ul.appendChild(h); last = day; }
     const li = document.createElement('li'); li.dataset.eventId = String(e.id); li.className = 'tev' + (expanded.has(String(e.id)) ? ' open' : '') + (e.dad ? ' dad' : '') + (e.noschool ? ' notice' : '');
     const p = e.post, timeTxt = e.dad ? (live ? 'Now' : evWhen(e)) : ongoing ? 'until ' + new Date(e.end).toLocaleDateString([], { month: 'short', day: 'numeric' }) : evWhen(e);
     const srcTag = e.dad ? `<span class="tag2 dad">${p.kind === 'event' ? 'Dad event' : 'Join me'}${p.visibility==='neighborhoods'?' · neighborhoods':e.friends ? ' · friends' : ''}</span>` : e.noschool ? '<span class="tag2 ns">No school</span>' : `<span class="tag2">${{ library: 'Library', township: 'Township', schools: 'Schools', lebomag: 'Lebo Mag', region: 'Nearby' }[e.src] || 'Town'}</span>`;
@@ -4801,20 +5109,28 @@ function renderFeed() {
     if(areaText){const area=document.createElement('small');area.className='local-area-label';area.textContent=areaText;li.querySelector('.tt').append(area);}
     for (const element of li.querySelectorAll('.tags, .ta, .fine, .goers, .who, [data-a="go"], [data-a="join"], [data-a="plan"], [data-a="map"], [data-a="walk"], [data-a="del"], [data-a="rep"], .post-acts a, .ev-more')) element.classList.add('ux-event-secondary');
     if (dadsMode||mixed) for (const element of li.querySelectorAll('.who, .goers, [data-a="go"], [data-a="join"], [data-a="plan"]')) element.classList.remove('ux-event-secondary');
-    if(e.dad){ const rsvp=li.querySelector('[data-a="go"]');rsvp.hidden=p.mine||p.imGoing;rsvp.textContent='Join plan';if(p.imGoing||p.mine)li.querySelector('[data-a="more"]').textContent=p.mine?'Manage plan':'You’re going · Details'; }
+    if(e.dad){ const rsvp=li.querySelector('[data-a="go"]');rsvp.hidden=true;rsvp.textContent='Join plan';if(p.imGoing||p.mine)li.querySelector('[data-a="more"]').textContent=p.mine?'Manage plan':'You’re going · Details'; }
     if (!e.dad) li.querySelector('.goers')?.classList.remove('ux-event-secondary');
     if (e.reg) { const note = document.createElement('span'); note.className = 'ux-registration'; note.textContent = 'Registration required'; li.querySelector('.tp').after(note); }
     li.addEventListener('click', ev => { const t = ev.target.closest('[data-a]'), a = t?.dataset.a; if (!a) return;
       if (a === 'save') return toggleSaved(e);
       if (a === 'prof') return openProfile(+t.dataset.uid);
+      if(a==='go'&&e.dad)return openPlanDetail(p.id);
       if (a === 'going') return goState(e) ? openEvent(e) : openGoing(e);
       if (a === 'plan') return openPlanDetail(+t.dataset.postid);
       if (e.dad) return busy(t, () => postAction(p, a)).catch(() => {});
       if (a === 'more') { if (!e.dad) return openEvent(e); const expanded = li.classList.toggle('open'); t.setAttribute('aria-expanded', String(expanded)); }
       if (a === 'map') { setMapView(true); openTownVenue(townVenueOf(e)); goTo(e.x, e.y, Math.max(view.s, 1.3)); if (phone()) sheetEl.dataset.size = 'peek'; }
       if (a === 'walk') walkTo({ label: e.place || e.title, kind: 'event', x: e.x, y: e.y }); });
-    ul.appendChild(li); }
-  $d('hpMore').hidden = list.length <= HP.limit; sc.scrollTop=scrollTop; if(focused) [...feed.querySelectorAll('.tev')].find(el=>el.dataset.eventId===focused.id)?.querySelector(`[data-a="${focused.action}"]`)?.focus({preventScroll:true}); dirty = true;
+    if(e.dad){
+      const host=li.querySelector('.who');host.replaceChildren();
+      host.append(localButton(p.mine?'You':p.author.name,()=>openProfile(p.author.id),'link'),p.mine?' are hosting':' is hosting',p.going>1?' · '+(p.going-1)+' other'+(p.going>2?'s':'')+' going':'');
+      li.querySelector('[data-a=more]').textContent=p.mine?'Manage plan':p.imGoing?'You’re going · Details':'View plan';
+    }
+    li.addEventListener('click',ev=>{if(!ev.target.closest('button,a,input,summary'))e.dad?openPlanDetail(p.id):openEvent(e)});
+    ul.appendChild(li);if(++shown===2)insertHub();
+  }
+  $d('hpMore').hidden = list.length <= limit; sc.scrollTop=scrollTop; if(focused) [...feed.querySelectorAll('.tev')].find(el=>el.dataset.eventId===focused.id)?.querySelector(`[data-a="${focused.action}"]`)?.focus({preventScroll:true}); dirty = true;
 }
 $d('dadFeedRetry').onclick=refresh;
 $d('hpMore').addEventListener('click', () => { HP.limit += 50; renderFeed(); });
@@ -4860,55 +5176,68 @@ loadTown(); setInterval(() => { if (!document.hidden) loadTown(); }, 30 * 60e3);
 // ---- notifications ----
 const NK = { events: '📍', board: '📌', friends: '🤝', replies: '💬', joins: '🙌', friendPosts: '📍', hoodEvents: '🏘️', hoodBoard: '📌', reminders: '⏰', updates: '🛠️', dm: '✉️' };
 // "who" settings pick a level; on/off settings are switches
-const SCOPE_L = [['none', 'Off'], ['friends', 'Friends'], ['hood', 'My hoods'], ['anyone', 'Anyone']];
+const SCOPE_L = [['none', 'Off'], ['friends', 'Friends'], ['hood', 'Friends + nearby'], ['anyone', 'Anyone']];
 const PREF_L = [
-  ['dm', 'Messages', 'When someone messages you', 'scope'],
-  ['invites','Direct invitations','When a dad specifically invites you to a plan'],
-  ['events', 'New plans and events', 'My hoods means plans placed in your neighborhoods', 'scope'],
-  ['board', 'New Board posts', 'Free stuff, questions, recommendations. My hoods means posts from your neighborhoods', 'scope'],
-  ['replies', 'Replies', 'On your Board posts, and posts you replied to', 'scope'],
-  ['joins', 'People joining your plans', 'Someone taps "I\'m in" on your plan', 'scope'],
-  ['friends', 'Friend requests', 'Requests, and when someone accepts yours'],
-  ['reminders', 'Event reminders', 'An hour before events you\'re going to'],
-  ['updates', 'Plan changes and app updates', 'Time changes, cancellations, arrival help and organizer updates'],
-  ['pushEvents','Push for new plans','Off keeps new plans in the app without phone alerts'],
-  ['pushBoard','Push for new Board posts','Off keeps new discussions in the app without phone alerts'],
-  ['quiet', 'Quiet hours', 'No phone alerts overnight. They still show up in this list.']];
+  ['invites','Direct invitations','When a dad invites you personally'],
+  ['reminders','Plan reminders','An hour before a plan you’re attending'],
+  ['updates','Changes & cancellations','Time, meeting spot, arrival help and organizer updates'],
+  ['chat','Group chat','New messages in plans you joined','scope'],
+  ['joins','People joining','When someone joins a plan you host','scope'],
+  ['dm','Private messages','When someone messages you','scope'],
+  ['friends','Friend requests','Requests and acceptances'],
+  ['replies','Replies','On neighborhood posts you started or replied to','scope'],
+  ['events','New plans','Nearby includes places in your neighborhoods','scope'],
+  ['board','New neighborhood posts','Questions, recommendations and more','scope'],
+  ['pushEvents','Phone alerts for new plans','Turn off to keep new plans in the app only'],
+  ['pushBoard','Phone alerts for neighborhood posts','Turn off to keep new posts in the app only'],
+  ['quiet','Quiet hours','Pause phone alerts. You can still see updates here.']];
 const NT = { prefs: null, pushKey: '', devices: 0 };
 // a shared calendar-event link; events may still be loading when the app opens
 function openTownLink(id, tries = 0) { const e = townWithGoers(id); if (e) return openEvent(e); if (tries < 20) return setTimeout(() => openTownLink(id, tries + 1), 500); toast('That event is over or no longer listed.'); }
 function goLink(l) {
   if (!l) return;
   if (l.town) { showTab('happening'); openTownLink(String(l.town)); return; }
-  if (!DADS.me) { if (l.post) { showTab('happening'); openPlanDetail(+l.post); } return; }
+  if (!DADS.me) {
+    if(l.post){showTab('happening');openPlanDetail(+l.post);}
+    else if(l.dm||l.thread||l.tab){pendingMemberLink=l;openAuth();}
+    return;
+  }
   if (l.dm) { showTab('messages'); openChat(l.dm); return; }
   if (l.thread) { showTab('board'); openThread(l.thread); return; }
   if (l.post) { showTab('happening'); openPlanDetail(+l.post); return; }
-  if (l.tab) showTab(l.tab);
+  if(l.tab&&['happening','friends','plans','you','messages','board','explore','notifs','ideas','bugs'].includes(l.tab))showTab(l.tab);
 }
 // alerts tapped on the phone open the app at #go=...; an already-open app gets a message instead
 function goFromHash() { const m = /[#&]go=([^&]+)/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { goLink(JSON.parse(decodeURIComponent(m[1]))); } catch {} }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data?.go) { const m = /go=([^&]+)/.exec(e.data.go); if (m) try { refresh(); goLink(JSON.parse(decodeURIComponent(m[1]))); } catch {} } });
 $d('notifReadAll').onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { all: true } }); await loadNotifs(); notifUnread(); }, $d('notifReadAll'));
-$d('bellBtn').addEventListener('click', () => showTab('notifs'));
-$d('openNotifSet').addEventListener('click', () => { showTab('notifs'); $d('notifSettings').hidden = false; $d('notifSetBtn').textContent = 'Done'; loadNotifSettings(); });
-$d('notifSetBtn').addEventListener('click', () => { const st = $d('notifSettings'); st.hidden = !st.hidden; $d('notifSetBtn').textContent = st.hidden ? 'Settings' : 'Done'; if (!st.hidden) { loadNotifSettings(); st.scrollIntoView({ block: 'nearest' }); } });
+let notifReturn=null;
+$d('bellBtn').addEventListener('click', () => {
+ notifReturn=null;$d('notifSettings').hidden=true;$d('notifSetBtn').textContent='Settings';showTab('notifs');
+});
+$d('openNotifSet').addEventListener('click', () => { notifReturn=curTab;showTab('notifs'); $d('notifSettings').hidden = false; $d('notifSetBtn').textContent = 'Done'; loadNotifSettings(); });
+$d('notifSetBtn').addEventListener('click', () => { const st = $d('notifSettings'); st.hidden = !st.hidden; $d('notifSetBtn').textContent = st.hidden ? 'Settings' : 'Done'; if(st.hidden&&notifReturn){const tab=notifReturn;notifReturn=null;showTab(tab);return;} if (!st.hidden) { loadNotifSettings(); st.scrollIntoView({ block: 'nearest' }); } });
 async function notifUnread() { if (!DADS.me) return; try { const { unread } = await apiCall('/api/notifications/unread'); $d('badgeBell').hidden = !unread || curTab === 'notifs'; $d('badgeBell').textContent = unread > 99 ? '99+' : unread; } catch {} }
 let notifRequest = 0;
 async function loadNotifs() {
   const request = ++notifRequest; let d; try { d = await apiCall('/api/notifications'); } catch (e) { if (request === notifRequest) showLoadError('notifList', e.message, loadNotifs); return; } if (request !== notifRequest || !DADS.me) return;
   const ul = $d('notifList'); ul.innerHTML = '';
   if (!d.items.length) ul.innerHTML = '<li class="dads-empty">Nothing yet. Friend requests, replies, people joining your plans and events in your neighborhood show up here.</li>';
-  for (const n of d.items) { const kind=n.link?.dm?'Message':n.link?.thread?'Discussion':n.link?.post?'Plan':n.kind==='friends'?'Friends':'Update'; const action=kind==='Message'?'Open conversation':kind==='Discussion'?'Open discussion':kind==='Plan'?'View plan':'View update'; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
+  const priority=n=>(n.read?4:0)+(n.kind==='invites'?0:['reminders','updates','chat'].includes(n.kind)?1:['events','board'].includes(n.kind)?3:2);
+  for (const n of d.items.sort((a,b)=>priority(a)-priority(b))) { const kind=n.kind==='invites'?'Invitation':n.kind==='chat'?'Group chat':n.link?.dm?'Message':n.link?.thread?'Discussion':n.link?.post?'Plan':n.kind==='friends'?'Friends':'Update'; const action=kind==='Invitation'?'Respond to invitation':kind==='Group chat'?'Open plan':kind==='Friends'?'View requests':kind==='Message'?'Open conversation':kind==='Discussion'?'Open discussion':kind==='Plan'?'View plan':'View update'; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
     b.innerHTML = `${n.actor ? `<span class="mini-face">${n.actor.avatar ? `<img src="${esc(n.actor.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(n.actor.name))}</span>` : `<span class="nk">${NK[n.kind] || '🔔'}</span>`}<span><span class="notif-kind">${kind}${n.read ? '' : ' · Unread'}</span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<span class="notif-action">${action} →</span></span><span class="when-s">${ago(n.at)}</span>`;
     b.onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { ids: [n.id] } }); b.classList.remove('unread'); goLink(n.link); notifUnread(); }, b); li.appendChild(b); ul.appendChild(li); }
   $d('notifReadAll').hidden = !d.unread;
-  if ($d('notifSettings').hidden) loadNotifSettings();
+
 }
 async function loadNotifSettings() {
-  try { Object.assign(NT, await apiCall('/api/notifications/settings')); } catch { return; }
+  const account=DADS.me?.id;
+  try { const data=await apiCall('/api/notifications/settings');if(!account||account!==DADS.me?.id)return;Object.assign(NT,data); }
+  catch { showLoadError('notifPrefs','Could not load settings.',loadNotifSettings);return; }
   const box = $d('notifPrefs'); box.innerHTML = '';
   for (const [k, l, sub, type] of PREF_L) {
+    const group={invites:'Your plans',dm:'Conversations',events:'Neighborhoods',pushEvents:'Phone alerts'}[k];
+    if(group){const h=document.createElement('h3');h.textContent=group;box.append(h)}
     if (type === 'scope') { const row = document.createElement('div'); row.className = 'scope-row';
       row.innerHTML = `<span><b>${esc(l)}</b><small>${esc(sub)}</small></span><div class="sseg" role="radiogroup" aria-label="${esc(l)}">${SCOPE_L.map(([v, t]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${NT.prefs[k] === v}" class="${NT.prefs[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
       row.querySelectorAll('.sseg button').forEach(b => b.onclick = async () => { const prev = NT.prefs[k]; const set = v => row.querySelectorAll('.sseg button').forEach(x => { x.classList.toggle('on', x.dataset.v === v); x.setAttribute('aria-checked', x.dataset.v === v); });
@@ -5028,7 +5357,7 @@ const B2 = { cat: '', threads: [], open: null, newCat: 'free', vis: 'members', r
 { const box = $d('boardCats'); for (const [k, [l, c]] of [['', ['All', '#1f2a44']], ...Object.entries(CATS_B)]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cat' + (k === '' ? ' on' : ''); b.textContent = l; b.style.setProperty('--c', c);
     b.onclick = () => { B2.cat = k; box.querySelectorAll('.cat').forEach(x => x.classList.toggle('on', x === b)); loadBoard(); }; box.appendChild(b); }
   const tc = $d('thCats'); for (const [k, [l]] of Object.entries(CATS_B)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'choice' + (k === 'free' ? ' on' : ''); b.dataset.cat = k; b.innerHTML = '<b></b>'; b.firstChild.textContent = l;
-    b.onclick = () => { B2.newCat = k; tc.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b)); }; tc.appendChild(b); } }
+    b.onclick = () => { B2.newCat = k; $d('thTitle').textContent=k==='question'?'Ask neighbors':'New neighborhood post';tc.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b)); }; tc.appendChild(b); } }
 let boardT;
 async function loadBoard(more = false) {
   if (!DADS.me) return; const request = ++B2.request;
@@ -5080,18 +5409,30 @@ $d('replyForm').addEventListener('submit', e => { e.preventDefault(); if ($d('re
 $d('replyIn').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $d('replyForm').requestSubmit(); });
 // new thread
 $d('newThread').addEventListener('click', () => { thPics.clear(); $d('thTitleIn').value = $d('thBody').value = ''; $d('thErr').hidden = true; const neighborhoods = [...new Set(myHoods())]; $d('thHood').checked = !!neighborhoods.length; $d('thHood').disabled = !neighborhoods.length; $d('thHoodPick').replaceChildren(...neighborhoods.map(name => { const option = document.createElement('option'); option.value = option.textContent = name; return option; })); $d('thHoodPick').disabled = !neighborhoods.length;
-  $d('thHoodNote').textContent = myHoods().length ? 'Choose one of your neighborhoods. Never your address.' : 'Add neighborhoods under You to label this post. A home address is not required.'; $d('thVis').querySelector('[data-v=area]').disabled=!neighborhoods.length;
-  $d('thVis').querySelector('[data-v=members]').click();
-  B2.newCat = B2.cat || 'free';
+  if(neighborhoods.length>1){$d('thHoodPick').prepend(new Option('Choose a neighborhood',''));$d('thHoodPick').value='';}
+  $d('thHoodNote').textContent = myHoods().length ? 'Choose one of your neighborhoods. Never your address.' : 'Add neighborhoods in Profile to label this post. A home address is not required.'; $d('thVis').querySelector('[data-v=area]').disabled=!neighborhoods.length;
+  $d('thVis').querySelector(neighborhoods.length?'[data-v=area]':'[data-v=members]').click();
+  B2.newCat = B2.cat || 'question';$d('thTitle').textContent=B2.newCat==='question'?'Ask neighbors':'New neighborhood post';
   $d('thCats').querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x.dataset.cat === B2.newCat)); openModal('threadModal'); $d('thTitleIn').focus(); });
 document.querySelectorAll('#thVis .seg-b').forEach(b => b.addEventListener('click', () => { B2.vis = b.dataset.v;const area=B2.vis==='area';
   if(area)$d('thHood').checked=true;
   $d('thHood').disabled=area||!myHoods().length;
-  $d('thHoodNote').textContent=area?'All members who select this neighborhood can read this.':myHoods().length?'Choose one of your neighborhoods. Never your address.':'Add neighborhoods under You.'; document.querySelectorAll('#thVis .seg-b').forEach(x => x.classList.toggle('on', x === b)); }));
+  updatePostAudience();
+  $d('thHoodNote').textContent=area?'All members who select this neighborhood can read this.':B2.vis==='friends'?'Only your friends can read this, even with a neighborhood label.':myHoods().length?'Choose one of your neighborhoods. Never your address.':'Add neighborhoods in Profile.'; document.querySelectorAll('#thVis .seg-b').forEach(x => x.classList.toggle('on', x === b)); }));
+function updatePostAudience(){
+ const area=B2.vis==='area',pick=$d('thHoodPick');
+ pick.disabled=!area&&!$d('thHood').checked;
+ $d('thPost').textContent=area?(pick.value?'Post to '+pick.value:'Choose a neighborhood'):B2.vis==='friends'?'Post to friends only':'Post to all members';
+ $d('thHood').hidden=area;
+ pick.hidden=pick.disabled;pick.previousElementSibling.hidden=pick.disabled;
+ $d('thHood').previousElementSibling.querySelector('b').textContent=area?'Neighborhood audience':'Label this post with a neighborhood';
+}
+$d('thHoodPick').onchange=$d('thHood').onchange=updatePostAudience;
 $d('thPost').addEventListener('click', () => busy($d('thPost'), async () => {
+  if($d('thHood').checked&&!$d('thHoodPick').value){toast('Choose a neighborhood first.');$d('thHoodPick').focus();return;}
   if (thPics.busy()) { toast('Wait for the photos to finish uploading.'); return; }
   try { const { id } = await apiCall('/api/board', { method: 'POST', body: { cat: B2.newCat, title: $d('thTitleIn').value, body: $d('thBody').value, visibility: B2.vis, showHood: $d('thHood').checked, hood: $d('thHoodPick').value, images: thPics.ids() } });
-    thPics.clear(); closeModal('threadModal'); toast('Posted to the board.'); openThread(id); }
+    thPics.clear(); closeModal('threadModal'); toast('Posted to '+(B2.vis==='area'?$d('thHoodPick').value:B2.vis==='friends'?'friends only':'all members')+'.'); openThread(id); }
   catch (e) { $d('thErr').textContent = e.message; $d('thErr').hidden = false; } }));
 async function boardUnread() { if (!DADS.me) return; try { const { unread } = await apiCall('/api/board/unread'); $d('badgeBoard').hidden = !unread || curTab === 'board'; $d('badgeBoard').textContent = unread; } catch {} }
 

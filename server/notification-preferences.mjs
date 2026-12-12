@@ -1,4 +1,4 @@
-export const PREF_DEFAULTS = {dm:'anyone',events:'anyone',board:'anyone',replies:'anyone',joins:'anyone',friends:true,invites:true,reminders:true,updates:true,quiet:true,pushEvents:true,pushBoard:true,quietStart:21,quietEnd:7};
+export const PREF_DEFAULTS = {dm:'anyone',events:'anyone',board:'anyone',replies:'anyone',chat:'anyone',joins:'anyone',friends:true,invites:true,reminders:true,updates:true,quiet:true,pushEvents:true,pushBoard:true,quietStart:21,quietEnd:7};
 export const RECOMMENDED_PREFS = {...PREF_DEFAULTS,events:'hood',board:'hood',pushEvents:false,pushBoard:false,quietEnd:8};
 export function validPref(key,value) {
   const d=PREF_DEFAULTS[key];
@@ -10,6 +10,7 @@ export function prefsOf(raw) {
   for(const k of ['dm','replies','joins'])if(typeof p[k]==='boolean')p[k]=p[k]?'anyone':'none';
   if(!p.events&&('hoodEvents' in p||'friendPosts' in p))p.events=p.hoodEvents?'hood':p.friendPosts?'friends':'none';
   if(!p.board&&'hoodBoard' in p)p.board=p.hoodBoard?'hood':'friends';
+  if(!p.chat && validPref('replies',p.replies))p.chat=p.replies;
   return Object.fromEntries(Object.entries(PREF_DEFAULTS).map(([k,d])=>[k,validPref(k,p[k])?p[k]:d]));
 }
 export function quietNow(p,date=new Date()) {

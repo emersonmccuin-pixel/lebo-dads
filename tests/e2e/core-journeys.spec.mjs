@@ -30,6 +30,8 @@ async function postPlan(page, {title, address}) {
   await page.locator('#pfPlaceRes button').first().click();
   await page.locator('#cmpNext2').click();
   await page.locator('[data-vis="public"]').click();
+  await expect(page.locator('#pinConfirm')).toContainText('exact location');
+  await page.locator('#pinConsent').check();
   await page.getByRole('button', {name: /^Post plan$/}).click();
   await expect(page.locator('#planDetailModal')).toBeVisible();
   await expect(page.locator('#planDetailTitle')).toHaveText(title);
@@ -61,7 +63,7 @@ test('a shared plan link asks a signed-out visitor to sign in', async ({page}) =
   await expect(page.locator('#authModal')).toBeVisible();
 });
 
-test('an invited dad gets through setup in three short steps', async ({page}) => {
+test('an invited dad gets through setup in two short steps', async ({page}) => {
   test.skip(!!process.env.E2E_BASE_URL, 'Needs the local test sign-in, which deployed sites disable.');
   const headers = {'x-lebo': '1'};
   await page.request.post('/api/auth/dev', {headers, data: {name: 'admin'}});
@@ -77,6 +79,7 @@ test('an invited dad gets through setup in three short steps', async ({page}) =>
   await expect(page.locator('[data-step="local"]')).toBeVisible();
   await expect(page.locator('[data-step="local"] h2')).toHaveText('My neighborhoods');
   await expect(page.locator('#obDisc')).toBeChecked();
+  await page.locator('#obLookup summary').click();
   await page.locator('#obHoodAddr').pressSequentially('710 Washington');
   await page.locator('#obHoodRes button').first().click();
   await expect(page.locator('#obNeighborhoodName')).toContainText('✓');
@@ -105,9 +108,9 @@ test('an invited dad gets through setup in three short steps', async ({page}) =>
   await nearby.check();
   const followed = await nearby.inputValue();
   await page.locator('#obLocalNext').click();
-  const notNow = page.locator('#obNotNow');
+  await expect(page.locator('[data-step=alerts]')).toHaveCount(0);
   await expect(page.locator('[data-step="local"]')).toBeHidden();
-  if (await notNow.isVisible()) await notNow.click();
+
   await expect(page.locator('#authModal')).toBeHidden();
   await expect(page.locator('#gsHello')).toContainText('You and admin are friends');
   const {me} = await (await page.request.get('/api/me', {headers})).json();
@@ -115,4 +118,15 @@ test('an invited dad gets through setup in three short steps', async ({page}) =>
   expect(me.alsoHoods.length).toBe(1);
   expect(me.primaryHood).toBe(selectedNeighborhood);
   expect(me.alsoHoods).toContain(followed);
+  await page.locator('#localAsk').click();
+  await expect(page.locator('#thPost')).toHaveText('Choose a neighborhood');
+  await page.locator('#thHoodPick').selectOption(followed);
+  await expect(page.locator('#thPost')).toHaveText('Post to '+followed);
+  await page.locator('#thVis [data-v=friends]').click();
+  await expect(page.locator('#thPost')).toHaveText('Post to friends only');
+  await page.locator('#threadModal [data-close]').click();
+  await page.locator('[data-tab=friends]').click();
+  await page.locator('#dadsFriends').click();
+  await page.locator('#friendSearch').fill('admin');
+  await expect(page.locator('#frList')).toContainText('Message');
 });
