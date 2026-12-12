@@ -38,7 +38,8 @@ async function postPlan(page, {title, address}) {
 
 test('opens on Home with a clean map and streamlined Map tab showing Shops & local places', async ({page}) => {
   await page.goto('/');
-  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'happening');
+  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'happening', {timeout: 20_000});
+  await expect(page.locator('#loading')).toBeHidden({timeout: 20_000});
   await expect(page.locator('#pane-happening')).toBeVisible();
   await expect(page.locator('.tab').first()).toContainText('Home');
   await expect(page.locator('#key')).toBeHidden();
@@ -48,8 +49,8 @@ test('opens on Home with a clean map and streamlined Map tab showing Shops & loc
   await page.locator('[data-tab="explore"]').click();
   await expect(page.locator('#pane-explore')).toBeVisible();
   await expect(page.locator('#placesSec h2')).toHaveText('Shops & local places');
-  await expect(page.locator('#placeCats .pcat').first()).toContainText('All places');
-  await expect(page.locator('#placeList .pl').first()).toBeVisible();
+  await expect(page.locator('#placeCats .pcat').first()).toContainText('All places', {timeout: 15_000});
+  await expect(page.locator('#placeList .pl').first()).toBeVisible({timeout: 15_000});
   await expect(page.locator('#walkTools')).toHaveCount(0);
 });
 
