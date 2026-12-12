@@ -8,7 +8,7 @@ import {join,resolve} from 'node:path';
 test('web and native sessions stay isolated; native logout revokes its device',async()=>{
   const uploads=await mkdtemp(join(tmpdir(),'lebo-mobile-test-'));
   const env={...process.env,PORT:'0',HOST:'127.0.0.1',DEV_LOGIN:'1',NATIVE_ENABLED:'1',BACKGROUND_JOBS:'0',UPLOAD_DIR:uploads};
-  for(const k of ['DATABASE_URL','RAILWAY_ENVIRONMENT','RAILWAY_PROJECT_ID','RESEND_API_KEY','HOME_KEY','FCM_SERVICE_ACCOUNT_JSON','APNS_PRIVATE_KEY'])delete env[k];
+  for(const k of ['DATABASE_URL','RAILWAY_ENVIRONMENT_ID','RAILWAY_ENVIRONMENT','RAILWAY_PROJECT_ID','RESEND_API_KEY','HOME_KEY','FCM_SERVICE_ACCOUNT_JSON','APNS_PRIVATE_KEY'])delete env[k];
   const server=spawn(process.execPath,['serve.mjs'],{cwd:resolve(import.meta.dirname,'..'),env,stdio:['ignore','pipe','pipe']});
   let output=''; server.stdout.on('data',c=>output+=c);server.stderr.on('data',c=>output+=c);
   try{
