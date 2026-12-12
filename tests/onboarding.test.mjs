@@ -30,5 +30,28 @@ try{
  const b2=await login('new-neighbor');const p=(await call('/api/notifications/settings',b2)).prefs;
  assert.equal(p.pushBoard,true);assert.equal(p.quietStart,22);assert.equal(p.dm,'friends');assert.equal((await call('/api/me',b2)).me.checklist.dismissed,true);
  await call('/api/notifications/settings',b2,'PATCH',{prefs:{quietStart:99}});assert.equal((await call('/api/notifications/settings',b2)).prefs.quietStart,22);
+ // Friends outside the neighborhood cannot read a local question.
+ await call('/api/me',a,'PATCH',{primaryHood:'Sunset Hills'});
+ const local=await call('/api/board',a,'POST',{cat:'question',title:'Walking group?',visibility:'area',hood:'Sunset Hills'});
+ await call('/api/board/'+local.id,b2,'GET',undefined,404);
+ await call('/api/me',b2,'PATCH',{alsoHoods:['Sunset Hills']});
+ await call('/api/board/'+local.id,b2);
+ const c=await login('also-invited',inv.code);
+ const plan=await call('/api/posts',a,'POST',{kind:'joinme',title:'Playground',place:{label:'By the slide',x:4000,y:4000},visibility:'selected',recipientIds:[b.id,c.id]});
+ const path='/api/posts/'+plan.id;
+ assert.equal((await call('/api/my-plans',b2)).posts.find(r=>r.id===plan.id).invitation,'pending');
+ const point={x:4001,y:4002,accuracy:5};
+ await call(path+'/arrival',b2,'POST',point,403);
+ await call(path+'/rsvp',b2,'POST',{going:true});
+ const {expires}=await call(path+'/arrival',b2,'POST',point);
+ assert.ok(Date.parse(expires)<=Date.now()+900000);
+ assert.deepEqual((await call(path+'/arrival',a)).points[0].point,point);
+ assert.deepEqual((await call(path+'/arrival',c)).points,[]);
+ await call(path+'/arrival',b2,'DELETE',{});
+ assert.deepEqual((await call(path+'/arrival',a)).points,[]);
+ await call(path+'/arrival',b2,'POST',point);
+ await call(path+'/rsvp',b2,'POST',{going:false});
+ assert.deepEqual((await call(path+'/arrival',a)).points,[]);
+ assert.equal((await call(path,a)).recipients.find(r=>r.id===b.id).response,'declined');
  console.log('Onboarding: recommended settings, inviter friendship, greeting progress, nearby town, persisted choices and dismissal verified.');
 }finally{server.kill();}

@@ -1,4 +1,4 @@
-export const PREF_DEFAULTS = {dm:'anyone',events:'anyone',board:'anyone',replies:'anyone',joins:'anyone',friends:true,reminders:true,updates:true,quiet:true,pushEvents:true,pushBoard:true,quietStart:21,quietEnd:7};
+export const PREF_DEFAULTS = {dm:'anyone',events:'anyone',board:'anyone',replies:'anyone',joins:'anyone',friends:true,invites:true,reminders:true,updates:true,quiet:true,pushEvents:true,pushBoard:true,quietStart:21,quietEnd:7};
 export const RECOMMENDED_PREFS = {...PREF_DEFAULTS,events:'hood',board:'hood',pushEvents:false,pushBoard:false,quietEnd:8};
 export function validPref(key,value) {
   const d=PREF_DEFAULTS[key];

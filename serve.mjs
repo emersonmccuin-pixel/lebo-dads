@@ -156,6 +156,8 @@ await q(`CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, user_i
 await q(`CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, id DESC)`);
 await q(`CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS notif_prefs TEXT NOT NULL DEFAULT ''`);
+await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_hood TEXT`);
+await q(`ALTER TABLE friendships ADD COLUMN IF NOT EXISTS introduction TEXT`);
 await q(`ALTER TABLE users ADD COLUMN IF NOT EXISTS also_hoods TEXT NOT NULL DEFAULT '[]'`); // extra neighborhoods a dad follows besides his home one
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS reminded BOOLEAN NOT NULL DEFAULT FALSE`);
 // plans can point at a town calendar event, and those may have no spot on the map
@@ -169,6 +171,12 @@ await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`);
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS series_id TEXT`);
 await q(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS audience_hoods TEXT NOT NULL DEFAULT '[]'`);
 await q(`CREATE TABLE IF NOT EXISTS post_recipients (post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (post_id,user_id))`);
+await q(`ALTER TABLE post_recipients ADD COLUMN IF NOT EXISTS response TEXT NOT NULL DEFAULT 'pending'`);
+await q(`CREATE TABLE IF NOT EXISTS arrival_points(
+  post_id INT NOT NULL, user_id INT NOT NULL, point_enc TEXT NOT NULL, expires TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY(post_id,user_id), FOREIGN KEY(post_id,user_id) REFERENCES rsvps(post_id,user_id) ON DELETE CASCADE)`);
+await q(`DELETE FROM arrival_points WHERE expires<=now()`);
+setInterval(()=>q('DELETE FROM arrival_points WHERE expires<=now()').catch(()=>{}),60000).unref();
 await q(`CREATE TABLE IF NOT EXISTS post_comments (id SERIAL PRIMARY KEY, post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, removed BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
 await q(`CREATE INDEX IF NOT EXISTS post_comments_post ON post_comments(post_id,id)`);
 await q(`CREATE TABLE IF NOT EXISTS post_mutes (post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(post_id,user_id))`);
@@ -228,7 +236,7 @@ function onAHouse(x, y, margin = 8) {
 const native = await createNative(q, canSendNative);
 if (nativeEnabled) setInterval(() => native.drain().catch(() => console.error('native delivery worker failed')), 2000).unref();
 async function canSendNative(uid, n) {
-  const r = (await q('SELECT x.*,h.hood AS home_hood FROM users x LEFT JOIN households h ON h.id=x.household_id WHERE x.id=$1 AND NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())',[uid]))[0];
+  const r = (await q('SELECT x.*,coalesce(x.primary_hood,h.hood) AS home_hood FROM users x LEFT JOIN households h ON h.id=x.household_id WHERE x.id=$1 AND NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())',[uid]))[0];
   if (!r) return false;
   if (n.test) return true;
   if (n.actor && (n.actor === uid || (await blockedEither(n.actor)).has(uid))) return false;
@@ -239,7 +247,7 @@ async function canSendNative(uid, n) {
   if (!allowsPush(prefs,n.pref)) return false;
   if (typeof PREF_DEFAULTS[n.pref] !== 'string') return want === true;
   const lv=SCOPES.indexOf(want), friends=n.actor ? (await friendIds(n.actor)).includes(uid) : false;
-  const hood=n.hood !== undefined ? n.hood : (await q('SELECT h.hood FROM users x JOIN households h ON h.id=x.household_id WHERE x.id=$1',[n.actor || 0]))[0]?.hood;
+  const hood=n.hood !== undefined ? n.hood : (await q('SELECT coalesce(x.primary_hood,h.hood) AS hood FROM users x LEFT JOIN households h ON h.id=x.household_id WHERE x.id=$1',[n.actor || 0]))[0]?.hood;
   return lv>=3 || (lv>=2 && !!hood && (r.home_hood===hood || arr(r.also_hoods).includes(hood))) || (lv>=1 && friends);
 }
 // ---------- notifications: in-app list + phone push ----------
@@ -263,12 +271,12 @@ async function pushTo(uid, payload) {
 async function notify(uids, n) {
   uids = [...new Set(uids.map(Number))].filter(id => id && id !== n.actor); if (!uids.length) return;
   const blocked = n.actor ? await blockedEither(n.actor) : new Set();
-  const rows = await q(`SELECT x.id, x.notif_prefs, x.also_hoods, h.hood FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = ANY($1::int[]) AND NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())`, [uids.filter(id => !blocked.has(id))]);
+  const rows = await q(`SELECT x.id, x.notif_prefs, x.also_hoods, coalesce(x.primary_hood,h.hood) AS hood FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = ANY($1::int[]) AND NOT x.banned AND (x.suspended_until IS NULL OR x.suspended_until<=now())`, [uids.filter(id => !blocked.has(id))]);
   const link = JSON.stringify(n.link || {});
   // scoped kinds: is the recipient a friend of whoever caused it, or in the same neighborhood (the event's/post's, or the sender's)?
   const scoped = typeof PREF_DEFAULTS[n.pref] === 'string';
   const afr = scoped && n.actor ? new Set(await friendIds(n.actor)) : new Set();
-  const where = n.hood !== undefined ? n.hood : (scoped && n.actor ? (await q(`SELECT h.hood FROM users x JOIN households h ON h.id = x.household_id WHERE x.id = $1`, [n.actor]))[0]?.hood || null : null);
+  const where = n.hood !== undefined ? n.hood : (scoped && n.actor ? (await q(`SELECT coalesce(x.primary_hood,h.hood) AS hood FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = $1`, [n.actor]))[0]?.hood || null : null);
   for (const r of rows) {
     if (n.link?.post && !await visiblePost(+n.link.post,r.id)) continue;
     if (n.link?.thread && !await visibleThread(+n.link.thread,r.id)) continue;
@@ -296,7 +304,7 @@ async function remindSoon() {
   for (const p of await q(`UPDATE posts SET reminded = TRUE WHERE NOT reminded AND NOT removed AND NOT cancelled AND kind = 'event' AND starts_at BETWEEN now() + interval '40 minutes' AND now() + interval '70 minutes' RETURNING id, title, place_label, town_id`)) {
     if (p.town_id && townEvents().some(e => e.id === p.town_id && e.cancelled)) continue;
     const going = await postFollowers(p.id);
-    await notify(going, { pref: 'reminders', title: `In about an hour: ${p.title}`, body: p.place_label, link: { post: p.id }, group: 'remind:' + p.id });
+    await notify(going, { pref: 'reminders', title: `In about an hour: ${p.title}`, body: 'Open for the meeting spot.', link: { post: p.id }, group: 'remind:' + p.id });
   }
 }
 setInterval(() => remindSoon().catch(e => console.error('reminders', e.message)), 5 * 60e3).unref();
@@ -708,13 +716,13 @@ async function meOut(u) {
 
   const h = await household(u.household_id), home = h && unseal(h.home_enc);
   const members = h ? (await q(`SELECT id, display_name FROM users WHERE household_id = $1 AND NOT banned ORDER BY id`, [h.id])).map(m => ({ id: m.id, name: m.display_name, you: m.id === u.id })) : [];
-  return { inviter, checklist:{...progress,dismissed:!!u.checklist_dismissed}, id: u.id, name: u.display_name, avatar: u.avatar, email: u.email, isAdmin: u.is_admin, discoverable: u.discoverable, hood: h?.hood || null, alsoHoods: arr(u.also_hoods), onboarded: u.onboarded, methods: { google: !!u.google_sub, email: true },
+  return { inviter, checklist:{...progress,dismissed:!!u.checklist_dismissed}, id: u.id, name: u.display_name, avatar: u.avatar, email: u.email, isAdmin: u.is_admin, discoverable: u.discoverable, hood: u.primary_hood || h?.hood || null, primaryHood:u.primary_hood||null, alsoHoods: arr(u.also_hoods), onboarded: u.onboarded, methods: { google: !!u.google_sub, email: true },
     home: home ? { x: home.x, y: home.y, addr: home.addr } : null, homeShared: false, household: members,
     kids: arr(h?.kids), schools: arr(h?.schools), activities: arr(h?.activities), interests: arr(u.interests), openTo: arr(u.open_to), about: u.about || '', prompts: obj(u.prompts), profileVis: u.profile_vis };
 }
 // the shareable profile details, from a row that joins users x + households h
 const crewOut = r => ({ kids: arr(r.kids), schools: arr(r.schools), activities: arr(r.activities), interests: arr(r.interests), openTo: arr(r.open_to), about: r.about, prompts: obj(r.prompts) });
-async function userHoods(uid) { const u=(await q(`SELECT u.also_hoods,h.hood FROM users u LEFT JOIN households h ON h.id=u.household_id WHERE u.id=$1`,[uid]))[0]; return [...new Set([u?.hood,...arr(u?.also_hoods)].filter(Boolean))]; }
+async function userHoods(uid) { const u=(await q(`SELECT u.also_hoods,coalesce(u.primary_hood,h.hood) AS hood FROM users u LEFT JOIN households h ON h.id=u.household_id WHERE u.id=$1`,[uid]))[0]; return [...new Set([u?.hood,...arr(u?.also_hoods)].filter(Boolean))]; }
 async function friendIds(uid) { return (await q(`SELECT CASE WHEN a = $1 THEN b ELSE a END AS id FROM friendships WHERE (a = $1 OR b = $1) AND status = 'accepted'`, [uid])).map(r => r.id); }
 async function blockedEither(uid) { return new Set((await q(`SELECT blocked AS id FROM blocks WHERE blocker = $1 UNION SELECT blocker FROM blocks WHERE blocked = $1`, [uid])).map(r => r.id)); }
 async function befriend(x, y, by) { if (x === y) return; const [a, b] = pair(x, y); await q(`INSERT INTO friendships (a, b, requested_by, status) VALUES ($1,$2,$3,'accepted') ON CONFLICT (a, b) DO UPDATE SET status = 'accepted'`, [a, b, by]); }
@@ -727,31 +735,36 @@ function postAccess(alias = 'p', viewer = '$1') {
     AND NOT EXISTS (SELECT 1 FROM blocks bl WHERE (bl.blocker = ${viewer} AND bl.blocked = ${alias}.user_id) OR (bl.blocked = ${viewer} AND bl.blocker = ${alias}.user_id))
     AND (${alias}.user_id = ${viewer} OR ${alias}.visibility = 'public'
       OR (${alias}.visibility = 'friends' AND EXISTS (SELECT 1 FROM friendships fr WHERE fr.status = 'accepted' AND ((fr.a = ${viewer} AND fr.b = ${alias}.user_id) OR (fr.b = ${viewer} AND fr.a = ${alias}.user_id))))
-      OR (${alias}.visibility = 'neighborhoods' AND EXISTS (SELECT 1 FROM users neighbor LEFT JOIN households nh ON nh.id=neighbor.household_id WHERE neighbor.id=${viewer} AND EXISTS(SELECT 1 FROM jsonb_array_elements_text(${alias}.audience_hoods::jsonb) ah(name) WHERE ah.name=nh.hood OR neighbor.also_hoods::jsonb ? ah.name)))
+      OR (${alias}.visibility = 'neighborhoods' AND EXISTS (SELECT 1 FROM users neighbor LEFT JOIN households nh ON nh.id=neighbor.household_id WHERE neighbor.id=${viewer} AND EXISTS(SELECT 1 FROM jsonb_array_elements_text(${alias}.audience_hoods::jsonb) ah(name) WHERE ah.name=coalesce(neighbor.primary_hood,nh.hood) OR neighbor.also_hoods::jsonb ? ah.name)))
       OR (${alias}.visibility = 'selected' AND EXISTS (SELECT 1 FROM post_recipients pr WHERE pr.post_id = ${alias}.id AND pr.user_id = ${viewer})))`;
+}
+function areaAccess(alias='t',viewer='$1') {
+  return `(${alias}.visibility='area' AND EXISTS(SELECT 1 FROM users au LEFT JOIN households hh ON hh.id=au.household_id
+    WHERE au.id=${viewer} AND (coalesce(au.primary_hood,hh.hood)=${alias}.hood OR au.also_hoods::jsonb ? ${alias}.hood)))`;
 }
 function threadAccess(alias='t',viewer='$1') { return `NOT ${alias}.removed AND EXISTS(SELECT 1 FROM users host WHERE host.id=${alias}.user_id AND NOT host.banned)
   AND NOT EXISTS(SELECT 1 FROM blocks bl WHERE (bl.blocker=${viewer} AND bl.blocked=${alias}.user_id) OR (bl.blocked=${viewer} AND bl.blocker=${alias}.user_id))
-  AND (${alias}.visibility='members' OR ${alias}.user_id=${viewer} OR EXISTS(SELECT 1 FROM friendships fr WHERE fr.status='accepted' AND ((fr.a=${viewer} AND fr.b=${alias}.user_id) OR (fr.b=${viewer} AND fr.a=${alias}.user_id))))
+  AND (${alias}.visibility='members' OR ${alias}.user_id=${viewer} OR ${areaAccess(alias,viewer)} OR (${alias}.visibility='friends' AND EXISTS(SELECT 1 FROM friendships fr WHERE fr.status='accepted' AND ((fr.a=${viewer} AND fr.b=${alias}.user_id) OR (fr.b=${viewer} AND fr.a=${alias}.user_id)))))
   AND (${alias}.post_id IS NULL OR EXISTS(SELECT 1 FROM posts p WHERE p.id=${alias}.post_id AND ${postAccess('p',viewer)}))`; }
 async function visibleThread(id,uid) { return (await q(`SELECT t.id,t.title FROM threads t WHERE t.id=$2 AND ${threadAccess()}`,[uid,id]))[0]||null; }
-async function visiblePost(id, uid) { return (await q(`SELECT p.*, x.display_name, x.avatar, h.hood,
+async function visiblePost(id, uid) { return (await q(`SELECT p.*, x.display_name, x.avatar, coalesce(x.primary_hood,h.hood) AS hood,
+      (SELECT response FROM post_recipients WHERE post_id=p.id AND user_id=$1) AS response,
   (SELECT count(*)::int FROM rsvps r JOIN users ru ON ru.id=r.user_id AND NOT ru.banned WHERE r.post_id=p.id) AS going,
   EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$1) AS mine_going
   FROM posts p JOIN users x ON x.id=p.user_id LEFT JOIN households h ON h.id=x.household_id
   WHERE p.id=$2 AND ${postAccess()}`, [uid,id]))[0] || null; }
 const postOut = (r,uid) => ({ id:r.id,kind:r.kind,title:r.title,body:r.body,place:r.place_label,x:r.x,y:r.y,atHome:false,visibility:r.visibility,neighborhoods:arr(r.audience_hoods),
   startsAt:r.starts_at,endsAt:r.ends_at,author:{id:r.user_id,name:r.display_name,avatar:r.avatar,hood:r.hood},going:r.going || 0,imGoing:!!r.mine_going,mine:r.user_id===uid,townId:r.town_id || null,
-  cancelled:r.cancelled,cancelReason:r.cancel_reason || '',updatedAt:r.updated_at,seriesId:r.series_id || null });
+  invitation:r.mine_going?'going':r.response||null,cancelled:r.cancelled,cancelReason:r.cancel_reason || '',updatedAt:r.updated_at,seriesId:r.series_id || null });
 async function postAudience(id) { return (await q(`SELECT v.id FROM users v JOIN posts p ON p.id=$1 WHERE NOT v.banned AND ${postAccess('p','v.id')}`, [id])).map(r=>r.id); }
-async function postFollowers(id) { const allowed = new Set(await postAudience(id)); return (await q(`SELECT user_id FROM rsvps WHERE post_id=$1 UNION SELECT user_id FROM posts WHERE id=$1`, [id])).map(r=>r.user_id).filter(id=>allowed.has(id)); }
+async function postFollowers(id,includeInvited=false) { const allowed = new Set(await postAudience(id)); return (await q(`SELECT user_id FROM rsvps WHERE post_id=$1 UNION SELECT user_id FROM posts WHERE id=$1 UNION SELECT user_id FROM post_recipients WHERE post_id=$1 AND $2 AND response='pending'`, [id,includeInvited])).map(r=>r.user_id).filter(id=>allowed.has(id)); }
 async function postDetail(id, uid, before = 0) {
   const p = await visiblePost(id,uid); if (!p) return null;
   const blocked = [...await blockedEither(uid)], allowed = await postAudience(id);
   const participants = (await q(`SELECT x.id,x.display_name,x.avatar FROM rsvps r JOIN users x ON x.id=r.user_id WHERE r.post_id=$1 AND x.id=ANY($2::int[]) AND NOT(x.id=ANY($3::int[])) ORDER BY x.display_name`, [id,allowed,blocked])).map(r=>({id:r.id,name:r.display_name,avatar:r.avatar}));
   const rows = await q(`SELECT c.*,x.display_name,x.avatar FROM post_comments c JOIN users x ON x.id=c.user_id WHERE c.post_id=$1 AND NOT c.removed AND NOT x.banned AND NOT(c.user_id=ANY($2::int[])) AND ($3::int=0 OR c.id<$3) ORDER BY c.id DESC LIMIT 101`, [id,blocked,before]);
   const more = rows.length>100, page=rows.slice(0,100).reverse();
-  const recipients = p.user_id===uid ? (await q(`SELECT x.id,x.display_name,x.avatar FROM post_recipients pr JOIN users x ON x.id=pr.user_id WHERE pr.post_id=$1 ORDER BY x.display_name`,[id])).map(r=>({id:r.id,name:r.display_name,avatar:r.avatar})) : [];
+  const recipients = p.user_id===uid ? (await q(`SELECT x.id,x.display_name,x.avatar,pr.response FROM post_recipients pr JOIN users x ON x.id=pr.user_id WHERE pr.post_id=$1 AND NOT(x.id=ANY($2::int[])) ORDER BY x.display_name`,[id,blocked])).map(r=>({id:r.id,name:r.display_name,avatar:r.avatar,response:r.response})) : [];
   return {post:{...postOut(p,uid),going:participants.length,...(p.user_id===uid ? {recipientIds:recipients.map(r=>r.id)} : {})},participants,recipients,
     comments:page.map(r=>({id:r.id,body:r.body,at:r.created_at,mine:r.user_id===uid,author:{id:r.user_id,name:r.display_name,avatar:r.avatar}})),
     nextBefore:more ? page[0].id : null, muted:!!(await q(`SELECT 1 FROM post_mutes WHERE post_id=$1 AND user_id=$2`,[id,uid])).length};
@@ -960,7 +973,11 @@ async function api(req, res, url) {
     if ('openTo' in b) f.open_to = JSON.stringify(pickTags(b.openTo, OPEN_TO));
     if ('about' in b) f.about = str(b.about, 160);
     if ('prompts' in b) { const o = {}; for (const k of PROMPTS) { const t = str(b.prompts?.[k], 100); if (t) o[k] = t; } f.prompts = JSON.stringify(o); }
-    if ('alsoHoods' in b) f.also_hoods = JSON.stringify(pick(b.alsoHoods, COMMUNITY_AREAS, 10));
+    if ('primaryHood' in b) {
+      if (b.primaryHood !== null && !COMMUNITY_AREAS.includes(b.primaryHood)) return fail(res,400,'Choose a listed neighborhood.');
+      f.primary_hood = b.primaryHood;
+    }
+    if ('alsoHoods' in b) f.also_hoods = JSON.stringify(pick(b.alsoHoods, COMMUNITY_AREAS, COMMUNITY_AREAS.length));
     if ('profileVis' in b) f.profile_vis = b.profileVis === 'friends' ? 'friends' : 'members';
     if ('avatarImage' in b) {
       if (b.avatarImage === null) f.avatar = null;
@@ -1027,7 +1044,7 @@ async function api(req, res, url) {
   if ((pm = /^\/api\/people\/(\d+)$/.exec(url)) && m === 'GET') {
     const id = +pm[1], blocked = await blockedEither(u.id);
     if (blocked.has(id)) return fail(res, 404, 'That dad isn\'t available.');
-    const x = (await q(`SELECT x.id, x.display_name, x.avatar, x.interests, x.open_to, x.about, x.prompts, x.profile_vis, x.discoverable, x.household_id, x.created_at, coalesce(h.hood,x.also_hoods::jsonb->>0) AS hood, h.kids, h.schools, h.activities
+    const x = (await q(`SELECT x.id, x.display_name, x.avatar, x.interests, x.open_to, x.about, x.prompts, x.profile_vis, x.discoverable, x.household_id, x.created_at, coalesce(x.primary_hood,h.hood) AS hood, h.kids, h.schools, h.activities
       FROM users x LEFT JOIN households h ON h.id = x.household_id WHERE x.id = $1 AND NOT x.banned`, [id]))[0];
     if (!x) return fail(res, 404, 'That dad isn\'t available.');
     const myF = new Set(await friendIds(u.id)), theirF = await friendIds(id), self = id === u.id, sameHouse = !!(x.household_id && x.household_id === u.household_id);
@@ -1067,7 +1084,7 @@ async function api(req, res, url) {
     await q(`INSERT INTO rsvps VALUES ($1, $2) ON CONFLICT DO NOTHING`, [r.id, u.id]);
     if (recipients.length) await q(`INSERT INTO post_recipients(post_id,user_id) SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`, [r.id, recipients]);
     const who = visibility === 'public' ? (await q(`SELECT id FROM users WHERE NOT banned`)).map(r2 => r2.id) : visibility === 'selected' ? recipients : await friendIds(u.id);
-    fire(who, { pref: 'events', actor: u.id, hood: e.x != null ? hoodAt(e.x, e.y) : null, title: `${u.display_name} is going: ${e.title}`, body: `${whenTxt(start)}${e.place ? ' · ' + e.place : ''} · tap to join`, link: { post: r.id } });
+    fire(who, { pref: visibility==='selected'?'invites':'events', actor: u.id, hood: e.x != null ? hoodAt(e.x, e.y) : null, title: `${u.display_name} is going: ${e.title}`, body: `${whenTxt(start)}${e.place ? ' · ' + e.place : ''} · tap to join`, link: { post: r.id } });
     return send(res, 200, { going: true, id: r.id });
   }
   if (url.startsWith('/api/people') && m === 'GET') {
@@ -1082,10 +1099,10 @@ async function api(req, res, url) {
     const blocked = await blockedEither(u.id), fids = new Set(await friendIds(u.id));
     // the search box matches names and neighborhoods, plus tags, "about" and prompt answers on profiles you're allowed to see
     const words = term.length >= 2 ? term.replace(/[~-]/g, ' ').replace(/\s+/g, ' ').trim() : '';
-    const hay = r => [r.display_name, r.hood, ...arr(r.also_hoods), ...(r.open ? [r.about, ...arr(r.interests), ...arr(r.open_to), ...arr(r.schools), ...arr(r.activities), ...Object.values(obj(r.prompts))] : [])].join(' | ').toLowerCase().replace(/[~-]/g, ' ');
+    const hay = r => [r.display_name, r.hood, ...(r.open ? [r.about, ...arr(r.interests), ...arr(r.open_to), ...arr(r.schools), ...arr(r.activities), ...Object.values(obj(r.prompts))] : [])].join(' | ').toLowerCase().replace(/[~-]/g, ' ');
     // filters on profile details only match people who show those details to members (or are already friends)
-    const rows = (await q(`SELECT x.id, x.display_name, x.avatar, x.interests, x.open_to, x.about, x.prompts, x.profile_vis, x.also_hoods, coalesce(h.hood,x.also_hoods::jsonb->>0) AS hood, h.kids, h.schools, h.activities FROM users x LEFT JOIN households h ON h.id = x.household_id
-      WHERE x.discoverable AND NOT x.banned AND x.id <> $1 AND (cardinality($2::text[]) = 0 OR h.hood = ANY($2::text[]) OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(x.also_hoods::jsonb) AS followed(name) WHERE followed.name=ANY($2::text[])))
+    const rows = (await q(`SELECT x.id, x.display_name, x.avatar, x.interests, x.open_to, x.about, x.prompts, x.profile_vis, x.also_hoods, coalesce(x.primary_hood,h.hood) AS hood, h.kids, h.schools, h.activities FROM users x LEFT JOIN households h ON h.id = x.household_id
+      WHERE x.discoverable AND NOT x.banned AND x.id <> $1 AND (cardinality($2::text[]) = 0 OR coalesce(x.primary_hood,h.hood) = ANY($2::text[]))
       ORDER BY lower(x.display_name), x.id LIMIT 5000`, [u.id, hoods]))
       .filter(r => !blocked.has(r.id)).map(r => ({ ...r, open: r.profile_vis === 'members' || fids.has(r.id) }))
       .filter(r => !words || hay(r).includes(words))
@@ -1098,23 +1115,24 @@ async function api(req, res, url) {
       ...(r.open ? crewOut(r) : {}) })) });
   }
   if (url === '/api/friends' && m === 'GET') {
-    const rows = await q(`SELECT f.status, f.requested_by, x.id, x.display_name, x.avatar, x.household_id, x.interests, x.open_to, x.about, x.prompts, coalesce(h.hood,x.also_hoods::jsonb->>0) AS hood, h.kids, h.schools, h.activities
+    const rows = await q(`SELECT f.status, f.requested_by, f.introduction, x.id, x.display_name, x.avatar, x.household_id, x.interests, x.open_to, x.about, x.prompts, coalesce(x.primary_hood,h.hood) AS hood, h.kids, h.schools, h.activities
       FROM friendships f JOIN users x ON x.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END LEFT JOIN households h ON h.id = x.household_id
       WHERE (f.a = $1 OR f.b = $1) AND NOT x.banned ORDER BY x.display_name`, [u.id]);
     const out = { friends: [], incoming: [], outgoing: [] };
     for (const r of rows) { const base = { id: r.id, name: r.display_name, avatar: r.avatar, hood: r.hood };
       if (r.status === 'accepted') { const sameHouse = r.household_id && r.household_id === u.household_id;
         out.friends.push({ ...base, household: !!sameHouse, home: null, ...crewOut(r) }); }
-      else (r.requested_by === u.id ? out.outgoing : out.incoming).push(base); }
+      else (r.requested_by === u.id ? out.outgoing : out.incoming).push({...base,introduction:r.introduction}); }
     return send(res, 200, out);
   }
   if (url === '/api/friends/request' && m === 'POST') {
+    if(limited(req,'introduce-'+u.id,15))return fail(res,429,'Try again in a minute.');
     const b = await body(req), other = +b.userId; if (!other || other === u.id) return fail(res, 400, 'Pick someone else.');
     if ((await blockedEither(u.id)).has(other)) return fail(res, 404, 'That dad is not discoverable.');
     const t = (await q(`SELECT id, discoverable FROM users WHERE id = $1 AND NOT banned`, [other]))[0];
     const [a, c] = pair(u.id, other), ex = (await q(`SELECT * FROM friendships WHERE a = $1 AND b = $2`, [a, c]))[0];
     if (ex && ex.status === 'pending' && ex.requested_by !== u.id) { await q(`UPDATE friendships SET status = 'accepted' WHERE a = $1 AND b = $2`, [a, c]); fire([other], { pref: 'friends', actor: u.id, title: `${u.display_name} accepted your friend request`, link: { tab: 'friends' } }); }
-    else if (!ex) { if (!t || !t.discoverable) return fail(res, 404, 'That dad is not discoverable.'); await q(`INSERT INTO friendships (a, b, requested_by) VALUES ($1, $2, $3)`, [a, c, u.id]); fire([other], { pref: 'friends', actor: u.id, title: `${u.display_name} sent you a friend request`, link: { tab: 'friends' }, group: 'freq:' + u.id }); }
+    else if (!ex) { if (!t || !t.discoverable) return fail(res, 404, 'That dad is not discoverable.'); await q(`INSERT INTO friendships (a, b, requested_by, introduction) VALUES ($1, $2, $3, $4)`, [a, c, u.id, str(b.introduction,200)]); fire([other], { pref: 'friends', actor: u.id, title: `${u.display_name} sent you a friend request`, link: { tab: 'friends' }, group: 'freq:' + u.id }); }
     return send(res, 200, { ok: true });
   }
   if (url === '/api/friends/respond' && m === 'POST') {
@@ -1384,7 +1402,7 @@ async function api(req, res, url) {
   if (url.startsWith('/api/board')) {
     const fids = await friendIds(u.id), blocked = [...await blockedEither(u.id)];
     // a thread is visible if it's for all members, or it's yours, or the author is your friend; never from someone you blocked
-    const VIS = `(t.post_id IS NULL OR EXISTS(SELECT 1 FROM posts p WHERE p.id=t.post_id AND ${postAccess('p','$1')})) AND NOT t.removed AND NOT x.banned AND (t.visibility = 'members' OR t.user_id = $1 OR t.user_id = ANY($2::int[])) AND NOT (t.user_id = ANY($3::int[]))`;
+    const VIS = `(t.post_id IS NULL OR EXISTS(SELECT 1 FROM posts p WHERE p.id=t.post_id AND ${postAccess('p','$1')})) AND NOT t.removed AND NOT x.banned AND (t.visibility = 'members' OR t.user_id = $1 OR ${areaAccess()} OR (t.visibility='friends' AND t.user_id = ANY($2::int[]))) AND NOT (t.user_id = ANY($3::int[]))`;
     const thOut = r => ({ id: r.id, cat: r.cat, title: r.title, body: r.body, hood: r.hood, visibility: r.visibility, status: r.status, createdAt: r.created_at, activeAt: r.active_at, editedAt:r.edited_at, postId:r.post_id || null,
       replies: r.replies, mine: r.user_id === u.id, author: { id: r.user_id, name: r.display_name, avatar: r.avatar }, unread: !!r.unread, thumb: r.thumb ? '/img/' + r.thumb : null });
     if (url === '/api/board' && m === 'GET') {
@@ -1404,12 +1422,13 @@ async function api(req, res, url) {
       if (limited(req, 'thread-' + u.id, 5)) return fail(res, 429, 'That is a lot of posts. Try again in a minute.');
       const b = await body(req), cat = BOARD_CATS.includes(b.cat) ? b.cat : null, title = str(b.title, 100), text = String(b.body ?? '').replace(/\r/g, '').slice(0, 2000).trim();
       if (!cat) return fail(res, 400, 'Pick a category.'); if (title.length < 3) return fail(res, 400, 'Give it a short title.');
-      const homeHood=(await household(u.household_id))?.hood || null,allowedHoods=[homeHood,...arr(u.also_hoods)].filter(Boolean);
+      const homeHood=u.primary_hood || (await household(u.household_id))?.hood || null,allowedHoods=[homeHood,...arr(u.also_hoods)].filter(Boolean);
       const hood=b.showHood===false?null:typeof b.hood==='string'&&allowedHoods.includes(b.hood)?b.hood:homeHood||allowedHoods[0]||null;
-      const r = (await q(`INSERT INTO threads (user_id, cat, title, body, hood, visibility) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [u.id, cat, title, text, hood, b.visibility === 'friends' ? 'friends' : 'members']))[0];
+      if(b.visibility==='area' && (!hood || hood!==b.hood))return fail(res,400,'Choose one of your neighborhoods.');
+      const r = (await q(`INSERT INTO threads (user_id, cat, title, body, hood, visibility) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [u.id, cat, title, text, hood, ['area','friends'].includes(b.visibility) ? b.visibility : 'members']))[0];
       const imgs = (Array.isArray(b.images) ? b.images : []).map(String).slice(0, 4);
       if (imgs.length) await q(`UPDATE images SET thread_id = $1 WHERE id = ANY($2::text[]) AND user_id = $3 AND kind = 'board' AND thread_id IS NULL`, [r.id, imgs, u.id]);
-      { const who = b.visibility === 'friends' ? await friendIds(u.id) : (await q(`SELECT id FROM users WHERE NOT banned`)).map(r2 => r2.id);
+      { const who = (await q(`SELECT v.id FROM users v JOIN threads t ON t.id=$1 WHERE NOT v.banned AND ${threadAccess('t','v.id')}`,[r.id])).map(r2 => r2.id);
         const CL = { free: 'Free stuff', wanted: 'Looking for', question: 'Question', recs: 'Recommendation', 'heads-up': 'Heads up', 'lost-found': 'Lost & found' };
         fire(who, { pref: 'board', actor: u.id, hood, title: `${CL[cat] || 'New post'} on the Board: ${title}`, body: `${u.display_name}${hood ? ' · ' + hood : ''}`, link: { thread: r.id } }); }
       return send(res, 200, { id: r.id });
@@ -1481,11 +1500,12 @@ async function api(req, res, url) {
   }
   if ((url === '/api/posts' || url === '/api/my-plans') && m==='GET') {
     const mine=url==='/api/my-plans';
-    const rows=await q(`SELECT p.*,x.display_name,x.avatar,h.hood,
+    const rows=await q(`SELECT p.*,x.display_name,x.avatar,coalesce(x.primary_hood,h.hood) AS hood,
+      (SELECT response FROM post_recipients WHERE post_id=p.id AND user_id=$1) AS response,
       (SELECT count(*)::int FROM rsvps r JOIN users ru ON ru.id=r.user_id AND NOT ru.banned WHERE r.post_id=p.id AND ${postAccess('p','ru.id')}) AS going,
       EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$1) AS mine_going
       FROM posts p JOIN users x ON x.id=p.user_id LEFT JOIN households h ON h.id=x.household_id
-      WHERE ${postAccess()} AND ${mine ? "(p.user_id=$1 OR EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$1)) AND p.ends_at>now()-interval '180 days'" : "p.ends_at>now() AND p.starts_at<now()+interval '60 days' AND NOT p.cancelled"}
+      WHERE ${postAccess()} AND ${mine ? "(p.user_id=$1 OR EXISTS(SELECT 1 FROM rsvps r WHERE r.post_id=p.id AND r.user_id=$1) OR EXISTS(SELECT 1 FROM post_recipients pr WHERE pr.post_id=p.id AND pr.user_id=$1 AND response='pending')) AND p.ends_at>now()-interval '180 days'" : "p.ends_at>now() AND p.starts_at<now()+interval '60 days' AND NOT p.cancelled"}
       ORDER BY p.starts_at ${mine ? 'DESC' : 'ASC'} LIMIT 500`,[u.id]);
     return send(res,200,{posts:rows.map(r=>postOut(r,u.id))});
   }
@@ -1502,12 +1522,40 @@ async function api(req, res, url) {
         INSERT INTO post_recipients(post_id,user_id) SELECT plan.id,r FROM plan CROSS JOIN unnest($12::int[]) r), attendance AS (
         INSERT INTO rsvps(post_id,user_id) SELECT plan.id,$1 FROM plan) SELECT id FROM plan`,[u.id,draft.kind,draft.title,draft.body,draft.place.label,draft.place.x,draft.place.y,draft.visibility,new Date(weeklyStart(draft.start,i)),new Date(weeklyStart(draft.start,i)+draft.end-draft.start),series,draft.recipients,JSON.stringify(draft.neighborhoods)]))[0]; ids.push(r.id);
     }
-    fire(await postAudience(ids[0]),{pref:'events',actor:u.id,hood:hoodAt(draft.place.x,draft.place.y),title:`${weeks>1?'Weekly plan':'New plan'}: ${draft.title}`,body:`${whenTxt(draft.start)} · ${draft.place.label}${weeks>1?` · ${weeks} weeks`:''}`,link:{post:ids[0]}});
+    fire(await postAudience(ids[0]),{pref:draft.visibility==='selected'?'invites':'events',actor:u.id,hood:hoodAt(draft.place.x,draft.place.y),title:`${draft.visibility==='selected'?'You’re invited':weeks>1?'Weekly plan':'New plan'}: ${draft.title}`,body:`${whenTxt(draft.start)}${weeks>1?` · ${weeks} weeks`:''}`,link:{post:ids[0]}});
     return send(res,200,{id:ids[0],ids});
   }
   let mm;
-  if((mm=/^\/api\/posts\/(\d+)(?:\/(rsvp|cancel|comments|mute|share-board))?$/.exec(url))) {
+  if((mm=/^\/api\/posts\/(\d+)(?:\/(rsvp|cancel|comments|mute|share-board|arrival))?$/.exec(url))) {
     const id=+mm[1],action=mm[2],p=await visiblePost(id,u.id); if(!p) return fail(res,404,'That plan is unavailable or is not shared with you.');
+    if(action==='arrival'){
+      if(m==='DELETE'){
+        await q('DELETE FROM arrival_points WHERE post_id=$1 AND user_id=$2',[id,u.id]);
+        return send(res,200,{ok:true});
+      }
+      if(p.cancelled || +new Date(p.ends_at)<=Date.now() || p.town_id && townEvents().some(e=>e.id===p.town_id && eventCancelled(e)))
+        return fail(res,409,'This plan is no longer active.');
+      if(m==='GET'){
+        // A shared position is private to the sender and the current host.
+        const rows=await q(`SELECT a.user_id,a.expires,a.point_enc,r.display_name FROM arrival_points a
+          JOIN users r ON r.id=a.user_id JOIN posts p ON p.id=a.post_id
+          WHERE a.post_id=$1 AND (p.user_id=$2 OR a.user_id=$2) AND a.expires>now()
+          AND NOT r.banned AND (r.suspended_until IS NULL OR r.suspended_until<=now())
+          AND ${postAccess('p','r.id')}`,[id,u.id]);
+        return send(res,200,{points:rows.map(r=>({id:r.user_id,name:r.display_name,expires:r.expires,point:unseal(r.point_enc)})).filter(r=>r.point)});
+      }
+      if(m!=='POST'||!p.mine_going||p.user_id===u.id)return fail(res,403,'Join the plan first.');
+      if(limited(req,'arrival-'+u.id,6))return fail(res,429,'Please wait before sending again.');
+      const {x,y,accuracy}=await body(req);
+      if(!inMap(x,y)||!Number.isFinite(accuracy)||accuracy<0||accuracy>200)return fail(res,400,'Wait for a more accurate position inside the local map.');
+      const [sent]=await q(`INSERT INTO arrival_points(post_id,user_id,point_enc,expires)
+         SELECT id,$2,$3,least(ends_at,now()+interval '15 minutes') FROM posts p
+         WHERE id=$1 AND NOT cancelled AND ends_at>now() AND ${postAccess('p','$2')}
+         ON CONFLICT(post_id,user_id) DO UPDATE SET point_enc=excluded.point_enc,expires=excluded.expires RETURNING expires`,[id,u.id,seal({x,y,accuracy})]);
+      if(!sent)return fail(res,409,'This plan changed. Refresh to check it.');
+      fire([p.user_id],{pref:'updates',actor:u.id,title:'A dad shared a temporary meeting location',body:'Open the plan to view it.',link:{post:id},group:'arrival:'+id+':'+u.id});
+      return send(res,200,{expires:sent.expires});
+    }
     if(!action && m==='GET') { const before=Math.max(0,parseInt(new URL('http://x'+req.url).searchParams.get('before'))||0); return send(res,200,await postDetail(id,u.id,before)); }
     if(!action && m==='PATCH') {
       if(p.user_id!==u.id) return fail(res,403,'Only the host can edit this plan.');
@@ -1521,18 +1569,18 @@ async function api(req, res, url) {
       if(d.visibility!=='public') await q(`UPDATE threads SET removed=TRUE WHERE post_id=$1`,[id]);
       else await q(`UPDATE threads SET title=$2,active_at=now() WHERE post_id=$1 AND NOT removed`,[id,d.title]);
       const allowed=await postAudience(id);
-      fire(allowed.filter(uid=>!previousAudience.has(uid)),{pref:'events',actor:u.id,title:`You’re invited: ${d.title}`,body:`${whenTxt(d.start)} · ${d.place.label}`,link:{post:id}});
+      fire(allowed.filter(uid=>!previousAudience.has(uid)),{pref:d.visibility==='selected'?'invites':'events',actor:u.id,title:`You’re invited: ${d.title}`,body:`${whenTxt(d.start)}`,link:{post:id}});
       await q(`DELETE FROM rsvps WHERE post_id=$1 AND NOT(user_id=ANY($2::int[]))`,[id,allowed]);
       const changed=d.title!==p.title||d.body!==p.body||d.place.label!==p.place_label||d.place.x!==p.x||d.place.y!==p.y||d.start!==+new Date(p.starts_at)||d.end!==+new Date(p.ends_at)||d.visibility!==p.visibility;
-      if(changed) fire(await postFollowers(id),{pref:'updates',actor:u.id,title:`Plan updated: ${d.title}`,body:`${whenTxt(d.start)} · ${d.place.label}. Check the latest details.`,link:{post:id},group:'post-update:'+id});
+      if(changed) fire(await postFollowers(id,true),{pref:'updates',actor:u.id,title:`Plan updated: ${d.title}`,body:`${whenTxt(d.start)}. Check the latest details.`,link:{post:id},group:'post-update:'+id});
       return send(res,200,await postDetail(id,u.id));
     }
     if((action==='cancel' && m==='POST')||(!action && m==='DELETE')) {
       if(p.user_id!==u.id && !u.is_admin) return fail(res,403,'Only the host can cancel this plan.');
       const b=await body(req),reason=str(b.reason,300);
-      if(!p.cancelled) { await q(`UPDATE posts SET cancelled=TRUE,cancel_reason=$2,updated_at=now() WHERE id=$1`,[id,reason]);
+      if(!p.cancelled) { await q('DELETE FROM arrival_points WHERE post_id=$1',[id]); await q(`UPDATE posts SET cancelled=TRUE,cancel_reason=$2,updated_at=now() WHERE id=$1`,[id,reason]);
         await q(`UPDATE threads SET status='done',title=$2,active_at=now() WHERE post_id=$1 AND NOT removed`,[id,('Canceled: '+p.title).slice(0,100)]);
-        fire(await postFollowers(id),{pref:'updates',actor:u.id,title:`Canceled: ${p.title}`,body:reason||'The host canceled this plan.',link:{post:id},group:'post-cancel:'+id}); }
+        fire(await postFollowers(id,true),{pref:'updates',actor:u.id,title:`Canceled: ${p.title}`,body:reason||'The host canceled this plan.',link:{post:id},group:'post-cancel:'+id}); }
       return send(res,200,{ok:true,cancelled:true,post:postOut(await visiblePost(id,u.id),u.id)});
     }
     if(action==='rsvp' && m==='POST') {
@@ -1541,6 +1589,7 @@ async function api(req, res, url) {
       if(b.going) { const inserted=await q(`INSERT INTO rsvps(post_id,user_id) SELECT p.id,$2 FROM posts p WHERE p.id=$1 AND NOT p.cancelled AND p.ends_at>now() AND ${postAccess('p','$2')} ON CONFLICT DO NOTHING RETURNING user_id`,[id,u.id]);
         if(inserted.length) fire([p.user_id],{pref:'joins',actor:u.id,title:`${u.display_name} is in for "${p.title}"`,link:{post:id},group:'joins:'+id});
       } else await q(`DELETE FROM rsvps WHERE post_id=$1 AND user_id=$2`,[id,u.id]);
+      await q('UPDATE post_recipients SET response=$3 WHERE post_id=$1 AND user_id=$2',[id,u.id,b.going?'going':'declined']);
       return send(res,200,{going:b.going});
     }
     if(action==='comments' && m==='POST') {
@@ -1583,7 +1632,7 @@ async function api(req, res, url) {
     if(!p) return fail(res,404,'Reported plan not found.');
     await q(`UPDATE posts SET cancelled=TRUE,cancel_reason='Canceled by the organizer after a report.',updated_at=now() WHERE id=$1`,[id]);
     await q(`UPDATE threads SET status='done',title=$2 WHERE post_id=$1`,[id,('Canceled: '+p.title).slice(0,100)]);
-    fire(await postFollowers(id),{pref:'updates',actor:u.id,title:`Canceled: ${p.title}`,body:'The organizer canceled this plan.',link:{post:id},group:'post-cancel:'+id});
+    fire(await postFollowers(id,true),{pref:'updates',actor:u.id,title:`Canceled: ${p.title}`,body:'The organizer canceled this plan.',link:{post:id},group:'post-cancel:'+id});
     return send(res,200,{ok:true});
   }
   if (url === '/api/admin/remove-comment' && m === 'POST' && u.is_admin) {
@@ -1613,7 +1662,7 @@ async function serveImage(req, res, id) {
   if (img.kind === 'board') {
     if (!img.thread_id) { if (img.user_id !== u.id) return deny(); }
     else { const fids = await friendIds(u.id);
-      const ok = (await q(`SELECT 1 FROM threads t JOIN users x ON x.id = t.user_id WHERE t.id = $1 AND NOT t.removed AND NOT x.banned AND (t.visibility = 'members' OR t.user_id = $2 OR t.user_id = ANY($3::int[]))`, [img.thread_id, u.id, fids])).length;
+      const ok = await visibleThread(img.thread_id, u.id);
       if (!ok) return deny(); }
   }
   let data; try { data = await readFile(imgPath(id)); } catch { return deny(); }

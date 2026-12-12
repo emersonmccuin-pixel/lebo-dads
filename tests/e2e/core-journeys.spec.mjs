@@ -35,11 +35,11 @@ async function postPlan(page, {title, address}) {
   await expect(page.locator('#planDetailTitle')).toHaveText(title);
 }
 
-test('opens on Happening with a clean map and no layer controls', async ({page}) => {
+test('opens on Home with a clean map and no layer controls', async ({page}) => {
   await page.goto('/');
   await expect(page.locator('#app')).toHaveAttribute('data-screen', 'happening');
   await expect(page.locator('#pane-happening')).toBeVisible();
-  await expect(page.locator('.tab').first()).toContainText('Happening');
+  await expect(page.locator('.tab').first()).toContainText('Home');
   await expect(page.locator('#key')).toBeHidden();
 });
 
@@ -52,6 +52,7 @@ test('a dad can post a plan at a home address and share it', async ({page}) => {
   await page.locator('#evLinks button', {hasText: /^Share link$/}).click();
   const shared = await page.evaluate(() => window.__shared);
   expect(shared.title).toBe('Poker night');
+  expect(shared.text).not.toContain('710 Washington');
   expect(shared.url).toMatch(/#go=/);
 });
 
@@ -74,10 +75,35 @@ test('an invited dad gets through setup in three short steps', async ({page}) =>
   await page.locator('#obName').fill('Kevin M.');
   await page.locator('#obNameNext').click();
   await expect(page.locator('[data-step="local"]')).toBeVisible();
+  await expect(page.locator('[data-step="local"] h2')).toHaveText('My neighborhoods');
   await expect(page.locator('#obDisc')).toBeChecked();
   await page.locator('#obHoodAddr').pressSequentially('710 Washington');
   await page.locator('#obHoodRes button').first().click();
   await expect(page.locator('#obNeighborhoodName')).toContainText('✓');
+  const neighborhood = await page.locator('#obNeighborhoodName').textContent();
+  await page.locator('#obDisc').uncheck();
+  // Map selection starts directly, without a second neighborhood dialog.
+  await page.locator('#obChooseNeighborhood').click();
+  await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#hoodChoiceModal')).toBeHidden();
+  await expect(page.locator('#dropHint')).toBeVisible();
+  await page.locator('#dropCancel').click();
+  await expect(page.locator('[data-step="local"]')).toBeVisible();
+  await expect(page.locator('#obNeighborhoodName')).toHaveText(neighborhood);
+  await expect(page.locator('#obDisc')).not.toBeChecked();
+  await page.locator('#obDisc').check();
+  await page.locator('#obChooseNeighborhood').click();
+  await page.waitForTimeout(700); // allow the map's camera animation to finish
+  // The selected Uptown neighborhood is centered in the visible phone map.
+  await page.locator('#map').click({position: {x: 195, y: 400}});
+  await expect(page.locator('[data-step="local"]')).toBeVisible();
+  await expect(page.locator('#hoodChoiceModal')).toBeHidden();
+  await expect(page.locator('#obNeighborhoodName')).toContainText('✓');
+  const selectedNeighborhood = (await page.locator('#obNeighborhoodName').textContent()).replace(/^✓\s*/, '');
+  await expect(page.locator('#obHoodAddr')).toHaveValue('');
+  const nearby = page.locator('#obAreas input').first();
+  await nearby.check();
+  const followed = await nearby.inputValue();
   await page.locator('#obLocalNext').click();
   const notNow = page.locator('#obNotNow');
   await expect(page.locator('[data-step="local"]')).toBeHidden();
@@ -87,4 +113,6 @@ test('an invited dad gets through setup in three short steps', async ({page}) =>
   const {me} = await (await page.request.get('/api/me', {headers})).json();
   expect(me).toMatchObject({name: 'Kevin M.', discoverable: true, onboarded: true});
   expect(me.alsoHoods.length).toBe(1);
+  expect(me.primaryHood).toBe(selectedNeighborhood);
+  expect(me.alsoHoods).toContain(followed);
 });
