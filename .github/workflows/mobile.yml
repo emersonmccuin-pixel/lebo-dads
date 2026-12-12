@@ -1,14 +1,26 @@
 name: Coordinated app validation
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Release action
+        type: choice
+        options: [validate, beta, play-beta, store-candidate, production]
+        default: validate
+      approved_sha:
+        description: Full tested main commit required for production
+        type: string
+        required: false
   push:
     branches: [main]
   pull_request:
 permissions:
   contents: read
 concurrency:
-  group: app-validation-${{ github.ref }}
-  cancel-in-progress: true
+  group: app-validation-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  LEBO_ENV: staging
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -56,11 +68,12 @@ jobs:
           path: build/ios/Build/Products/Debug-iphonesimulator/*.app
           retention-days: 7
   ios-testflight:
-    needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: deploy-staging
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'beta' || (inputs.target == 'store-candidate' && inputs.approved_sha == github.sha)) && vars.BETA_DATA_VERIFIED == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     env:
+      LEBO_ENV: ${{ inputs.target == 'store-candidate' && 'production' || 'staging' }}
       LEBO_APP_ID: app.lebodads
       LEBO_RELEASE: '1'
       LEBO_GOOGLE_IOS_CLIENT_ID: 383089311841-90cd96kmvu8aqr69kinmfh0dq6pi7vcu.apps.googleusercontent.com
@@ -69,9 +82,9 @@ jobs:
       APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
       CERTIFICATE_PRIVATE_KEY: ${{ secrets.IOS_DIST_CERT_KEY }}
     steps:
-      - name: Skip until App Store signing secrets are configured
+      - name: Require App Store signing secrets
         if: env.APP_STORE_CONNECT_PRIVATE_KEY == '' || env.CERTIFICATE_PRIVATE_KEY == ''
-        run: echo "::notice::App Store Connect or certificate key secrets are not set; TestFlight upload skipped."
+        run: exit 1
       - uses: actions/checkout@v4
         if: env.CERTIFICATE_PRIVATE_KEY != ''
       - uses: actions/setup-node@v4
@@ -146,9 +159,56 @@ jobs:
           name: android-store-bundle-unsigned
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 14
+  play-bundle:
+    needs: deploy-staging
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'play-beta' || (inputs.target == 'store-candidate' && inputs.approved_sha == github.sha))
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.target == 'store-candidate' && 'production' || 'staging' }}
+    env:
+      LEBO_ENV: ${{ inputs.target == 'store-candidate' && 'production' || 'staging' }}
+      LEBO_APP_ID: app.lebodads
+      LEBO_RELEASE: '1'
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Check Firebase package
+        env:
+          FIREBASE: ${{ secrets.PLAY_GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$FIREBASE" > android/app/google-services.json
+          jq -e --arg id "$LEBO_APP_ID" 'any(.client[]; .client_info.android_client_info.package_name == $id)' android/app/google-services.json
+      - run: npm run mobile:sync
+      - run: chmod +x android/gradlew && cd android && ./gradlew bundleRelease
+      - name: Sign Android App Bundle with upload key
+        env:
+          KEY: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.PLAY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/upload.jks"' EXIT
+          printf '%s' "$KEY" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          bundle="lebo-$LEBO_ENV-$BUILD_NUMBER.aab"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD -signedjar "$bundle" android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          jarsigner -verify "$bundle" | grep -F 'jar verified.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-${{ env.LEBO_ENV }}-${{ github.run_number }}
+          path: lebo-*.aab
+          if-no-files-found: error
+          retention-days: 14
   deploy-staging:
     needs: [validate, android, ios]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: vars.BETA_DATA_VERIFIED == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target != 'validate')) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment: staging
@@ -177,9 +237,10 @@ jobs:
           curl --fail --retry 10 --retry-delay 6 "$BASE/mobile-release.json"
           for app in app.lebodads.preview app.lebodads; do
             channel=$(LEBO_APP_ID=$app node --input-type=module -e "import {nativeFingerprint} from './mobile/compatibility.mjs'; console.log(await nativeFingerprint())")
-            curl --fail --retry 5 --retry-delay 5 "$BASE/mobile-release/$channel.json"
+            curl --fail --retry 5 --retry-delay 5 "$BASE/mobile-release/$channel.json" | jq -e --arg origin "$BASE/" '.url | startswith($origin)'
           done
       - name: Browser checks against staging
+        if: vars.BETA_DATA_VERIFIED == 'true'
         env:
           E2E_BASE_URL: ${{ env.BASE }}
         run: |
@@ -187,11 +248,17 @@ jobs:
           npm run test:e2e
   deploy:
     needs: [deploy-staging]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target == 'production' && vars.BETA_DATA_VERIFIED == 'true' && inputs.approved_sha == github.sha
+    env:
+      LEBO_ENV: production
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
     steps:
+      - name: Verify exact approval
+        env:
+          APPROVED: ${{ inputs.approved_sha }}
+        run: test "$APPROVED" = "$GITHUB_SHA"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -214,5 +281,5 @@ jobs:
           curl --fail --retry 5 --retry-delay 5 "$base/mobile-release.json"
           for app in app.lebodads.preview app.lebodads; do
             channel=$(LEBO_APP_ID=$app node --input-type=module -e "import {nativeFingerprint} from './mobile/compatibility.mjs'; console.log(await nativeFingerprint())")
-            curl --fail --retry 5 --retry-delay 5 "$base/mobile-release/$channel.json"
+            curl --fail --retry 5 --retry-delay 5 "$base/mobile-release/$channel.json" | jq -e --arg origin "$base/" '.url | startswith($origin)'
           done
