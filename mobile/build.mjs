@@ -5,11 +5,12 @@ import { createHash } from 'node:crypto';
 import {nativeFingerprint} from './compatibility.mjs';
 const root=resolve(import.meta.dirname,'..'); process.chdir(root);
 const defaults=JSON.parse(await readFile('mobile/release-config.json'));
-const apiBase=process.env.LEBO_API_URL || defaults.apiBase;
-const publicUrl=process.env.LEBO_PUBLIC_URL || defaults.publicUrl;
+import {mobileEnvironment} from './environment.mjs';
+const {name:environment,origin:apiBase}=mobileEnvironment();
+const publicUrl=apiBase;
 for(const raw of [apiBase,publicUrl]){const u=new URL(raw);if(u.protocol!=='https:' || u.username || u.password || u.pathname!=='/' || u.search || u.hash)throw Error('Mobile URLs must be HTTPS origins without credentials, paths, or query parameters.');}
 if(process.env.LEBO_RELEASE==='1' && (!process.env.LEBO_APP_ID || process.env.LEBO_APP_ID.endsWith('.preview')))throw Error('Release builds require the confirmed LEBO_APP_ID.');
-const config={apiBase,publicUrl,linkOrigins:[new URL(publicUrl).origin],googleWebClientId:process.env.LEBO_GOOGLE_WEB_CLIENT_ID || defaults.googleWebClientId,googleIosClientId:process.env.LEBO_GOOGLE_IOS_CLIENT_ID || '',apnsEnvironment:process.env.LEBO_APNS_ENVIRONMENT || 'production'};
+const config={environment,apiBase,publicUrl,linkOrigins:[new URL(publicUrl).origin],googleWebClientId:process.env.LEBO_GOOGLE_WEB_CLIENT_ID || defaults.googleWebClientId,googleIosClientId:process.env.LEBO_GOOGLE_IOS_CLIENT_ID || '',apnsEnvironment:process.env.LEBO_APNS_ENVIRONMENT || 'production'};
 if(!['sandbox','production'].includes(config.apnsEnvironment))throw Error('Invalid APNs environment');
 const output=resolve(root,'dist'); if(output!==root+'\\dist' && output!==root+'/dist')throw Error('Unexpected build directory');
 await rm(output,{recursive:true,force:true}); await mkdir(output,{recursive:true}); await mkdir('artifacts',{recursive:true});
@@ -37,5 +38,5 @@ for(const file of publicData){
   dataHashes[file]=createHash('sha256').update(source).digest('hex');
 }
 await cp('data/tiles','dist/data/tiles',{recursive:true});await cp('icon.svg','dist/icon.svg'); await cp('icon-192.png','dist/icon-192.png');
-await writeFile('dist/build-info.json',JSON.stringify({appId:process.env.LEBO_APP_ID || 'app.lebodads.preview',apiBase,publicUrl,apnsEnvironment:config.apnsEnvironment,compatibility:config.compatibility,revision:config.revision,builtAt:new Date().toISOString(),sourceSha256:createHash('sha256').update(sourcePage).digest('hex'),dataHashes},null,2));
+await writeFile('dist/build-info.json',JSON.stringify({environment,appId:process.env.LEBO_APP_ID || 'app.lebodads.preview',apiBase,publicUrl,apnsEnvironment:config.apnsEnvironment,compatibility:config.compatibility,revision:config.revision,builtAt:new Date().toISOString(),sourceSha256:createHash('sha256').update(sourcePage).digest('hex'),dataHashes},null,2));
 console.log('Built packaged Lebo Dads assets from guide.html. Backend and uploads excluded.');
