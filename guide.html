@@ -3297,7 +3297,7 @@ function resumeTownAction() {
 let dadsBooting = false;
 async function dadsInit() {
   if (dadsBooting || DADS.on) return; dadsBooting = true;
-  try { DADS.cfg = await apiCall('/api/config'); } catch { dadsBooting = false; $d('acctBtn').disabled=false; renderAll(); return; } // no app server (e.g. a static copy): map only
+  try { DADS.cfg = await apiCall('/api/config'); } catch { dadsBooting = false; renderAll(); return; } // no app server (e.g. a static copy): map only
   DADS.on = true; dadsBooting = false;
   if (DADS.cfg.appName) { $d('brandName').textContent = DADS.cfg.appName; document.title = DADS.cfg.appName; }
   try { const u = new URL(location.href), inv = u.searchParams.get('invite'); if (inv) { store.set('lebo-invite', inv); u.searchParams.delete('invite'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch {}
@@ -3314,7 +3314,7 @@ async function dadsInit() {
   $d('authHelpMethods').textContent = DADS.cfg.emailEnabled ? 'Enter your email for a one-time code, or use Google. Check spam if a code does not arrive; you can request a new code after a minute.' : 'Email codes are not enabled yet. Use Google with your usual account. If you do not have Google, ask the member who invited you to contact the organizer about email access.'; const googleShown = !!(window.LEBO_NATIVE || DADS.cfg.googleClientId); $d('emailForm').hidden = !DADS.cfg.emailEnabled || googleShown; $d('emailOr').hidden = !DADS.cfg.emailEnabled || !googleShown;
   if (DADS.cfg.devLogin) { $d('devLogin').hidden = false; $d('devGo').addEventListener('click', () => finishSignIn(apiCall('/api/auth/dev', { method: 'POST', body: { name: $d('devName').value || 'dad', invite: store.get('lebo-invite') || '' } }))); }
   try { DADS.me = (await apiCall('/api/me')).me; } catch {}
-  renderAll();$d('acctBtn').disabled=false;
+  renderAll();
   const inv = store.get('lebo-invite');
   if (DADS.me) { refresh(); checkHouseholdInvite(); if (!DADS.me.onboarded) startOnboarding(); }
   else if (inv) openAuth();
@@ -3495,7 +3495,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-signin]'))
 function renderAll() { if (DADS.me && PLAN.account !== DADS.me.id) syncAccountPlans();
   const m = DADS.me;
   // top-right account button
-  const ab = $d('acctBtn'); ab.classList.toggle('in', !!m); $d('acctFace').innerHTML = m ? faceHTML(m) : 'Sign in'; ab.setAttribute('aria-label', m ? `Your account (${m.name})` : 'Sign in');
+  const ab = $d('acctBtn'); ab.disabled=dadsBooting; ab.classList.toggle('in', !!m); $d('acctFace').innerHTML = m ? faceHTML(m) : 'Sign in'; ab.setAttribute('aria-label', m ? `Your account (${m.name})` : 'Sign in');
   for (const p of ['happening', 'board', 'friends', 'you']) { const pane = $d('pane-' + p); pane.querySelector('[data-gate]').innerHTML = m ? '' : gateHTML(p); pane.querySelector('.signed-in').hidden = !m; }
   $d('newPost').hidden = false; $d('inviteBtn').hidden = !m; $d('newThread').hidden = !m; $d('inboxBtn').hidden = !m; $d('bellBtn').hidden = !m; if (!m) { $d('badgeDm').hidden = true; $d('badgeBell').hidden = true; } if (!m) $d('badgeBoard').hidden = true;
   const nowN = DADS.posts.filter(p => new Date(p.startsAt) <= Date.now()).length; $d('badgeNow').hidden = !m || !nowN; $d('badgeNow').textContent = nowN;
