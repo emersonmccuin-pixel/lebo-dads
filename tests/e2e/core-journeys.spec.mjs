@@ -104,25 +104,29 @@ test('an invited dad gets through setup via address/map neighborhood picker and 
   const neighborhood = await page.locator('#obNeighborhoodName').textContent();
 
   await page.locator('#obDisc').uncheck();
-  // Map selection starts directly without a second dialog
+  // Map selection frames only Mt. Lebanon full-screen without bottom sheet or surrounding map
   await page.locator('#obChooseNeighborhood').click();
   await expect(page.locator('#authModal')).toBeHidden();
+  await expect(page.locator('#app')).toHaveAttribute('data-hood-pick', 'true');
+  await expect(page.locator('#sheet')).toBeHidden();
   await expect(page.locator('#dropHint')).toBeVisible();
   await page.locator('#dropCancel').click();
+  await expect(page.locator('#app')).not.toHaveAttribute('data-hood-pick', 'true');
   await expect(page.locator('[data-step="local"]')).toBeVisible();
   await expect(page.locator('#obNeighborhoodName')).toHaveText(neighborhood);
   await expect(page.locator('#obDisc')).not.toBeChecked();
   await page.locator('#obDisc').check();
 
   await page.locator('#obChooseNeighborhood').click();
-  await page.waitForTimeout(700);
-  await page.locator('#map').click({position: {x: 195, y: 400}});
+  await page.waitForTimeout(350);
+  await page.locator('#map').click({position: {x: 240, y: 450}});
   await expect(page.locator('[data-step="local"]')).toBeVisible();
   await expect(page.locator('#obNeighborhoodName')).toContainText('✓');
   const selectedNeighborhood = (await page.locator('#obNeighborhoodName').textContent()).replace(/^✓\s*/, '');
 
-  // Add an Other neighborhood of interest by address lookup
-  await page.locator('#obOtherAddr').pressSequentially('300 Beverly');
+  // Add a distinct Other neighborhood of interest by address lookup
+  const secondQuery = selectedNeighborhood.includes('Willow') || selectedNeighborhood.includes('Beverly') ? '710 Washington' : '300 Beverly';
+  await page.locator('#obOtherAddr').pressSequentially(secondQuery);
   await page.locator('#obOtherRes button').first().click();
   await expect(page.locator('#obOtherList button')).toHaveCount(1);
   const followed = (await page.locator('#obOtherList button').first().textContent()).replace(/\s*×$/, '');
