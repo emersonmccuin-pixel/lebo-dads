@@ -16,7 +16,7 @@ import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { randomBytes, createHash, createCipheriv, createDecipheriv, createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { randomBytes, createHash, createCipheriv, createDecipheriv, createPublicKey, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 
 const ON_RAILWAY = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
@@ -844,7 +844,31 @@ const clientIp = req => { const xf = (req.headers['x-forwarded-for'] || '').spli
 const limited = (req, bucket, n) => { const k = bucket + '|' + clientIp(req), now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < 60000); h.push(now); hits.set(k, h); return h.length > n; };
 setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (!h.some(t => now - t < 60000)) hits.delete(k); }, 300000).unref();
 
-async function findInvite(code) { return code ? (await q(`SELECT i.*, u.display_name AS from_name FROM invites i LEFT JOIN users u ON u.id = i.created_by WHERE (u.id IS NULL OR (NOT u.banned AND (u.suspended_until IS NULL OR u.suspended_until<=now()))) AND i.code = $1 AND i.expires_at > now() AND i.uses < i.max_uses`, [code]))[0] || null : null; }
+async function activeReviewAccess() {
+  if (process.env.APP_REVIEW_CODE && process.env.APP_REVIEW_CODE.trim().length >= 12) {
+    return { codeHash: sha(process.env.APP_REVIEW_CODE.trim()), expiresAt: null, env: true };
+  }
+  const row = (await q(`SELECT v FROM meta WHERE k = 'app_review_access'`))[0];
+  if (!row) return null;
+  try {
+    const parsed = JSON.parse(row.v);
+    if (!parsed?.codeHash || (parsed.expiresAt && Date.parse(parsed.expiresAt) <= Date.now())) return null;
+    return parsed;
+  } catch { return null; }
+}
+async function isReviewCode(code) {
+  if (!code || typeof code !== 'string' || code.length < 10 || code.length > 40) return false;
+  const rev = await activeReviewAccess();
+  if (!rev?.codeHash || rev.codeHash.length !== 64) return false;
+  return timingSafeEqual(Buffer.from(sha(code)), Buffer.from(rev.codeHash));
+}
+async function findInvite(code) {
+  if (!code) return null;
+  const inv = (await q(`SELECT i.*, u.display_name AS from_name FROM invites i LEFT JOIN users u ON u.id = i.created_by WHERE (u.id IS NULL OR (NOT u.banned AND (u.suspended_until IS NULL OR u.suspended_until<=now()))) AND i.code = $1 AND i.expires_at > now() AND i.uses < i.max_uses`, [code]))[0] || null;
+  if (inv) return inv;
+  if (await isReviewCode(code)) return { code: '__review__', household_id: null, created_by: null, from_name: 'Lebo Dads Organizer' };
+  return null;
+}
 async function joinHousehold(u, inv) {
   const n = (await q(`SELECT count(*)::int AS n FROM users WHERE household_id = $1`, [inv.household_id]))[0].n;
   if (n >= HOUSEHOLD_MAX) throw Object.assign(new Error('That household is full.'), { code: 400 });
@@ -855,7 +879,7 @@ async function joinHousehold(u, inv) {
   for (const m of await q(`SELECT id FROM users WHERE household_id = $1 AND id <> $2`, [inv.household_id, u.id])) await befriend(u.id, m.id, u.id);
 }
 
-async function signIn(req, res, { sub, email, name, avatar }, inviteCode, mobile = false, provider = 'google') {
+async function signIn(req, res, { sub, email, name, avatar }, inviteCode, mobile = false, provider = 'google', refreshToken = null) {
   email = String(email || '').trim().toLowerCase();
   let u = provider === 'apple' ? (await q(`SELECT u.* FROM native_identities i JOIN users u ON u.id=i.user_id WHERE i.provider='apple' AND i.subject=$1`,[sub]))[0] : sub ? (await q(`SELECT * FROM users WHERE google_sub = $1`, [sub]))[0] : null;
   if (provider === 'apple' && !u) {
@@ -879,7 +903,7 @@ async function signIn(req, res, { sub, email, name, avatar }, inviteCode, mobile
     }
   }
   const token = randomBytes(32).toString('hex');
-  if (provider === 'apple') await q("INSERT INTO native_identities(provider,subject,user_id) VALUES('apple',$1,$2) ON CONFLICT DO NOTHING",[sub,u.id]);
+  if (provider === 'apple') await q("INSERT INTO native_identities(provider,subject,user_id,refresh_token) VALUES('apple',$1,$2,$3) ON CONFLICT(provider,subject) DO UPDATE SET refresh_token=coalesce($3,native_identities.refresh_token)",[sub,u.id,refreshToken]);
   await q(`INSERT INTO sessions (token, user_id, expires_at, kind) VALUES ($1, $2, now() + interval '30 days', $3)`, [sha(token), u.id, mobile ? 'native' : 'web']);
   if (!mobile) setSession(req, res, token, 30 * 86400);
   send(res, 200, { me: await meOut(u), isNew: !u.onboarded, ...(mobile ? { sessionToken: token } : {}) });
@@ -958,12 +982,29 @@ async function api(req, res, url) {
     await q(`DELETE FROM email_codes WHERE email = $1`, [email]);
     return signIn(req, res, { sub: null, email, name: null, avatar: null }, row.invite || '');
   }
+  if (url === '/api/auth/review' && m === 'POST') {
+    const b = await body(req), code = str(b.code, 40);
+    if (!code || !await isReviewCode(code)) return fail(res, 403, 'Invalid or expired App Review access code.');
+    const email = 'app-reviewer@review.lebodads.invalid';
+    let reviewer = (await q(`SELECT * FROM users WHERE lower(email) = $1`, [email]))[0];
+    if (reviewer?.banned) await q(`UPDATE users SET banned = FALSE, suspended_until = NULL WHERE id = $1`, [reviewer.id]);
+    if (!reviewer) {
+      reviewer = (await q(`INSERT INTO users (email, display_name, is_admin, onboarded, discoverable, primary_hood, notif_prefs) VALUES ($1, 'Alex M.', FALSE, TRUE, FALSE, 'Uptown/Central Square', $2) RETURNING *`, [email, JSON.stringify(RECOMMENDED_PREFS)]))[0];
+    } else {
+      reviewer = (await q(`UPDATE users SET banned = FALSE, suspended_until = NULL, onboarded = TRUE, discoverable = FALSE, primary_hood = coalesce(primary_hood, 'Uptown/Central Square') WHERE id = $1 RETURNING *`, [reviewer.id]))[0];
+    }
+    const mobile = nativeRequest(req), token = randomBytes(32).toString('hex');
+    await q(`INSERT INTO sessions (token, user_id, expires_at, kind) VALUES ($1, $2, now() + interval '30 days', $3)`, [sha(token), reviewer.id, mobile ? 'native' : 'web']);
+    if (!mobile) setSession(req, res, token, 30 * 86400);
+    return send(res, 200, { me: await meOut(reviewer), isNew: false, ...(mobile ? { sessionToken: token } : {}) });
+  }
   if (url === '/api/dev/outbox' && m === 'GET' && DEV_LOGIN) return send(res, 200, { outbox });
   if (url === '/api/auth/dev' && m === 'POST' && DEV_LOGIN) { const b = await body(req), n = str(b.name, 30) || 'dad'; return signIn(req, res, { sub: 'dev:' + n.toLowerCase(), email: n + '@dev.test', name: n, avatar: null }, str(b.invite, 40), nativeRequest(req)); }
   if (url.startsWith('/api/invite-info') && m === 'GET') {
     if (limited(req, 'invinfo', 20)) return fail(res, 429, 'Slow down.');
-    const inv = await findInvite(str(new URL('http://x' + req.url).searchParams.get('code'), 40));
-    return send(res, 200, inv ? { valid: true, household: !!inv.household_id, from: inv.from_name } : { valid: false });
+    const code = str(new URL('http://x' + req.url).searchParams.get('code'), 40);
+    const rev = await isReviewCode(code), inv = await findInvite(code);
+    return send(res, 200, inv ? { valid: true, household: !!inv.household_id, from: inv.from_name || 'Lebo Dads Organizer', ...(rev ? { reviewDemo: true } : {}) } : { valid: false });
   }
 
   if (url === '/api/parks' && m === 'GET') { res.setHeader('Cache-Control', 'public, max-age=3600'); return send(res, 200, PARKS); }
@@ -1024,6 +1065,7 @@ async function api(req, res, url) {
     return send(res, 200, { me: await meOut((await q(`SELECT * FROM users WHERE id = $1`, [u.id]))[0]) });
   }
   if (url === '/api/me' && m === 'DELETE') {
+    try { await native.revokeUser(u.id); } catch (e) { return fail(res, 502, e.message || 'Could not revoke Sign in with Apple access. Please retry.'); }
     for (const r of await q(`SELECT id FROM images WHERE user_id = $1`, [u.id])) await rmImg(r.id);
     const hid = u.household_id; await q(`DELETE FROM users WHERE id = $1`, [u.id]);
     if (hid && !(await q(`SELECT 1 FROM users WHERE household_id = $1`, [hid])).length) await q(`DELETE FROM households WHERE id = $1`, [hid]);
@@ -1682,6 +1724,24 @@ async function api(req, res, url) {
   }
   if (url === '/api/admin/ban' && m === 'POST' && u.is_admin) return fail(res,410,'Use the Organizer dashboard to record a reason for this action.');
   if (url === '/api/admin/resolve' && m === 'POST' && u.is_admin) { await q(`UPDATE reports SET resolved = TRUE WHERE id = $1`, [+(await body(req)).id]); return send(res, 200, { ok: true }); }
+  if (url === '/api/admin/review-access' && m === 'GET' && u.is_admin) {
+    const rev = await activeReviewAccess();
+    return send(res, 200, { active: !!rev, expiresAt: rev?.expiresAt || null, env: !!rev?.env });
+  }
+  if (url === '/api/admin/review-access' && m === 'POST' && u.is_admin) {
+    const code = 'rev_' + randomBytes(12).toString('base64url');
+    const expiresAt = new Date(Date.now() + 60 * 86400e3).toISOString();
+    await q(`DELETE FROM invites WHERE code LIKE 'rev_%'`);
+    await q(`INSERT INTO invites (code, created_by, max_uses, expires_at) VALUES ($1, $2, 50, $3)`, [code, u.id, expiresAt]);
+    await q(`INSERT INTO meta (k, v) VALUES ('app_review_access', $1) ON CONFLICT (k) DO UPDATE SET v = $1`, [JSON.stringify({ codeHash: sha(code), expiresAt, createdBy: u.id })]);
+    return send(res, 200, { code, expiresAt });
+  }
+  if (url === '/api/admin/review-access' && m === 'DELETE' && u.is_admin) {
+    await q(`DELETE FROM meta WHERE k = 'app_review_access'`);
+    await q(`DELETE FROM invites WHERE code LIKE 'rev_%'`);
+    await q(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE lower(email) = 'app-reviewer@review.lebodads.invalid')`);
+    return send(res, 200, { ok: true });
+  }
   return fail(res, 404, 'Not found.');
 }
 
@@ -1710,7 +1770,7 @@ async function serveImage(req, res, id) {
 }
 
 // ---------- server ----------
-const PAGES = { '/': 'guide.html', '/guide': 'guide.html', '/privacy': 'privacy.html' };
+const PAGES = { '/': 'guide.html', '/guide': 'guide.html', '/privacy': 'privacy.html', '/support': 'support.html' };
 function securityHeaders(req, nonce) {
   const h = {
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',

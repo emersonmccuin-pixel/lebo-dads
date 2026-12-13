@@ -7,6 +7,7 @@ const iosClient=process.env.LEBO_GOOGLE_IOS_CLIENT_ID || '';
 if(iosClient && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(iosClient))throw Error('Invalid iOS Google client ID');
 let project=await readFile('ios/App/App.xcodeproj/project.pbxproj','utf8');
 project=project.replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g,`PRODUCT_BUNDLE_IDENTIFIER = ${appId};`);
+project=project.replace(/TARGETED_DEVICE_FAMILY = [^;]+;/g,'TARGETED_DEVICE_FAMILY = 1;');
 project=project.replace(/\s*CODE_SIGN_ENTITLEMENTS = [^;]+;/g,'').replace(/\s*LEBO_APNS_ENVIRONMENT = [^;]+;/g,'');
 let target=0;
 project=project.replace(/CODE_SIGN_STYLE = Automatic;/g,()=>`CODE_SIGN_STYLE = Automatic;\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tLEBO_APNS_ENVIRONMENT = ${target++===0?'development':'production'};`);

@@ -80,9 +80,27 @@ async function fcm(device, payload) {
   return { status: code === 'UNREGISTERED' ? 410 : response.status, code: String(code).slice(0, 80) };
 }
 
-export async function createNative(q, canSend, deliver = (device, payload) => device.platform === 'ios' ? apns(device, payload) : fcm(device, payload)) {
+export async function appleClientSecret(clientId = audiences('apple')[0] || 'app.lebodads', env = process.env) {
+  const kid = env.APPLE_KEY_ID || env.APNS_KEY_ID;
+  const team = env.APPLE_TEAM_ID || env.APNS_TEAM_ID;
+  const pem = env.APPLE_PRIVATE_KEY || env.APNS_PRIVATE_KEY;
+  if (!kid || !team || !pem || !clientId) return null;
+  const key = await importPKCS8(pem.replace(/\\n/g, '\n'), 'ES256');
+  const secret = await new SignJWT({})
+    .setProtectedHeader({ alg: 'ES256', kid })
+    .setIssuer(team)
+    .setSubject(clientId)
+    .setAudience('https://appleid.apple.com')
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .sign(key);
+  return { clientId, secret };
+}
+
+export async function createNative(q, canSend, deliver = (device, payload) => device.platform === 'ios' ? apns(device, payload) : fcm(device, payload), fetchImpl = fetch) {
   await q(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'web'`);
-  await q(`CREATE TABLE IF NOT EXISTS native_identities (provider TEXT NOT NULL, subject TEXT NOT NULL, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(provider, subject), UNIQUE(provider, user_id))`);
+  await q(`CREATE TABLE IF NOT EXISTS native_identities (provider TEXT NOT NULL, subject TEXT NOT NULL, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, refresh_token TEXT, PRIMARY KEY(provider, subject), UNIQUE(provider, user_id))`);
+  await q(`ALTER TABLE native_identities ADD COLUMN IF NOT EXISTS refresh_token TEXT`);
   await q(`CREATE TABLE IF NOT EXISTS native_challenges (nonce_hash TEXT PRIMARY KEY, user_id INT REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`);
   await q(`CREATE TABLE IF NOT EXISTS native_devices (id TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, session_token TEXT NOT NULL REFERENCES sessions(token) ON DELETE CASCADE, platform TEXT NOT NULL, environment TEXT NOT NULL, token TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(platform,token))`);
   await q(`CREATE TABLE IF NOT EXISTS native_deliveries (id SERIAL PRIMARY KEY, device_id TEXT NOT NULL REFERENCES native_devices(id) ON DELETE CASCADE, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, event_id TEXT NOT NULL, payload TEXT NOT NULL, policy TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INT NOT NULL DEFAULT 0, provider_code TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), next_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(device_id,event_id))`);
@@ -122,5 +140,38 @@ export async function createNative(q, canSend, deliver = (device, payload) => de
       await q(`DELETE FROM native_deliveries WHERE created_at<now()-interval '7 days'`);
     } finally { running = false; }
   }
-  return { challenge, identity, enqueue, drain };
+  async function exchangeAppleCode(code, env = process.env) {
+    if (!code || typeof code !== 'string') return null;
+    const creds = await appleClientSecret(audiences('apple')[0] || 'app.lebodads', env);
+    if (!creds) return null;
+    try {
+      const r = await fetchImpl('https://appleid.apple.com/auth/token', {
+        method: 'POST',
+        signal: AbortSignal.timeout(12000),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: creds.clientId, client_secret: creds.secret, code, grant_type: 'authorization_code' }),
+      });
+      if (!r.ok) return null;
+      const data = await r.json().catch(() => ({}));
+      return typeof data.refresh_token === 'string' && data.refresh_token ? data.refresh_token : null;
+    } catch {
+      return null;
+    }
+  }
+  async function revokeUser(userId, env = process.env) {
+    const rows = await q(`SELECT refresh_token FROM native_identities WHERE user_id=$1 AND provider='apple' AND refresh_token IS NOT NULL`, [userId]);
+    if (!rows.length) return;
+    const creds = await appleClientSecret(audiences('apple')[0] || 'app.lebodads', env);
+    if (!creds) throw new Error('Apple token revocation is not configured.');
+    for (const row of rows) {
+      const r = await fetchImpl('https://appleid.apple.com/auth/revoke', {
+        method: 'POST',
+        signal: AbortSignal.timeout(12000),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: creds.clientId, client_secret: creds.secret, token: row.refresh_token, token_type_hint: 'refresh_token' }),
+      });
+      if (!r.ok && r.status >= 500) throw new Error('Could not revoke your Sign in with Apple grant right now. Please try again.');
+    }
+  }
+  return { challenge, identity, enqueue, drain, exchangeAppleCode, revokeUser };
 }

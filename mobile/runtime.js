@@ -104,7 +104,7 @@ export async function boot(config) {
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href]'); if(!a)return;
     const u=new URL(a.href,location.href);
-    if(u.origin===location.origin && u.pathname==='/privacy'){e.preventDefault();Browser.open({url:new URL('/privacy',config.publicUrl).href});}
+    if(u.origin===location.origin && ['/privacy','/support'].includes(u.pathname)){e.preventDefault();Browser.open({url:new URL(u.pathname,config.publicUrl).href});}
     else if(['https:','http:'].includes(u.protocol)&&u.origin!==location.origin){e.preventDefault();Browser.open({url:u.href});}
   });
   let initialized=false;
@@ -116,7 +116,8 @@ export async function boot(config) {
     const {nonce}=await request('/api/native/auth/challenge',{});
     const response=await SocialLogin.login({provider,options:{nonce,...(provider==='apple'?{scopes:['email','name']}:{})}});
     if(!response.result?.idToken)throw Error('Sign-in did not return an identity token.');
-    return request(link?'/api/native/auth/link/apple':`/api/native/auth/${provider}`,{nonce,idToken:response.result.idToken,invite});
+    const authorizationCode=provider==='apple'?String(response.result?.authorizationCode||response.result?.accessToken?.token||''):'';
+    return request(link?'/api/native/auth/link/apple':`/api/native/auth/${provider}`,{nonce,idToken:response.result.idToken,invite,...(authorizationCode?{authorizationCode}:{})});
   }
   let registering=null, registrationError='';
   await PushNotifications.addListener('pushNotificationActionPerformed',e=>receiveRoute(e.notification.data?.destination));

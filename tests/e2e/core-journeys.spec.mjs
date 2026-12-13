@@ -52,6 +52,13 @@ test('opens on Home with a clean map and streamlined Map tab showing Shops & loc
   await expect(page.locator('#placeCats .pcat').first()).toContainText('All places', {timeout: 15_000});
   await expect(page.locator('#placeList .pl').first()).toBeVisible({timeout: 15_000});
   await expect(page.locator('#walkTools')).toHaveCount(0);
+
+  const sup = await page.request.get('/support');
+  expect(sup.status()).toBe(200);
+  expect(await sup.text()).toContain('emersonmccuin@gmail.com');
+  const priv = await page.request.get('/privacy');
+  expect(priv.status()).toBe(200);
+  expect(await priv.text()).toContain('Sign in with Apple');
 });
 
 test('a dad can post a plan at a home address and share it', async ({page}) => {

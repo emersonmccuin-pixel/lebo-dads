@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { generateKeyPair, SignJWT } from 'jose';
+import { generateKeyPair, exportPKCS8, SignJWT } from 'jose';
 import { createNative, verifyIdentity, retryOutcome } from '../server/native.mjs';
 
 test('identity verification rejects wrong nonce, audience, expired token, and unverified email',async()=>{
@@ -31,5 +31,31 @@ test('durable native delivery deduplicates, retries, rechecks visibility, and fo
   visible=true;await native.enqueue(1,{...event,eventId:'after-logout'});await q("DELETE FROM sessions WHERE token='session'");await native.drain();assert.equal(calls,2);assert.equal((await q('SELECT * FROM native_devices')).length,0);
   const nonce=await native.challenge();await assert.rejects(native.identity('google','invalid',nonce));await assert.rejects(native.identity('google','invalid',nonce),/expired/);
   assert.equal(retryOutcome(503,5),'failed');assert.equal(retryOutcome(410,1),'invalid');assert.equal(retryOutcome(403,1),'failed');
+  await db.close();
+});
+
+test('Sign in with Apple exchanges authorization code and revokes refresh token on account deletion',async()=>{
+  const db=new PGlite(); const q=async(s,p=[])=>(await db.query(s,p)).rows;
+  await db.exec(`CREATE TABLE users(id INT PRIMARY KEY); CREATE TABLE sessions(token TEXT PRIMARY KEY,user_id INT REFERENCES users(id),expires_at TIMESTAMPTZ); INSERT INTO users VALUES(1);`);
+  const {privateKey}=await generateKeyPair('ES256',{extractable:true});
+  const pem=await exportPKCS8(privateKey);
+  const env={APNS_KEY_ID:'K123',APNS_TEAM_ID:'T123',APNS_PRIVATE_KEY:pem};
+  const requests=[];
+  const mockFetch=async(url,opts)=>{
+    requests.push({url,body:Object.fromEntries(new URLSearchParams(opts.body.toString()))});
+    if(url.endsWith('/auth/token'))return Response.json({refresh_token:'apple-rt-abc'});
+    if(url.endsWith('/auth/revoke'))return new Response('',{status:200});
+    throw Error('unexpected url');
+  };
+  const native=await createNative(q,async()=>true,undefined,mockFetch);
+  const rt=await native.exchangeAppleCode('apple-auth-code-xyz',env);
+  assert.equal(rt,'apple-rt-abc');
+  assert.equal(requests[0].url,'https://appleid.apple.com/auth/token');
+  assert.equal(requests[0].body.code,'apple-auth-code-xyz');
+  await q("INSERT INTO native_identities(provider,subject,user_id,refresh_token) VALUES('apple','sub-1',1,$1)",[rt]);
+  await native.revokeUser(1,env);
+  assert.equal(requests[1].url,'https://appleid.apple.com/auth/revoke');
+  assert.equal(requests[1].body.token,'apple-rt-abc');
+  assert.equal(requests[1].body.token_type_hint,'refresh_token');
   await db.close();
 });

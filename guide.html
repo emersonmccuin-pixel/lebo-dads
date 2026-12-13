@@ -1344,14 +1344,19 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
             <button class="btn ghost" id="openBugs" type="button">Report a bug</button>
           </details>
 
-          <details class="card you-setting" id="adminWrap" hidden><summary><h3>Organizer</h3></summary><button class="btn ghost" id="reviewMapPlaces" type="button">Review suggested places</button><div id="moderationPanel">
+          <details class="card you-setting" id="adminWrap" hidden><summary><h3>Organizer</h3></summary><button class="btn ghost" id="reviewMapPlaces" type="button">Review suggested places</button>
+<div class="stack" id="adminReviewBox" style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px">
+  <div class="row-btns"><button class="btn ghost" id="adminReviewGen" type="button">Generate App Review code</button><button class="link danger" id="adminReviewRevoke" type="button" hidden>Revoke review code</button></div>
+  <p class="fine" id="adminReviewOut" style="margin:0;user-select:all"></p>
+</div>
+<div id="moderationPanel">
 <p class="fine">Review reports, manage membership and keep a record of decisions. Private messages appear only when reported.</p>
 <div class="row-btns"><button class="btn ghost" id="adminMembers" type="button">Members</button><button class="btn ghost" id="adminLoad" type="button">Reports</button><button class="btn ghost" id="adminHistory" type="button">History</button></div>
 <form id="adminSearchForm"><label for="adminSearch">Find a member by name</label><input class="search" id="adminSearch" maxlength="100" type="search"><button class="btn ghost" type="submit">Search members</button></form>
 <label class="fine" id="adminResolvedWrap"><input id="adminResolved" type="checkbox"> Show resolved reports</label>
 <p id="adminStatus" class="fine" role="status" aria-live="polite"></p><ul class="people" id="adminList"></ul><button class="btn ghost" id="adminMore" type="button" hidden>Load more</button>
 </div></details>
-          <p class="fine center"><a href="/privacy">How we handle your information</a></p>
+          <p class="fine center"><a href="/support">Support &amp; community rules</a> · <a href="/privacy">Privacy</a></p>
         </div>
       </div>
     </div>
@@ -1413,6 +1418,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
           <label class="lab" for="inviteCodeIn">Joining for the first time? <small>· paste invite code or link</small></label>
           <input class="search" id="inviteCodeIn" type="text" autocomplete="off" spellcheck="false" placeholder="Invite code or link (existing members leave blank)">
           <p class="fine" id="inviteCodeStatus" role="status" hidden style="margin:0"></p>
+          <button class="btn wide" id="reviewDemoBtn" type="button" hidden style="margin-top:6px">Continue as App Reviewer</button>
         </div>
         <div id="gbtn" class="gbtn"></div>
         <button class="btn ghost wide" id="emailOr" type="button">Continue with email</button>
@@ -1443,7 +1449,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <label class="lab" for="obName">Your name</label>
         <input class="search big-in" id="obName" maxlength="40" autocomplete="name" placeholder="e.g. Mike R.">
         <button class="btn wide" id="obNameNext" type="button">Next</button>
-        <p class="fine ob-center">By continuing, you agree to keep it neighborly.</p>
+        <p class="fine ob-center">By continuing, you agree to our <a href="/support">community rules</a> (zero tolerance for abusive content) and <a href="/privacy">privacy policy</a>.</p>
       </div>
       <div class="step" data-step="local" hidden>
         <div class="ob-dots" aria-label="Step 2 of 2"><b class="on"></b><b class="on"></b></div>
@@ -3086,12 +3092,13 @@ function extractInviteCode(raw) {
 }
 let inviteCheckSeq = 0, inviteCheckTimer = null;
 async function checkEnteredInvite(code) {
-  const seq = ++inviteCheckSeq, ban = $d('inviteBanner'), st = $d('inviteCodeStatus');
+  const seq = ++inviteCheckSeq, ban = $d('inviteBanner'), st = $d('inviteCodeStatus'), revBtn = $d('reviewDemoBtn');
   const showInvite = i => {
-    $d('inviteDisclosure').hidden = !i || !!i.household;
+    $d('inviteDisclosure').hidden = !i || !!i.household || !!i.reviewDemo;
     ban.hidden = !i;
     if (i) ban.innerHTML = faceHTML({ name: i.from || '?' });
-    $d('authTitle').textContent = i ? `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads` : 'Sign in to Lebo Dads';
+    $d('authTitle').textContent = i ? (i.reviewDemo ? 'App Store Review · Lebo Dads' : `${i.from || 'A neighbor'} invited you to ${i.household ? 'their household on ' : ''}Lebo Dads`) : 'Sign in to Lebo Dads';
+    if (revBtn) revBtn.hidden = !(i && i.valid && i.reviewDemo);
   };
   if (!code) { showInvite(null); st.hidden = true; st.textContent = ''; return; }
   if (!DADS.on) { showInvite(null); return; }
@@ -3102,7 +3109,7 @@ async function checkEnteredInvite(code) {
       showInvite(i);
       st.hidden = false;
       st.style.color = 'var(--ok)';
-      st.textContent = `✓ Invite from ${i.from || 'a member'} verified — sign in below.`;
+      st.textContent = i.reviewDemo ? '✓ App Review access verified — tap Continue as App Reviewer, or sign in with Apple below.' : `✓ Invite from ${i.from || 'a member'} verified — sign in below.`;
     } else {
       showInvite(null);
       st.hidden = false;
@@ -3114,6 +3121,40 @@ async function checkEnteredInvite(code) {
     showInvite(null);
   }
 }
+$d('reviewDemoBtn').onclick = () => {
+  const code = extractInviteCode($d('inviteCodeIn').value) || store.get('lebo-invite') || '';
+  if (!code) return;
+  finishSignIn(apiCall('/api/auth/review', { method: 'POST', body: { code } }));
+};
+async function syncAdminReviewStatus() {
+  if (!DADS.me?.isAdmin || !$d('adminReviewOut')) return;
+  try {
+    const s = await apiCall('/api/admin/review-access');
+    $d('adminReviewRevoke').hidden = !s.active || !!s.env;
+    if (!$d('adminReviewOut').dataset.freshCode) {
+      $d('adminReviewOut').textContent = s.active ? `Active App Review code${s.expiresAt ? ' (expires ' + new Date(s.expiresAt).toLocaleDateString() + ')' : ''}. Generate a new one to view/rotate.` : 'Create a revocable 60-day code for Apple App Store Review.';
+    }
+  } catch {}
+}
+$d('adminWrap').addEventListener('toggle', () => { if ($d('adminWrap').open) syncAdminReviewStatus(); });
+$d('adminReviewGen').onclick = () => busy($d('adminReviewGen'), async () => {
+  try {
+    const r = await apiCall('/api/admin/review-access', { method: 'POST', body: {} });
+    $d('adminReviewOut').dataset.freshCode = '1';
+    $d('adminReviewOut').textContent = `App Review code: ${r.code} (valid 60 days — copied if supported)`;
+    $d('adminReviewRevoke').hidden = false;
+    try { await navigator.clipboard.writeText(r.code); toast('App Review code copied!'); } catch { toast('App Review code generated.'); }
+  } catch (e) { toast(e.message); }
+});
+$d('adminReviewRevoke').onclick = () => busy($d('adminReviewRevoke'), async () => {
+  try {
+    await apiCall('/api/admin/review-access', { method: 'DELETE', body: {} });
+    delete $d('adminReviewOut').dataset.freshCode;
+    $d('adminReviewRevoke').hidden = true;
+    $d('adminReviewOut').textContent = 'App Review code revoked.';
+    toast('App Review access revoked.');
+  } catch (e) { toast(e.message); }
+});
 $d('inviteCodeIn').addEventListener('input', () => {
   const raw = $d('inviteCodeIn').value, code = extractInviteCode(raw);
   store.set('lebo-invite', code || null);

@@ -35,6 +35,23 @@ test('web and native sessions stay isolated; native logout revokes its device',a
     assert.equal((await fetch(base+'/api/me',{headers:{Cookie:cookie}})).status,200);
     const preflight=await call('/api/native/device',{method:'OPTIONS'});assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),'capacitor://localhost');
     assert.equal((await fetch(base+'/server/native.mjs')).status,404);
+    assert.equal((await fetch(base+'/support')).status,200);
+    const adminAuth={Authorization:`Bearer ${next.sessionToken}`};
+    const revCreate=await call('/api/admin/review-access',{headers:adminAuth,body:{}});
+    assert.equal(revCreate.status,200);
+    const {code:revCode}=await revCreate.json();
+    assert.match(revCode,/^rev_/);
+    const revInfo=await(await call('/api/invite-info?code='+encodeURIComponent(revCode))).json();
+    assert.equal(revInfo.valid,true);assert.equal(revInfo.reviewDemo,true);
+    const revLogin=await call('/api/auth/review',{body:{code:revCode}});
+    assert.equal(revLogin.status,200);
+    const revSession=await revLogin.json();
+    assert.match(revSession.sessionToken,/^[a-f0-9]{64}$/);
+    assert.equal(revSession.me.onboarded,true);
+    assert.equal((await call('/api/me',{headers:{Authorization:`Bearer ${revSession.sessionToken}`}})).status,200);
+    assert.equal((await call('/api/admin/review-access',{method:'DELETE',headers:adminAuth,body:{}})).status,200);
+    assert.equal((await call('/api/me',{headers:{Authorization:`Bearer ${revSession.sessionToken}`}})).status,401);
+    assert.equal((await call('/api/auth/review',{body:{code:revCode}})).status,403);
   }catch(error){
     error.message += '\nIsolated test server output:\n' + output;
     throw error;

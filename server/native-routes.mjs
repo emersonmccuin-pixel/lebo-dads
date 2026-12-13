@@ -16,12 +16,15 @@ export async function nativeRoutes(req, res, url, { q, native, currentUser, body
     const b=await body(req), provider=link ? 'apple' : auth[1]; let identity;
     if (typeof b.idToken!=='string' || b.idToken.length>20000 || !/^[a-f0-9]{64}$/.test(b.nonce || '')) return fail(res,400,'Invalid sign-in.');
     try { identity=await native.identity(provider,b.idToken,b.nonce,user?.id || null); } catch { return fail(res,401,'Could not verify sign-in. Please try again.'); }
+    const refreshToken = provider==='apple' && typeof b.authorizationCode==='string' && b.authorizationCode.length<=4096
+      ? await native.exchangeAppleCode(b.authorizationCode.trim())
+      : null;
     if (link) {
       const existing=(await q("SELECT user_id FROM native_identities WHERE provider='apple' AND (subject=$1 OR user_id=$2)",[identity.sub,user.id]))[0];
       if (existing) return fail(res,409,'This Apple identity or account is already linked.');
-      await q("INSERT INTO native_identities(provider,subject,user_id) VALUES('apple',$1,$2)",[identity.sub,user.id]); return send(res,200,{ok:true});
+      await q("INSERT INTO native_identities(provider,subject,user_id,refresh_token) VALUES('apple',$1,$2,$3)",[identity.sub,user.id,refreshToken]); return send(res,200,{ok:true});
     }
-    return signIn(req,res,identity,String(b.invite || '').slice(0,40),true,provider);
+    return signIn(req,res,identity,String(b.invite || '').slice(0,40),true,provider,refreshToken);
   }
   if (!user) return fail(res,401,'Please sign in.');
   const session=hash(bearer(req));
