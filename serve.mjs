@@ -197,6 +197,8 @@ await q(`DELETE FROM notifications WHERE created_at < now() - interval '90 days'
 async function sweepImages() { for (const r of await q(`DELETE FROM images WHERE kind IN ('board', 'dm', 'bug') AND thread_id IS NULL AND message_id IS NULL AND bug_id IS NULL AND created_at < now() - interval '1 day' RETURNING id`)) await rmImg(r.id); }
 await sweepImages(); setInterval(() => sweepImages().catch(() => {}), 3600e3).unref();
 await q(`CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, attempts INT NOT NULL DEFAULT 0, invite TEXT)`);
+await q(`CREATE TABLE IF NOT EXISTS invite_requests (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, hood TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', invite_code TEXT, handled_by INT REFERENCES users(id) ON DELETE SET NULL, handled_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+await q(`CREATE INDEX IF NOT EXISTS invite_requests_status ON invite_requests (status, created_at DESC)`);
 // one-time migrations
 const done = async k => (await q(`SELECT 1 FROM meta WHERE k = $1`, [k])).length > 0, mark = k => q(`INSERT INTO meta VALUES ($1, 'done') ON CONFLICT DO NOTHING`, [k]);
 if (!await done('hash-sessions')) { // store only a hash of each sign-in token
@@ -1006,6 +1008,38 @@ async function api(req, res, url) {
     const rev = await isReviewCode(code), inv = await findInvite(code);
     return send(res, 200, inv ? { valid: true, household: !!inv.household_id, from: inv.from_name || 'Lebo Dads Organizer', ...(rev ? { reviewDemo: true } : {}) } : { valid: false });
   }
+  if (url === '/api/invite-requests' && m === 'POST') {
+    if (limited(req, 'inv-req', 5)) return fail(res, 429, 'Too many requests. Please wait a minute.');
+    const b = await body(req), name = str(b.name, 60), email = str(b.email, 200).toLowerCase(), hood = str(b.hood, 80), note = str(b.note, 300);
+    if (name.length < 2) return fail(res, 400, 'Please enter your name.');
+    if (!validEmail(email)) return fail(res, 400, 'That doesn\'t look like an email address.');
+    if (limited(req, 'inv-req-' + email, 2)) return fail(res, 429, 'Your request was already sent. Hang tight!');
+    const existing = (await q(`SELECT id FROM invite_requests WHERE lower(email) = $1 AND status = 'pending' AND created_at > now() - interval '7 days' ORDER BY id DESC LIMIT 1`, [email]))[0];
+    if (existing) {
+      await q(`UPDATE invite_requests SET name = $1, hood = $2, note = $3, created_at = now() WHERE id = $4`, [name, hood, note, existing.id]);
+      return send(res, 200, { ok: true, alreadyPending: true });
+    }
+    const row = (await q(`INSERT INTO invite_requests (name, email, hood, note) VALUES ($1, $2, $3, $4) RETURNING *`, [name, email, hood, note]))[0];
+    const admins = await q(`SELECT id, email FROM users WHERE is_admin AND NOT banned AND (suspended_until IS NULL OR suspended_until <= now())`);
+    const summary = [hood, note].filter(Boolean).join(' · ') || email;
+    if (admins.length) {
+      fire(admins.map(a => a.id), { pref: 'invites', title: `Invite request from ${name}`, body: summary.slice(0, 160), link: { tab: 'you', organizer: 'invites' }, group: 'invreq:' + row.id });
+    }
+    if (EMAIL_ENABLED) {
+      const origin = process.env.APP_URL || `${secure(req) ? 'https' : 'http'}://${req.headers.host}`;
+      const reviewUrl = `${origin}/#go=${encodeURIComponent(JSON.stringify({ tab: 'you', organizer: 'invites' }))}`;
+      const adminEmails = [...new Set([...admins.map(a => (a.email || '').toLowerCase()), ...ADMIN_EMAILS].filter(validEmail))];
+      for (const to of adminEmails) {
+        sendEmail({
+          to,
+          subject: `${APP_NAME}: Invite request from ${name}`,
+          text: `${name} (${email}) asked for an invite to ${APP_NAME}.${hood ? '\nNeighborhood: ' + hood : ''}${note ? '\nNote: ' + note : ''}\n\nReview and approve here: ${reviewUrl}`,
+          html: emailShell(`Invite request from ${name}`, `<p style="font-size:15px;line-height:1.5"><b>${escHtml(name)}</b> (${escHtml(email)}) wants to join ${escHtml(APP_NAME)}.</p>${hood ? `<p style="font-size:14px;margin:6px 0"><b>Neighborhood:</b> ${escHtml(hood)}</p>` : ''}${note ? `<blockquote style="margin:12px 0;padding:10px 14px;background:#fff;border-radius:8px;font-style:italic">${escHtml(note)}</blockquote>` : ''}<p><a href="${reviewUrl}" style="display:inline-block;background:#1f2a44;color:#f3ecdd;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:999px">Review in Organizer</a></p>`)
+        }).catch(e => console.error('invite request email failed', e.message));
+      }
+    }
+    return send(res, 200, { ok: true });
+  }
 
   if (url === '/api/parks' && m === 'GET') { res.setHeader('Cache-Control', 'public, max-age=3600'); return send(res, 200, PARKS); }
   const u = await currentUser(req);
@@ -1741,6 +1775,40 @@ async function api(req, res, url) {
     await q(`DELETE FROM invites WHERE code LIKE 'rev_%'`);
     await q(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE lower(email) = 'app-reviewer@review.lebodads.invalid')`);
     return send(res, 200, { ok: true });
+  }
+  if (url === '/api/admin/invite-requests' && m === 'GET' && u.is_admin) {
+    const rows = await q(`SELECT r.id, r.name, r.email, r.hood, r.note, r.status, r.invite_code, r.created_at, r.handled_at, x.display_name AS handled_by_name FROM invite_requests r LEFT JOIN users x ON x.id = r.handled_by ORDER BY (r.status = 'pending') DESC, r.created_at DESC LIMIT 100`);
+    const origin = process.env.APP_URL || `${secure(req) ? 'https' : 'http'}://${req.headers.host}`;
+    const requests = rows.map(r => ({ ...r, invite_link: r.invite_code ? `${origin}/?invite=${r.invite_code}` : null }));
+    return send(res, 200, { requests, pendingCount: requests.filter(r => r.status === 'pending').length });
+  }
+  let ir;
+  if ((ir = /^\/api\/admin\/invite-requests\/(\d+)\/(approve|dismiss)$/.exec(url)) && m === 'POST' && u.is_admin) {
+    const id = +ir[1], action = ir[2];
+    const reqRow = (await q(`SELECT * FROM invite_requests WHERE id = $1`, [id]))[0];
+    if (!reqRow) return fail(res, 404, 'Invite request not found.');
+    if (action === 'dismiss') {
+      await q(`UPDATE invite_requests SET status = 'dismissed', handled_by = $1, handled_at = now() WHERE id = $2`, [u.id, id]);
+      return send(res, 200, { ok: true });
+    }
+    const code = randomBytes(9).toString('base64url');
+    await q(`INSERT INTO invites (code, created_by, email, max_uses, expires_at) VALUES ($1, $2, $3, 1, now() + interval '14 days')`, [code, u.id, reqRow.email]);
+    await q(`UPDATE invite_requests SET status = 'approved', invite_code = $1, handled_by = $2, handled_at = now() WHERE id = $3`, [code, u.id, id]);
+    const origin = process.env.APP_URL || `${secure(req) ? 'https' : 'http'}://${req.headers.host}`, link = `${origin}/?invite=${code}`;
+    let emailed = false;
+    if (EMAIL_ENABLED && validEmail(reqRow.email)) {
+      const who = escHtml(u.display_name);
+      try {
+        await sendEmail({
+          to: reqRow.email,
+          subject: `Your invite to ${APP_NAME}`,
+          text: `${u.display_name} approved your invite request for ${APP_NAME}!\n\nJoin here: ${link}\nOr paste this invite code: ${code}\n\nThis invite works once and expires in 14 days.`,
+          html: emailShell(`You're invited to ${APP_NAME}`, `<p style="font-size:15px;line-height:1.5">${who} approved your request to join ${escHtml(APP_NAME)} — a private map and community for Mt. Lebanon dads.</p><p><a href="${link}" style="display:inline-block;background:#1f2a44;color:#f3ecdd;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:999px">Accept your invite</a></p><p style="font-size:13px;color:#5b6275">Or paste this code on the sign-in screen: <b style="font-family:ui-monospace,Menlo,monospace">${escHtml(code)}</b></p>`)
+        });
+        emailed = true;
+      } catch (e) { console.error('approve invite email failed', e.message); }
+    }
+    return send(res, 200, { ok: true, code, link, emailed });
   }
   return fail(res, 404, 'Not found.');
 }
