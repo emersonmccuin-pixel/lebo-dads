@@ -151,7 +151,8 @@ section.sec { padding: 26px 0 8px; border-bottom: 1px solid var(--rule); scroll-
 .pf-place { font: 600 13px var(--f-body); }
 .pf-vis { display: flex; flex-wrap: wrap; gap: 12px; font: 500 14px var(--f-body); }
 .pf-note { font: 400 12px var(--f-body); color: var(--ink-soft); }
-.pf-note[hidden], .pf-err[hidden], #frIncomingWrap[hidden], .invite-box[hidden], #adminWrap[hidden], #pfWhenEvent[hidden], #pfWhenJoin[hidden] { display: none !important; }
+.pf-note[hidden], .pf-err[hidden], #frIncomingWrap[hidden], .invite-box[hidden], #adminWrap[hidden], #pfWhenEvent[hidden], #pfWhenJoin[hidden], .inv-req-banner[hidden], #invReqReady[hidden] { display: none !important; }
+.inv-req-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; border-left: 4px solid var(--accent); }
 .pf-err { margin: 0; font: 500 13px/1.45 var(--f-body); color: #9a3412; }
 .tog { display: flex; gap: 8px; align-items: flex-start; font: 500 14px/1.4 var(--f-body); }
 .invite-box { display: flex; gap: 6px; }
@@ -1118,6 +1119,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <div class="scroll">
         <div class="pane-head"><button id="areaName" type="button" class="link">Mt. Lebanon</button></div>
         <div id="localIntro" hidden><h2>Make plans with dads nearby</h2><p>Sign in with an invite to plan a playdate, a pickup game, or a dads’ night out.</p><div class="row-btns"><button type="button" class="btn" data-signin>I have an invite</button><button type="button" class="link" id="needInvite">Need an invite?</button></div></div>
+        <div class="card inv-req-banner" id="homeInvReqBanner" hidden><span id="homeInvReqText" style="font-weight:600;font-size:14px"></span><button class="btn" id="homeInvReqBtn" type="button">Respond</button></div>
         <div id="gettingStarted" hidden><div class="gs-hello" id="gsHello"></div><button class="link" id="dismissGettingStarted" type="button">Dismiss</button></div>
         <div id="nextPlan"></div>
         <div class="home-cta" hidden><button class="btn wide" id="newPost" type="button">＋ Make a plan</button></div>
@@ -1221,6 +1223,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="pane" id="pane-notifs" hidden>
       <div class="scroll">
         <div class="pane-head"><h2>Notifications</h2><button class="link" id="notifSetBtn" type="button">Settings</button></div><button class="link" id="notifReadAll" type="button">Mark all as read</button>
+        <div class="card inv-req-banner" id="notifInvReqBanner" hidden><span id="notifInvReqText" style="font-weight:600;font-size:14px"></span><button class="btn" id="notifInvReqBtn" type="button">Respond</button></div>
         <div class="card" id="notifSettings" hidden>
           <div class="card push-card" id="pushCard" hidden></div>
           <h3>What to tell you about</h3>
@@ -1349,9 +1352,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
           <details class="card you-setting" id="adminWrap" hidden><summary><h3>Organizer <span class="h3-note" id="adminInvReqBadge" hidden></span></h3></summary>
 <div class="stack" id="adminInvReqBox" style="margin:8px 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px">
-  <div class="row-btns" style="align-items:center;justify-content:space-between"><b>Invite requests</b><button class="link" id="adminInvReqRefresh" type="button">Refresh</button></div>
+  <div class="row-btns" style="align-items:center;justify-content:space-between"><b>Invite requests</b><button class="btn" id="adminInvReqOpen" type="button">Open &amp; respond</button></div>
   <p class="fine" id="adminInvReqStatus" role="status" style="margin:0">No pending invite requests.</p>
-  <ul class="people" id="adminInvReqList"></ul>
 </div>
 <button class="btn ghost" id="reviewMapPlaces" type="button">Review suggested places</button>
 <div class="stack" id="adminReviewBox" style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px">
@@ -1504,6 +1506,29 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <label class="sw-row ob-find"><span><b>Show me in Dads</b><small>Members can find your name, photo and home neighborhood and send a friend request.</small></span><input type="checkbox" class="switch" id="obDisc" checked></label>
         <button class="btn wide" id="obLocalNext" type="button">See what’s nearby</button>
       </div>
+    </div>
+  </div>
+
+  <!-- invite requests (organizer) -->
+  <div class="modal" id="invReqModal" hidden role="dialog" aria-modal="true" aria-labelledby="invReqModalTitle">
+    <div class="modal-card">
+      <button class="x" type="button" data-close aria-label="Close">×</button>
+      <div class="row-btns" style="align-items:center;justify-content:space-between;padding-right:28px">
+        <h2 id="invReqModalTitle" style="margin:0">Invite requests</h2>
+        <button class="link" id="invReqRefresh" type="button">Refresh</button>
+      </div>
+      <p class="fine" id="invReqModalStatus" role="status" style="margin:6px 0 10px">Loading…</p>
+      <div id="invReqReady" class="stack" hidden style="margin:0 0 14px;padding:12px;border:1px solid var(--accent);border-radius:10px;background:rgba(31,42,68,.04)">
+        <strong id="invReqReadyTitle"></strong>
+        <p class="fine" id="invReqReadySub" style="margin:0"></p>
+        <input class="search" id="invReqReadyLink" readonly aria-label="Invite link" style="font-size:13px">
+        <div class="row-btns" style="flex-wrap:wrap">
+          <a class="btn" id="invReqReadyEmail" href="#">Email invite</a>
+          <button class="btn ghost" id="invReqReadyShare" type="button">Share / Text</button>
+          <button class="btn ghost" id="invReqReadyCopy" type="button">Copy link</button>
+        </div>
+      </div>
+      <ul class="people" id="invReqModalList" style="max-height:55vh;overflow-y:auto"></ul>
     </div>
   </div>
 
@@ -3211,6 +3236,45 @@ async function syncAdminReviewStatus() {
   } catch {}
 }
 let invReqSeq = 0;
+function buildInviteShareText(name, link, code) {
+  return `Hey ${name}, here's your invite to Lebo Dads!\n\nTap to join: ${link}\n\nOr paste this invite code on the sign-in screen: ${code}`;
+}
+function showApprovedInvite(name, email, link, code, emailed) {
+  const box = $d('invReqReady');
+  box.hidden = false;
+  $d('invReqReadyTitle').textContent = emailed ? `Invite emailed to ${name}!` : `Invite ready for ${name}`;
+  $d('invReqReadySub').textContent = emailed
+    ? `Sent to ${email}. You can also copy or text the link below.`
+    : `Send this link to ${email} (works once, valid 14 days). Code: ${code}`;
+  $d('invReqReadyLink').value = link;
+  const msg = buildInviteShareText(name, link, code);
+  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Your invite to Lebo Dads')}&body=${encodeURIComponent(msg)}`;
+  const emailBtn = $d('invReqReadyEmail');
+  emailBtn.href = mailto;
+  emailBtn.textContent = emailed ? 'Email again' : `Email ${name}`;
+  $d('invReqReadyCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); toast('Invite link copied!'); } catch { $d('invReqReadyLink').select(); toast('Select and copy the link above.'); }
+  };
+  $d('invReqReadyShare').onclick = async () => {
+    if (navigator.share) { try { await navigator.share({ title: 'Your invite to Lebo Dads', text: msg, url: link }); return; } catch {} }
+    try { await navigator.clipboard.writeText(msg); toast('Invite message copied — paste it in a text or email!'); } catch { $d('invReqReadyLink').select(); }
+  };
+}
+function openInviteRequestsModal() {
+  if (!DADS.me?.isAdmin) return;
+  $d('invReqReady').hidden = true;
+  openModal('invReqModal');
+  loadInviteRequests();
+}
+function setInvReqBanners(pending) {
+  const txt = pending === 1 ? '1 dad is waiting for an invite' : `${pending} dads are waiting for an invite`;
+  for (const [boxId, txtId] of [['homeInvReqBanner', 'homeInvReqText'], ['notifInvReqBanner', 'notifInvReqText']]) {
+    const box = $d(boxId);
+    if (!box) continue;
+    box.hidden = !pending;
+    if (pending) $d(txtId).textContent = txt;
+  }
+}
 async function loadInviteRequests() {
   if (!DADS.me?.isAdmin) return;
   const seq = ++invReqSeq;
@@ -3221,28 +3285,32 @@ async function loadInviteRequests() {
     const badge = $d('adminInvReqBadge');
     badge.hidden = !pending;
     badge.textContent = pending ? `${pending} pending` : '';
-    const ul = $d('adminInvReqList'), st = $d('adminInvReqStatus');
+    setInvReqBanners(pending);
+    const summary = pending ? `${pending} pending invite request${pending === 1 ? '' : 's'}.` : (reqs.length ? 'No pending requests. Tap Open to view recent invites.' : 'No invite requests yet.');
+    $d('adminInvReqStatus').textContent = summary;
+    const ul = $d('invReqModalList'), st = $d('invReqModalStatus');
     ul.replaceChildren();
-    st.textContent = pending ? `${pending} pending invite request${pending === 1 ? '' : 's'}.` : (reqs.length ? 'No pending requests. Recent history below.' : 'No invite requests yet.');
+    st.textContent = pending ? `${pending} dad${pending === 1 ? '' : 's'} waiting for your response.` : (reqs.length ? 'All caught up! Recent requests below.' : 'No invite requests yet.');
     for (const r of reqs) {
       const li = document.createElement('li');
-      li.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)';
+      li.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)';
       const head = document.createElement('strong');
-      head.style.cssText = 'flex-basis:100%;overflow-wrap:anywhere';
-      head.textContent = `${r.name} · ${r.email}`;
-      const info = document.createElement('p');
-      info.className = 'fine';
-      info.style.cssText = 'flex-basis:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere';
-      info.textContent = [r.hood ? 'Neighborhood: ' + r.hood : '', r.note, `${r.status === 'pending' ? 'Requested' : r.status === 'approved' ? 'Approved' : 'Dismissed'} ${ago(r.created_at)}`].filter(Boolean).join('\n');
-      li.append(head, info);
+      head.style.cssText = 'flex-basis:100%;overflow-wrap:anywhere;font-size:15px';
+      head.textContent = r.name;
+      const sub = document.createElement('p');
+      sub.className = 'fine';
+      sub.style.cssText = 'flex-basis:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere';
+      sub.textContent = [r.email, r.hood ? 'Neighborhood: ' + r.hood : '', r.note ? 'Note: ' + r.note : '', `${r.status === 'pending' ? 'Requested' : r.status === 'approved' ? 'Approved' : 'Dismissed'} ${ago(r.created_at)}`].filter(Boolean).join('\n');
+      li.append(head, sub);
       if (r.status === 'pending') {
         const approve = document.createElement('button');
-        approve.type = 'button'; approve.className = 'btn'; approve.textContent = DADS.cfg.emailEnabled ? 'Approve & email invite' : 'Approve & copy invite';
+        approve.type = 'button'; approve.className = 'btn'; approve.textContent = DADS.cfg.emailEnabled ? 'Approve & email invite' : 'Approve & create invite';
         approve.onclick = () => busy(approve, async () => {
           try {
             const res = await apiCall(`/api/admin/invite-requests/${r.id}/approve`, { method: 'POST', body: {} });
             try { if (res.link && navigator.clipboard) await navigator.clipboard.writeText(res.link); } catch {}
-            toast(res.emailed ? `Invite emailed to ${r.email} (link copied).` : `Invite created for ${r.name} — link copied! Send it to ${r.email}.`);
+            showApprovedInvite(r.name, r.email, res.link, res.code, res.emailed);
+            toast(res.emailed ? `Invite emailed to ${r.email}!` : `Invite created for ${r.name} — tap Email or Share above!`);
             await loadInviteRequests();
           } catch (e) { toast(e.message); }
         });
@@ -3257,21 +3325,24 @@ async function loadInviteRequests() {
         });
         li.append(approve, dismiss);
       } else if (r.status === 'approved' && r.invite_link) {
-        const copy = document.createElement('button');
-        copy.type = 'button'; copy.className = 'link'; copy.textContent = 'Copy invite link';
-        copy.onclick = async () => {
-          try { await navigator.clipboard.writeText(r.invite_link); toast('Invite link copied.'); }
-          catch { toast(r.invite_link); }
-        };
-        li.append(copy);
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button'; sendBtn.className = 'btn ghost'; sendBtn.textContent = 'Send / copy invite';
+        sendBtn.onclick = () => showApprovedInvite(r.name, r.email, r.invite_link, r.invite_code || '', false);
+        li.append(sendBtn);
       }
       ul.append(li);
     }
   } catch (e) {
-    if (seq === invReqSeq) $d('adminInvReqStatus').textContent = 'Could not load invite requests. ' + e.message;
+    if (seq === invReqSeq) {
+      $d('adminInvReqStatus').textContent = 'Could not load invite requests. ' + e.message;
+      $d('invReqModalStatus').textContent = 'Could not load invite requests. ' + e.message;
+    }
   }
 }
-$d('adminInvReqRefresh').onclick = () => loadInviteRequests();
+$d('adminInvReqOpen').onclick = () => openInviteRequestsModal();
+$d('homeInvReqBtn').onclick = () => openInviteRequestsModal();
+$d('notifInvReqBtn').onclick = () => openInviteRequestsModal();
+$d('invReqRefresh').onclick = () => loadInviteRequests();
 $d('adminWrap').addEventListener('toggle', () => { if ($d('adminWrap').open) { syncAdminReviewStatus(); loadInviteRequests(); } });
 $d('adminReviewGen').onclick = () => busy($d('adminReviewGen'), async () => {
   try {
@@ -3737,8 +3808,9 @@ function resetCommunityState() {
   for (const id of ['bugTitle','bugBody','thTitleIn','thBody','communityEditTitle','communityEditBody']) if ($d(id)) $d(id).value = '';
   bugPics.clear(); pickCb = null; clearAvatarCrop();
   for (const id of ['communityEditModal','avatarCropModal','profileModal']) if (!$d(id).hidden) closeModal(id);
-  for (const id of ['ideaList','bugMine','bugAll','adminList','adminInvReqList']) $d(id)?.replaceChildren();
+  for (const id of ['ideaList','bugMine','bugAll','adminList','invReqModalList']) $d(id)?.replaceChildren();
   if ($d('adminInvReqBadge')) $d('adminInvReqBadge').hidden = true;
+  setInvReqBanners(0);
   if (typeof resetPlanAccountState === 'function') resetPlanAccountState();
 }
 const signedOut = msg => { if(arrivalSession)closeModal("arrivalModal"); window.LEBO_NATIVE?.clearSession().catch(() => {}); resetCommunityState(); clearInterval(DM.poll); DM.open = null; STATS = null; renderHoodTotal(); DADS.me = null; renderGettingStarted(); DADS.posts = []; DADS.friends = []; DADS.incoming = []; home = null; store.set('lebo-home', null); showHome(); clearRouteAll(); renderAll(); dirty = true; showTab('explore'); toast(msg); };
@@ -5255,7 +5327,7 @@ function goLink(l) {
   if (l.dm) { showTab('messages'); openChat(l.dm); return; }
   if (l.thread) { showTab('board'); openThread(l.thread); return; }
   if (l.post) { showTab('happening'); openPlanDetail(+l.post); return; }
-  if (l.organizer === 'invites' && DADS.me?.isAdmin) { showTab('you'); $d('adminWrap').open = true; loadInviteRequests(); $d('adminInvReqBox')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (l.organizer === 'invites' && DADS.me?.isAdmin) { openInviteRequestsModal(); return; }
   if(l.tab&&['happening','friends','plans','you','messages','board','explore','notifs','ideas','bugs'].includes(l.tab))showTab(l.tab);
 }
 // alerts tapped on the phone open the app at #go=...; an already-open app gets a message instead
@@ -5271,11 +5343,12 @@ $d('notifSetBtn').addEventListener('click', () => { const st = $d('notifSettings
 async function notifUnread() { if (!DADS.me) return; try { const { unread } = await apiCall('/api/notifications/unread'); $d('badgeBell').hidden = !unread || curTab === 'notifs'; $d('badgeBell').textContent = unread > 99 ? '99+' : unread; } catch {} }
 let notifRequest = 0;
 async function loadNotifs() {
+  if (DADS.me?.isAdmin) loadInviteRequests();
   const request = ++notifRequest; let d; try { d = await apiCall('/api/notifications'); } catch (e) { if (request === notifRequest) showLoadError('notifList', e.message, loadNotifs); return; } if (request !== notifRequest || !DADS.me) return;
   const ul = $d('notifList'); ul.innerHTML = '';
   if (!d.items.length) ul.innerHTML = '<li class="dads-empty">Nothing yet. Friend requests, replies, people joining your plans and events in your neighborhood show up here.</li>';
   const priority=n=>(n.read?4:0)+(n.kind==='invites'?0:['reminders','updates','chat'].includes(n.kind)?1:['events','board'].includes(n.kind)?3:2);
-  for (const n of d.items.sort((a,b)=>priority(a)-priority(b))) { const kind=n.link?.organizer==='invites'?'Invite request':n.kind==='invites'?'Invitation':n.kind==='chat'?'Group chat':n.link?.dm?'Message':n.link?.thread?'Discussion':n.link?.post?'Plan':n.kind==='friends'?'Friends':'Update'; const action=kind==='Invite request'?'Review request':kind==='Invitation'?'Respond to invitation':kind==='Group chat'?'Open plan':kind==='Friends'?'View requests':kind==='Message'?'Open conversation':kind==='Discussion'?'Open discussion':kind==='Plan'?'View plan':'View update'; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
+  for (const n of d.items.sort((a,b)=>priority(a)-priority(b))) { const kind=n.link?.organizer==='invites'?'Invite request':n.kind==='invites'?'Invitation':n.kind==='chat'?'Group chat':n.link?.dm?'Message':n.link?.thread?'Discussion':n.link?.post?'Plan':n.kind==='friends'?'Friends':'Update'; const action=kind==='Invite request'?'Respond to request':kind==='Invitation'?'Respond to invitation':kind==='Group chat'?'Open plan':kind==='Friends'?'View requests':kind==='Message'?'Open conversation':kind==='Discussion'?'Open discussion':kind==='Plan'?'View plan':'View update'; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
     b.innerHTML = `${n.actor ? `<span class="mini-face">${n.actor.avatar ? `<img src="${esc(n.actor.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(n.actor.name))}</span>` : `<span class="nk">${NK[n.kind] || '🔔'}</span>`}<span><span class="notif-kind">${kind}${n.read ? '' : ' · Unread'}</span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<span class="notif-action">${action} →</span></span><span class="when-s">${ago(n.at)}</span>`;
     b.onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { ids: [n.id] } }); b.classList.remove('unread'); goLink(n.link); notifUnread(); }, b); li.appendChild(b); ul.appendChild(li); }
   $d('notifReadAll').hidden = !d.unread;
