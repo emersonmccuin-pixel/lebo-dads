@@ -18,3 +18,7 @@ dist/
 artifacts/
 release/
 mobile/native-build.json
+output/
+.codex-attachments/
+test-results/
+*.xlsx
