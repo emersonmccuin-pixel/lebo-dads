@@ -1260,7 +1260,23 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="signed-in" hidden>
           <div class="block" id="reqWrap" hidden><h3>Requests</h3><ul class="people" id="frIncoming"></ul></div>
           <div class="seg" id="dadsTabs"><button class="seg-b on" id="dadsNearby" type="button" aria-pressed="true">Find dads</button><button class="seg-b" id="dadsFriends" type="button" aria-pressed="false">Friends</button></div>
-          <div id="friendsPanel" hidden><input class="search" id="friendSearch" type="search" placeholder="Search friends" aria-label="Search friends"><ul class="people" id="frList"></ul><div id="frOutgoing"></div></div>
+          <div id="friendsPanel" hidden>
+            <div class="seg" id="friendScopeBar" role="group" aria-label="Filter friends" style="margin:8px 0 6px">
+              <button class="seg-b on" id="ffAll" type="button" aria-pressed="true">All friends</button>
+              <button class="seg-b" id="ffNeighbors" type="button" aria-pressed="false">My neighbors</button>
+            </div>
+            <div class="row-btns" style="gap:6px;margin-bottom:8px">
+              <select class="search" id="friendHoodFilter" aria-label="Filter friends by neighborhood" style="flex:1;min-width:0"><option value="">All neighborhoods</option></select>
+              <select class="search" id="friendSort" aria-label="Sort friends" style="flex:1;min-width:0">
+                <option value="neighbors">Sort: Neighbors first</option>
+                <option value="hood">Sort: Neighborhood</option>
+                <option value="name">Sort: Name (A–Z)</option>
+              </select>
+            </div>
+            <input class="search" id="friendSearch" type="search" placeholder="Search friends, neighborhoods, interests…" aria-label="Search friends">
+            <ul class="people" id="frList"></ul>
+            <div id="frOutgoing"></div>
+          </div>
           <div class="block" id="findPanel"><div class="row-btns"><button class="btn ghost" id="frMyHoods" type="button">My neighborhoods</button><button class="btn ghost" id="frMyInterests" type="button">My interests</button><button class="link" id="frClear" type="button">Clear filters</button></div>
             <input class="search" id="frSearch" type="search" placeholder="Search names, schools, interests…" autocomplete="off" aria-label="Search members">
             <details class="ux-filter-box" id="memberFilters"><summary id="memberFilterLabel">Filter dads</summary><div class="filters">
@@ -3754,6 +3770,12 @@ function connectWith(p){
  },send);
  openModal('connectModal');
 }
+let friendScope = 'all';
+function isNeighborFriend(f) {
+  if (!f.hood) return false;
+  const mine = myHoods();
+  return mine.length ? mine.includes(f.hood) : (!!DADS.me?.hood && f.hood === DADS.me.hood);
+}
 function renderFriends() {
   const inc = $d('frIncoming'); inc.innerHTML = '';
   for (const f of DADS.incoming) { const li = person(f.name, f.introduction || f.hood || 'Wants to be friends', f.avatar, f.id);
@@ -3761,9 +3783,74 @@ function renderFriends() {
     a.onclick = () => safeCommunity(async () => { await apiCall('/api/friends/respond', { method: 'POST', body: { userId: f.id, accept: true } }); toast(`You and ${f.name} are friends.`); refresh(); });
     d.onclick = () => safeCommunity(async () => { await apiCall('/api/friends/respond', { method: 'POST', body: { userId: f.id, accept: false } }); refresh(); }); li.append(a, d); inc.appendChild(li); }
   $d('reqWrap').hidden = !DADS.incoming.length;
+
+  const totalFriends = DADS.friends.length;
+  const neighborCount = DADS.friends.filter(isNeighborFriend).length;
+  $d('ffAll').textContent = totalFriends ? `All friends (${totalFriends})` : 'All friends';
+  $d('ffNeighbors').textContent = neighborCount ? `My neighbors (${neighborCount})` : 'My neighbors';
+  for (const [id, sc] of [['ffAll','all'], ['ffNeighbors','neighbors']]) {
+    const on = friendScope === sc;
+    $d(id).classList.toggle('on', on);
+    $d(id).setAttribute('aria-pressed', String(on));
+  }
+
+  // Populate neighborhood dropdown from current friends
+  const hoodSel = $d('friendHoodFilter'), prevHood = hoodSel.value;
+  const hoodCounts = new Map();
+  for (const f of DADS.friends) { const h = f.hood || 'No neighborhood set'; hoodCounts.set(h, (hoodCounts.get(h) || 0) + 1); }
+  hoodSel.replaceChildren();
+  const anyOpt = document.createElement('option'); anyOpt.value = ''; anyOpt.textContent = 'All neighborhoods'; hoodSel.append(anyOpt);
+  for (const [h, c] of [...hoodCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const o = document.createElement('option'); o.value = h; o.textContent = `${h} (${c})`; hoodSel.append(o);
+  }
+  if (prevHood && hoodCounts.has(prevHood)) hoodSel.value = prevHood;
+
   const fl = $d('frList'); fl.innerHTML = '';
-  const term=norm($d('friendSearch').value.trim()),friends=DADS.friends.filter(f=>norm(f.name).includes(term));
-  if(!friends.length){const item=document.createElement('li');item.className='dads-empty';item.textContent=term?'No matching friends.':'No friends yet. ';if(!term)item.append(localButton('Find dads nearby',()=>dadsPanel(false),'link'));fl.append(item);}
+  const term = norm($d('friendSearch').value.trim());
+  const chosenHood = hoodSel.value;
+  const sortMode = $d('friendSort').value || 'neighbors';
+  const myHome = DADS.me?.hood || '', mineSet = new Set(myHoods());
+  const hoodRank = h => !h ? 3 : h === myHome ? 0 : mineSet.has(h) ? 1 : 2;
+
+  let friends = DADS.friends.filter(f => {
+    if (friendScope === 'neighbors' && !isNeighborFriend(f)) return false;
+    if (chosenHood && (f.hood || 'No neighborhood set') !== chosenHood) return false;
+    if (term) {
+      const hay = norm([f.name, f.hood, ...(f.schools || []), ...(f.interests || []), ...(f.activities || []), ...(f.openTo || [])].filter(Boolean).join(' '));
+      if (!hay.includes(term)) return false;
+    }
+    return true;
+  });
+
+  friends = [...friends].sort((a, b) => {
+    if (sortMode === 'neighbors') {
+      const dr = hoodRank(a.hood) - hoodRank(b.hood);
+      if (dr !== 0) return dr;
+      const dh = (a.hood || 'zzz').localeCompare(b.hood || 'zzz');
+      return dh !== 0 ? dh : (a.name || '').localeCompare(b.name || '');
+    }
+    if (sortMode === 'hood') {
+      const dh = (a.hood || 'zzz').localeCompare(b.hood || 'zzz');
+      return dh !== 0 ? dh : (a.name || '').localeCompare(b.name || '');
+    }
+    return (a.name || '').localeCompare(b.name || '');
+  });
+
+  const filtered = friendScope !== 'all' || !!chosenHood || !!term;
+  if (!friends.length) {
+    const item = document.createElement('li'); item.className = 'dads-empty';
+    if (!totalFriends) {
+      item.textContent = 'No friends yet. ';
+      item.append(localButton('Find dads nearby', () => dadsPanel(false), 'link'));
+    } else if (friendScope === 'neighbors' && !myHoods().length && !myHome) {
+      item.textContent = 'Set your neighborhood in Profile to see your neighbors here. ';
+      item.append(localButton('Set neighborhood', () => showTab('you'), 'link'));
+    } else {
+      item.textContent = 'No friends match this filter. ';
+      if (filtered) item.append(localButton('Reset filters', () => { friendScope = 'all'; hoodSel.value = ''; $d('friendSearch').value = ''; renderFriends(); }, 'link'));
+    }
+    fl.append(item);
+  }
   for (const f of friends) { const li = richPerson(f, f.hood || 'Mt. Lebanon');
     { const msg = document.createElement('button'); msg.className = 'btn ghost'; msg.type = 'button'; msg.textContent = 'Message'; msg.onclick = () => startChat(f.id); li.appendChild(msg); }
     { const mbtn = document.createElement('button'); mbtn.className = 'link'; mbtn.type = 'button'; mbtn.textContent = 'More'; li.appendChild(mbtn);
@@ -3781,6 +3868,10 @@ function renderFriends() {
     },withdraw),'link');row.append(withdraw);out.append(row);
   }
 }
+$d('ffAll').onclick = () => { friendScope = 'all'; renderFriends(); };
+$d('ffNeighbors').onclick = () => { friendScope = 'neighbors'; renderFriends(); };
+$d('friendHoodFilter').onchange = () => renderFriends();
+$d('friendSort').onchange = () => renderFriends();
 function renderMe() {
   renderGettingStarted();
   const m = DADS.me;
