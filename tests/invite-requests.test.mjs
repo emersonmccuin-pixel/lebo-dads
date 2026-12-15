@@ -111,7 +111,18 @@ try {
   const list3 = await call('/api/admin/invite-requests', admin);
   assert.equal(list3.pendingCount, 0);
 
-  console.log('Invite request flow verified: submit, dedupe, organizer notification + email, approve + email, invite validation, and dismiss.');
+  // Notification read/unread toggle and clear-read flow
+  const beforeUnread = (await call('/api/notifications/unread', admin)).unread;
+  await call('/api/notifications/read', admin, 'POST', { ids: [invNotif.id] });
+  assert.equal((await call('/api/notifications/unread', admin)).unread, beforeUnread - 1);
+  await call('/api/notifications/read', admin, 'POST', { ids: [invNotif.id], unread: true });
+  assert.equal((await call('/api/notifications/unread', admin)).unread, beforeUnread);
+  await call('/api/notifications/read', admin, 'POST', { ids: [invNotif.id] });
+  const cleared = await call('/api/notifications/clear', admin, 'POST', { readOnly: true });
+  assert.equal(cleared.deleted, 1);
+  assert.equal((await call('/api/notifications', admin)).items.some(n => n.id === invNotif.id), false);
+
+  console.log('Invite request + notification read/unread/clear flow verified.');
 } finally {
   server.kill();
 }

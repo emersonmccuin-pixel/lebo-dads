@@ -1411,9 +1411,15 @@ async function api(req, res, url) {
       return { id: r.id, kind: r.kind, title: r.title, body: r.body, link, at: r.created_at, read: r.read, actor: r.actor_id ? { name: r.display_name, avatar: r.avatar } : null }; }) });
   }
   if (url === '/api/notifications/unread' && m === 'GET') return send(res, 200, { unread: (await q(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND NOT read`, [u.id]))[0].n });
-  if (url === '/api/notifications/read' && m === 'POST') { const b = await body(req), ids = Array.isArray(b.ids) ? b.ids.map(Number).filter(Boolean).slice(0, 100) : [];
-    if (b.all) await q(`UPDATE notifications SET read = TRUE WHERE user_id = $1 AND NOT read`, [u.id]); else if (ids.length) await q(`UPDATE notifications SET read = TRUE WHERE user_id = $1 AND id = ANY($2::int[])`, [u.id, ids]);
+  if (url === '/api/notifications/read' && m === 'POST') { const b = await body(req), ids = Array.isArray(b.ids) ? b.ids.map(Number).filter(Boolean).slice(0, 100) : [], val = !b.unread;
+    if (b.all) await q(`UPDATE notifications SET read = $2 WHERE user_id = $1 AND read != $2`, [u.id, val]); else if (ids.length) await q(`UPDATE notifications SET read = $3 WHERE user_id = $1 AND id = ANY($2::int[])`, [u.id, ids, val]);
     return send(res, 200, { ok: true }); }
+  if (url === '/api/notifications/clear' && m === 'POST') { const b = await body(req), ids = Array.isArray(b.ids) ? b.ids.map(Number).filter(Boolean).slice(0, 100) : [];
+    let rows = [];
+    if (b.readOnly) rows = await q(`DELETE FROM notifications WHERE user_id = $1 AND read RETURNING id`, [u.id]);
+    else if (b.all) rows = await q(`DELETE FROM notifications WHERE user_id = $1 RETURNING id`, [u.id]);
+    else if (ids.length) rows = await q(`DELETE FROM notifications WHERE user_id = $1 AND id = ANY($2::int[]) RETURNING id`, [u.id, ids]);
+    return send(res, 200, { ok: true, deleted: rows.length }); }
   if (url === '/api/notifications/settings') {
     if (m === 'PATCH') { const b = await body(req), cur = prefsOf(u.notif_prefs); for (const [k, d] of Object.entries(PREF_DEFAULTS)) { const v = b.prefs?.[k]; if (validPref(k,v)) cur[k] = v; }
       await q(`UPDATE users SET notif_prefs = $1 WHERE id = $2`, [JSON.stringify(cur), u.id]); u.notif_prefs = JSON.stringify(cur); }

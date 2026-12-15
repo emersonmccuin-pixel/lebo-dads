@@ -790,6 +790,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .notif:hover { border-color: var(--ink); }
 .notif:focus-visible { outline: 2px solid var(--uptown); }
 .notif.unread { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--uptown); }
+.notif.is-read { opacity: .82; }
+.notif-row { display: grid; gap: 0; }
+.notif-tools { display: flex; justify-content: flex-end; gap: 14px; padding: 4px 6px 2px; }
+.notif-tools .link { font-size: 12px; }
+.notif-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 8px 0 10px; }
 .notif .mini-face, .notif .nk { width: 36px; height: 36px; }
 .nk { display: grid; place-items: center; border-radius: 50%; background: var(--paper); font-size: 17px; }
 .notif b { display: block; font: 600 14px/1.35 var(--f-body); }
@@ -1222,8 +1227,17 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <!-- NOTIFICATIONS (opened from the bell) -->
     <div class="pane" id="pane-notifs" hidden>
       <div class="scroll">
-        <div class="pane-head"><h2>Notifications</h2><button class="link" id="notifSetBtn" type="button">Settings</button></div><button class="link" id="notifReadAll" type="button">Mark all as read</button>
+        <div class="pane-head"><h2>Notifications</h2><button class="link" id="notifSetBtn" type="button">Settings</button></div>
         <div class="card inv-req-banner" id="notifInvReqBanner" hidden><span id="notifInvReqText" style="font-weight:600;font-size:14px"></span><button class="btn" id="notifInvReqBtn" type="button">Respond</button></div>
+        <div class="seg" id="notifFilterBar" role="group" aria-label="Filter notifications" style="margin:6px 0">
+          <button class="seg-b" id="nfUnread" type="button" aria-pressed="false">Unread</button>
+          <button class="seg-b on" id="nfAll" type="button" aria-pressed="true">All</button>
+          <button class="seg-b" id="nfRead" type="button" aria-pressed="false">Read</button>
+        </div>
+        <div class="notif-bar">
+          <button class="link" id="notifReadAll" type="button" hidden>Mark all read</button>
+          <button class="link" id="notifClearRead" type="button" hidden>Clear read</button>
+        </div>
         <div class="card" id="notifSettings" hidden>
           <div class="card push-card" id="pushCard" hidden></div>
           <h3>What to tell you about</h3>
@@ -3804,7 +3818,7 @@ function resetCommunityState() {
   for (const d of B2.drafts.values()) for (const item of d.items) URL.revokeObjectURL(item.preview); B2.drafts.clear(); replyPics.clear(); thPics.clear(); $d('replyIn').value = '';
   $d('threadView').hidden = true; $d('boardList').hidden = false; $d('chatView').hidden = true; $d('inboxView').hidden = false;
   for (const id of ['convoList','msgList','threadList','threadFull','replyList','notifList']) $d(id).replaceChildren();
-  notifRequest++; ideaRequest++; bugRequest++; DADS.outgoing = [];
+  notifRequest++; notifItemsCache = []; ideaRequest++; bugRequest++; DADS.outgoing = [];
   for (const id of ['bugTitle','bugBody','thTitleIn','thBody','communityEditTitle','communityEditBody']) if ($d(id)) $d(id).value = '';
   bugPics.clear(); pickCb = null; clearAvatarCrop();
   for (const id of ['communityEditModal','avatarCropModal','profileModal']) if (!$d(id).hidden) closeModal(id);
@@ -5333,8 +5347,14 @@ function goLink(l) {
 // alerts tapped on the phone open the app at #go=...; an already-open app gets a message instead
 function goFromHash() { const m = /[#&]go=([^&]+)/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { goLink(JSON.parse(decodeURIComponent(m[1]))); } catch {} }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data?.go) { const m = /go=([^&]+)/.exec(e.data.go); if (m) try { refresh(); goLink(JSON.parse(decodeURIComponent(m[1]))); } catch {} } });
-$d('notifReadAll').onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { all: true } }); await loadNotifs(); notifUnread(); }, $d('notifReadAll'));
-let notifReturn=null;
+$d('notifReadAll').onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { all: true } }); await loadNotifs(); notifUnread(); toast('All notifications marked as read.'); }, $d('notifReadAll'));
+$d('notifClearRead').onclick = () => safeCommunity(async () => { const r = await apiCall('/api/notifications/clear', { method: 'POST', body: { readOnly: true } }); await loadNotifs(); notifUnread(); toast(r.deleted ? `Cleared ${r.deleted} read notification${r.deleted === 1 ? '' : 's'}.` : 'No read notifications to clear.'); }, $d('notifClearRead'));
+let notifReturn=null, notifItemsCache=[], notifFilter=store.get('lebo-notif-filter')||'all';
+if (!['unread','all','read'].includes(notifFilter)) notifFilter='all';
+function setNotifFilter(f) { notifFilter=f; store.set('lebo-notif-filter', f); renderNotifs(); }
+$d('nfUnread').onclick = () => setNotifFilter('unread');
+$d('nfAll').onclick = () => setNotifFilter('all');
+$d('nfRead').onclick = () => setNotifFilter('read');
 $d('bellBtn').addEventListener('click', () => {
  notifReturn=null;$d('notifSettings').hidden=true;$d('notifSetBtn').textContent='Settings';showTab('notifs');
 });
@@ -5342,17 +5362,60 @@ $d('openNotifSet').addEventListener('click', () => { notifReturn=curTab;showTab(
 $d('notifSetBtn').addEventListener('click', () => { const st = $d('notifSettings'); st.hidden = !st.hidden; $d('notifSetBtn').textContent = st.hidden ? 'Settings' : 'Done'; if(st.hidden&&notifReturn){const tab=notifReturn;notifReturn=null;showTab(tab);return;} if (!st.hidden) { loadNotifSettings(); st.scrollIntoView({ block: 'nearest' }); } });
 async function notifUnread() { if (!DADS.me) return; try { const { unread } = await apiCall('/api/notifications/unread'); $d('badgeBell').hidden = !unread || curTab === 'notifs'; $d('badgeBell').textContent = unread > 99 ? '99+' : unread; } catch {} }
 let notifRequest = 0;
+function renderNotifs() {
+  const items = notifItemsCache || [];
+  const unreadCount = items.filter(n => !n.read).length;
+  const readCount = items.length - unreadCount;
+  $d('nfUnread').textContent = unreadCount ? `Unread (${unreadCount})` : 'Unread';
+  $d('nfAll').textContent = items.length ? `All (${items.length})` : 'All';
+  $d('nfRead').textContent = readCount ? `Read (${readCount})` : 'Read';
+  for (const [id, f] of [['nfUnread','unread'], ['nfAll','all'], ['nfRead','read']]) {
+    const on = notifFilter === f;
+    $d(id).classList.toggle('on', on);
+    $d(id).setAttribute('aria-pressed', String(on));
+  }
+  $d('notifReadAll').hidden = !unreadCount;
+  $d('notifClearRead').hidden = !readCount;
+  const ul = $d('notifList'); ul.innerHTML = '';
+  const visible = items.filter(n => notifFilter === 'unread' ? !n.read : notifFilter === 'read' ? n.read : true);
+  if (!visible.length) {
+    const msg = notifFilter === 'unread' ? 'All caught up! No unread notifications.'
+      : notifFilter === 'read' ? 'No read notifications.'
+      : 'Nothing yet. Friend requests, replies, people joining your plans and events in your neighborhood show up here.';
+    ul.innerHTML = `<li class="dads-empty">${msg}</li>`;
+    return;
+  }
+  const priority = n => (n.read ? 4 : 0) + (n.kind === 'invites' ? 0 : ['reminders', 'updates', 'chat'].includes(n.kind) ? 1 : ['events', 'board'].includes(n.kind) ? 3 : 2);
+  for (const n of [...visible].sort((a, b) => priority(a) - priority(b))) {
+    const kind = n.link?.organizer === 'invites' ? 'Invite request' : n.kind === 'invites' ? 'Invitation' : n.kind === 'chat' ? 'Group chat' : n.link?.dm ? 'Message' : n.link?.thread ? 'Discussion' : n.link?.post ? 'Plan' : n.kind === 'friends' ? 'Friends' : 'Update';
+    const action = kind === 'Invite request' ? 'Respond to request' : kind === 'Invitation' ? 'Respond to invitation' : kind === 'Group chat' ? 'Open plan' : kind === 'Friends' ? 'View requests' : kind === 'Message' ? 'Open conversation' : kind === 'Discussion' ? 'Open discussion' : kind === 'Plan' ? 'View plan' : 'View update';
+    const li = document.createElement('li'); li.className = 'notif-row';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'notif ' + (n.read ? 'is-read' : 'unread');
+    b.innerHTML = `${n.actor ? `<span class="mini-face">${n.actor.avatar ? `<img src="${esc(n.actor.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(n.actor.name))}</span>` : `<span class="nk">${NK[n.kind] || '🔔'}</span>`}<span><span class="notif-kind">${kind}${n.read ? ' · Read' : ' · Unread'}</span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<span class="notif-action">${action} →</span></span><span class="when-s">${ago(n.at)}</span>`;
+    b.onclick = () => safeCommunity(async () => {
+      if (!n.read) { await apiCall('/api/notifications/read', { method: 'POST', body: { ids: [n.id] } }); n.read = true; renderNotifs(); notifUnread(); }
+      goLink(n.link);
+    }, b);
+    const tools = document.createElement('div'); tools.className = 'notif-tools';
+    const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'link'; tog.textContent = n.read ? 'Mark unread' : 'Mark read';
+    tog.onclick = () => safeCommunity(async () => {
+      await apiCall('/api/notifications/read', { method: 'POST', body: { ids: [n.id], unread: n.read } });
+      n.read = !n.read; renderNotifs(); notifUnread();
+    }, tog);
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'link'; clr.textContent = 'Clear';
+    clr.onclick = () => safeCommunity(async () => {
+      await apiCall('/api/notifications/clear', { method: 'POST', body: { ids: [n.id] } });
+      notifItemsCache = notifItemsCache.filter(x => x.id !== n.id); renderNotifs(); notifUnread();
+    }, clr);
+    tools.append(tog, clr);
+    li.append(b, tools); ul.appendChild(li);
+  }
+}
 async function loadNotifs() {
   if (DADS.me?.isAdmin) loadInviteRequests();
   const request = ++notifRequest; let d; try { d = await apiCall('/api/notifications'); } catch (e) { if (request === notifRequest) showLoadError('notifList', e.message, loadNotifs); return; } if (request !== notifRequest || !DADS.me) return;
-  const ul = $d('notifList'); ul.innerHTML = '';
-  if (!d.items.length) ul.innerHTML = '<li class="dads-empty">Nothing yet. Friend requests, replies, people joining your plans and events in your neighborhood show up here.</li>';
-  const priority=n=>(n.read?4:0)+(n.kind==='invites'?0:['reminders','updates','chat'].includes(n.kind)?1:['events','board'].includes(n.kind)?3:2);
-  for (const n of d.items.sort((a,b)=>priority(a)-priority(b))) { const kind=n.link?.organizer==='invites'?'Invite request':n.kind==='invites'?'Invitation':n.kind==='chat'?'Group chat':n.link?.dm?'Message':n.link?.thread?'Discussion':n.link?.post?'Plan':n.kind==='friends'?'Friends':'Update'; const action=kind==='Invite request'?'Respond to request':kind==='Invitation'?'Respond to invitation':kind==='Group chat'?'Open plan':kind==='Friends'?'View requests':kind==='Message'?'Open conversation':kind==='Discussion'?'Open discussion':kind==='Plan'?'View plan':'View update'; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'notif' + (n.read ? '' : ' unread');
-    b.innerHTML = `${n.actor ? `<span class="mini-face">${n.actor.avatar ? `<img src="${esc(n.actor.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(n.actor.name))}</span>` : `<span class="nk">${NK[n.kind] || '🔔'}</span>`}<span><span class="notif-kind">${kind}${n.read ? '' : ' · Unread'}</span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<span class="notif-action">${action} →</span></span><span class="when-s">${ago(n.at)}</span>`;
-    b.onclick = () => safeCommunity(async () => { await apiCall('/api/notifications/read', { method: 'POST', body: { ids: [n.id] } }); b.classList.remove('unread'); goLink(n.link); notifUnread(); }, b); li.appendChild(b); ul.appendChild(li); }
-  $d('notifReadAll').hidden = !d.unread;
-
+  notifItemsCache = d.items || [];
+  renderNotifs();
 }
 async function loadNotifSettings() {
   const account=DADS.me?.id;
