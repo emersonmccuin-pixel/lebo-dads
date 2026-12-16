@@ -1457,7 +1457,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <p class="dek-s">Plans, neighbors and the dads down the street.</p>
         <div class="stack" id="inviteEntryBox" style="margin:8px 0 12px">
           <label class="lab" for="inviteCodeIn">Joining for the first time? <small>· paste invite code or link</small></label>
-          <input class="search" id="inviteCodeIn" type="text" autocomplete="off" spellcheck="false" placeholder="Invite code or link (existing members leave blank)">
+          <input class="search" id="inviteCodeIn" type="text" autocomplete="off" spellcheck="false" placeholder="Invite code or link" aria-describedby="inviteCodeHint">
+          <small class="fine" id="inviteCodeHint">Already a member? Leave this blank.</small>
           <p class="fine" id="inviteCodeStatus" role="status" hidden style="margin:0"></p>
           <button class="btn wide" id="reviewDemoBtn" type="button" hidden style="margin-top:6px">Continue as App Reviewer</button>
         </div>

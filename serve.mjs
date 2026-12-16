@@ -1845,6 +1845,8 @@ async function serveImage(req, res, id) {
 
 // ---------- server ----------
 const PAGES = { '/': 'guide.html', '/guide': 'guide.html', '/privacy': 'privacy.html', '/support': 'support.html' };
+if (process.env.RAILWAY_ENVIRONMENT_NAME === 'staging') PAGES['/android'] = 'android-test.html';
+for (const route of ['/beta','/beta/','/android','/iphone']) PAGES[route] ||= 'beta.html';
 function securityHeaders(req, nonce) {
   const h = {
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',
@@ -1875,7 +1877,12 @@ const server = createServer(async (req, res) => {
     }
     if (PAGES[url]) {
       const nonce = randomBytes(16).toString('base64');
-      const page = (await readFile(PAGES[url], 'utf8')).replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`);
+      let page = (await readFile(PAGES[url], 'utf8')).replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`);
+      if (PAGES[url] === 'beta.html') {
+        const code = process.env.PUBLIC_ANDROID_BETA_CODE?.trim();
+        page = page.replace('ANDROID_TEST_INVITE', /^[a-f0-9]{24}$/.test(code || '') ? code : '');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
       res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache', ...securityHeaders(req, nonce) });
       return res.end(head(nonce) + page + '</body></html>');
     }

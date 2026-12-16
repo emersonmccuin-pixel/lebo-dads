@@ -18,6 +18,19 @@ test('native fetch uses string URLs and login requests only identity access',asy
  await context.LEBO_NATIVE.login('google');assert.equal(loginOptions.options.nonce,'abc');assert.equal('scopes' in loginOptions.options,false);assert.equal(saved.get('lebo-session'),'a'.repeat(64));
  await context.fetch('/api/me');assert.equal(calls.at(-1).input,'https://example.com/api/me');assert.equal(calls.at(-1).options.headers.get('Authorization'),'Bearer '+'a'.repeat(64));assert.equal(calls.at(-1).options.credentials,'omit');
  await context.LEBO_NATIVE.clearSession();assert.equal(saved.has('lebo-session'),false);
+ const failure=Error('Google Sign-In failed: [16] Account reauth failed. See Logcat tag GoogleProvider');
+ context.SocialLogin.login=async()=>{throw failure;};
+ const before=calls.length;
+ await assert.rejects(context.LEBO_NATIVE.login('google','test-invite'),err=>{
+   assert.equal(err.cause,failure);
+   assert.match(err.message,/Google error 16/);
+   assert.doesNotMatch(err.message,/Logcat|GoogleProvider/);
+   return true;
+ });
+ assert.deepEqual(calls.slice(before).map(c=>new URL(c.input).pathname),['/api/native/auth/challenge']);
+ assert.equal(saved.has('lebo-session'),false);
+ context.SocialLogin.login=async()=>{throw Error('Cancelled');};
+ await assert.rejects(context.LEBO_NATIVE.login('google'),/^Error: Cancelled$/);
 });
 
 test('failed bootstrap permits retry and concurrent calls share one attempt',async()=>{

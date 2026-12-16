@@ -114,7 +114,15 @@ export async function boot(config) {
       initialized=true;
     }
     const {nonce}=await request('/api/native/auth/challenge',{});
-    const response=await SocialLogin.login({provider,options:{nonce,...(provider==='apple'?{scopes:['email','name']}:{})}});
+    let response;
+    try {
+      response=await SocialLogin.login({provider,options:{nonce,...(provider==='apple'?{scopes:['email','name']}:{})}});
+    } catch (error) {
+      if(platform==='android' && provider==='google' && /account reauth failed/i.test(error?.message ?? error)){
+        throw Error('Google could not verify your account. Try again with the same Google account. If it keeps happening, tell the beta organizer you saw Google error 16.',{cause:error});
+      }
+      throw error;
+    }
     if(!response.result?.idToken)throw Error('Sign-in did not return an identity token.');
     const authorizationCode=provider==='apple'?String(response.result?.authorizationCode||response.result?.accessToken?.token||''):'';
     return request(link?'/api/native/auth/link/apple':`/api/native/auth/${provider}`,{nonce,idToken:response.result.idToken,invite,...(authorizationCode?{authorizationCode}:{})});

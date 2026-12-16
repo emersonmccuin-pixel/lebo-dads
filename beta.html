@@ -1,0 +1,89 @@
+<style>
+body{background:#f6f2e9;color:#1f2a44;font:16px/1.5 system-ui}
+main{max-width:510px;margin:auto;padding:clamp(18px,5vw,42px) 18px}
+header,nav{display:flex;align-items:center;gap:10px}
+header{font-weight:800;font-size:19px}
+header span{margin-left:auto;color:#53624d;font-size:13px}
+h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.045em;line-height:1.12;margin:28px 0 12px}
+p{margin:6px 0 16px}
+nav{background:#e6e2d9;padding:5px;border-radius:16px;gap:4px}
+nav a{flex:1;color:#1f2a44}
+nav a[aria-current]{background:#1f2a44;color:white}
+section{background:white;border-radius:20px;padding:20px;margin:16px 0;border:1px solid #e7e1d5}
+h2{font-size:18px;line-height:1.35;margin:0}
+a,button{color:#275f39;font:inherit;font-weight:700}
+nav a,.action{display:block;padding:13px 6px;border-radius:12px;text-decoration:none;text-align:center}
+.action{background:#326641;color:white;width:100%;border:0;box-sizing:border-box;cursor:pointer}
+code{display:block;user-select:all;text-align:center;overflow-wrap:anywhere;padding:12px 0;background:#f1f5f1;border-radius:10px;margin:12px 0}
+small{display:block;color:#536071;font-size:14px;margin-top:10px}
+footer{padding:4px 4px 24px;font-size:15px}
+</style>
+<main>
+<header><img src="/icon.svg" width="44" height="44" alt="">Lebo Dads<span>US · Ages 18+</span></header>
+<h1>Join the beta</h1>
+<p>Help local dads find places to go and people to meet. Choose your phone to get started.</p>
+<nav aria-label="Phone type"><a href="#android" id="androidLink">Android</a><a href="#iphone" id="iphoneLink">iPhone</a></nav>
+<div id="google" hidden>
+<section>
+<h2>1. Join the tester group</h2>
+<p>Open this page in Chrome with the Google account you use in the Play Store. Tap <b>Join group</b>, confirm, then return here. Already a member? Go to step 2.</p>
+<a class="action" href="https://groups.google.com/g/lebo-dads-beta-testers" target="_blank" rel="noreferrer">Open Google Groups ↗</a>
+<small>Seeing a permissions message? You don’t need access to conversations. Open <a href="https://groups.google.com/g/lebo-dads-beta-testers/about" target="_blank" rel="noreferrer">group details</a> to check your membership. If you can’t join, <a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20Android%20group%20access">ask for help</a>.</small>
+</section>
+<section>
+<h2>2. Get the app on Google Play</h2>
+<p>Choose <b>Become a tester</b> and follow the download link. Please stay opted in for at least 14 days.</p>
+<a class="action" href="https://play.google.com/apps/testing/app.lebodads" target="_blank" rel="noreferrer">Open Google Play testing ↗</a>
+<small>Permission denied or app unavailable? Check the account under your profile picture in Google Groups and Google Play. Both must match the account that joined in step 1. If you just joined, wait a few minutes and reopen the testing link.</small>
+</section>
+<section>
+<h2>3. Join the test community</h2>
+<div id="invite" hidden><code id="value"></code><button class="action" id="copy">Copy invite code</button></div>
+<small id="notice" role="status">New invitations are unavailable. Please email Emerson below for help.</small>
+<p>In Lebo Dads, tap <b>Sign in</b>, paste the code into <b>Invite code or link</b> and continue with Google. Returning members can skip the code.</p>
+<small>Use fictional profile details and public meeting places. This community is for testing only.</small>
+</section>
+</div>
+<div id="apple" hidden>
+<section>
+<h2>1. Install TestFlight</h2>
+<p>Apple delivers the iPhone beta through its free TestFlight app.</p>
+<a class="action" href="https://apps.apple.com/us/app/testflight/id899247664" target="_blank" rel="noreferrer">Get TestFlight ↗</a>
+</section>
+<section>
+<h2>2. Request an invitation</h2>
+<p>Send us the email address where you’d like to receive your TestFlight invitation. Already on the list? No need to request another.</p>
+<a class="action" href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20iPhone%20beta&amp;body=Please%20invite%20me%20to%20the%20Lebo%20Dads%20iPhone%20beta%20at%20this%20email%20address.">Request by email</a>
+<small>Invitations go out after Apple approves the beta. Open Apple’s email on your iPhone, accept and install Lebo Dads. A separate member invitation is required to join the live community.</small>
+</section>
+</div>
+<footer>Need help or have feedback? <a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20beta">Email Emerson</a></footer>
+</main>
+<script>
+document.title = 'Join the beta | Lebo Dads';
+const byId = id => document.getElementById(id);
+function showPhone() {
+  const choice = location.hash.slice(1) || location.pathname.slice(1);
+  const apple = choice === 'iphone' || (choice !== 'android' && /iPhone|iPad|iPod/.test(navigator.userAgent));
+  byId('apple').hidden = !apple;
+  byId('google').hidden = apple;
+  byId(apple ? 'iphoneLink' : 'androidLink').setAttribute('aria-current','true');
+  byId(apple ? 'androidLink' : 'iphoneLink').removeAttribute('aria-current');
+}
+showPhone();
+addEventListener('hashchange',showPhone);
+const code = 'ANDROID_TEST_INVITE';
+if (/^[a-f0-9]{24}$/.test(code) && Date.now() < Date.parse('2027-02-14T14:43:21Z')) {
+  byId('invite').hidden = false;
+  byId('value').textContent = code;
+  byId('notice').textContent = '';
+  byId('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      byId('notice').textContent = 'Copied. Open Lebo Dads to paste the code.';
+    } catch {
+      byId('notice').textContent = 'Press and hold the code above, then choose Copy.';
+    }
+  };
+}
+</script>

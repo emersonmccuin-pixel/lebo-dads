@@ -1,0 +1,59 @@
+<style>
+body{background:#f4f6ef;color:#172e39;font:16px/1.5 system-ui}
+main{max-width:480px;margin:auto;padding:32px 18px}
+header{display:flex;align-items:center;gap:12px;font-weight:750}
+h1{font-size:32px;letter-spacing:-1px;line-height:1.15;margin-bottom:8px}
+h2{font-size:19px;margin:0}
+p{margin:8px 0 14px}
+section{background:white;border:1px solid #dde5dc;padding:20px;border-radius:18px;margin:14px 0}
+a,button{color:#075948;font:inherit;font-weight:650}
+.action{display:block;background:#075948;color:white;padding:13px;border-radius:12px;text-decoration:none;text-align:center;border:0;width:100%;cursor:pointer}
+code{display:block;text-align:center;user-select:all;background:#edf4f0;padding:10px 0;margin:12px 0;overflow-wrap:anywhere}
+small{display:block;margin-top:12px;color:#425860;font-size:14px}
+</style>
+<main>
+<header><img width="40" height="40" src="/icon-192.png" alt="">Lebo Dads · US Android test · 18+</header>
+<h1>Join the Android test</h1>
+<p>Use the same Google account for all three steps. Keep this page handy for your invitation code.</p>
+<section>
+<h2>1. Join the tester group</h2>
+<p>Tap <b>Join group</b> in Google Groups, confirm, then come back here. Already a member? Skip ahead.</p>
+<a class="action" href="https://groups.google.com/g/lebo-dads-beta-testers" target="_blank" rel="noopener noreferrer">Open Google Groups ↗</a>
+<small>Seeing a permissions message? You don’t need access to conversations. Open <a href="https://groups.google.com/g/lebo-dads-beta-testers/about" target="_blank" rel="noreferrer">group details</a> to check your membership.</small>
+</section>
+<section>
+<h2>2. Opt in and install</h2>
+<p>Choose <b>Become a tester</b>, then follow the Google Play download link to install Lebo Dads.</p>
+<a class="action" href="https://play.google.com/apps/testing/app.lebodads" target="_blank" rel="noopener noreferrer">Open Google Play testing ↗</a>
+<small>If the test is unavailable, confirm that Google Groups and Google Play show the same account. If you just joined, wait a few minutes and reopen the testing link.</small>
+</section>
+<section>
+<h2>3. Sign in to Lebo Dads</h2>
+<div id="invitation" hidden><code id="value"></code><button class="action" id="copy">Copy invite code</button></div>
+<p id="status" role="status">Open the full link from your invitation to get your code.</p>
+<p>In the app, tap <b>Sign in</b>, paste the code into <b>Invite code or link</b> and continue with Google. Returning members can skip the code.</p>
+</section>
+<h2>Try a meetup</h2>
+<p>Use fictional profile details. Pick a public place on the map and create or join a meetup. Please stay opted in for at least 14 days and <a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20Android%20feedback">send feedback</a>.</p>
+<small>This test uses a separate community. Only share the full invitation with intended testers.</small>
+</main>
+<script>
+document.title = 'Join the Android test | Lebo Dads';
+const statusText = document.getElementById('status');
+const code = location.hash.slice(1);
+if (/^[a-f0-9]{24}$/.test(code)) {
+  const copy = document.getElementById('copy');
+  document.getElementById('value').textContent = code;
+  document.getElementById('invitation').hidden = false;
+  statusText.textContent = '';
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      statusText.textContent = 'Copied. Open Lebo Dads to paste the code.';
+    } catch {
+      statusText.textContent = 'Press and hold the code above and choose Copy.';
+    }
+  };
+}
+addEventListener('hashchange', () => location.reload());
+</script>
