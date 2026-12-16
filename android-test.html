@@ -10,28 +10,51 @@ a,button{color:#075948;font:inherit;font-weight:650}
 .action{display:block;background:#075948;color:white;padding:13px;border-radius:12px;text-decoration:none;text-align:center;border:0;width:100%;cursor:pointer}
 code{display:block;text-align:center;user-select:all;background:#edf4f0;padding:10px 0;margin:12px 0;overflow-wrap:anywhere}
 small{display:block;margin-top:12px;color:#425860;font-size:14px}
+*{box-sizing:border-box}
+body{margin:0}
+.steps section{padding:14px 16px;margin:12px 0}
+.steps p{margin:4px 0 10px;font-size:15px}
+.steps>p{margin:14px 2px 8px}
+.steps details{padding:4px 2px}
+.steps summary{font-weight:700;cursor:pointer;padding:8px 0}
+.steps details p{margin:8px 0}
+.steps .action{padding:12px 8px}
+section{scroll-margin-top:12px}
+section:target{outline:3px solid #326641}
+small:empty{display:none}
 </style>
 <main>
 <header><img width="40" height="40" src="/icon-192.png" alt="">Lebo Dads · US Android test · 18+</header>
 <h1>Join the Android test</h1>
-<p>Use the same Google account for all three steps. Keep this page handy for your invitation code.</p>
+<div class="steps">
+<p>Use the same Google account as your Play Store. Come back here after each step.</p>
 <section>
-<h2>1. Join the tester group</h2>
-<p>Tap <b>Join group</b> in Google Groups, confirm, then come back here. Already a member? Skip ahead.</p>
-<a class="action" href="https://groups.google.com/g/lebo-dads-beta-testers" target="_blank" rel="noopener noreferrer">Open Google Groups ↗</a>
-<small>Seeing a permissions message? You don’t need access to conversations. Open <a href="https://groups.google.com/g/lebo-dads-beta-testers/about" target="_blank" rel="noreferrer">group details</a> to check your membership.</small>
+<h2>1. Join the Google Group</h2>
+<p>Tap <b>Join group</b> and confirm. Already joined? Go to step 2.</p>
+<a class="action" href="https://groups.google.com/g/lebo-dads-beta-testers" target="_blank" rel="noopener noreferrer">Join the tester group</a>
 </section>
-<section>
-<h2>2. Opt in and install</h2>
-<p>Choose <b>Become a tester</b>, then follow the Google Play download link to install Lebo Dads.</p>
-<a class="action" href="https://play.google.com/apps/testing/app.lebodads" target="_blank" rel="noopener noreferrer">Open Google Play testing ↗</a>
-<small>If the test is unavailable, confirm that Google Groups and Google Play show the same account. If you just joined, wait a few minutes and reopen the testing link.</small>
+<section id="join-play">
+<h2>2. Become a tester on Google Play</h2>
+<p>Tap <b>Become a tester</b>. When you see <b>You are a tester</b>, go to step 3.</p>
+<a class="action" href="https://play.google.com/apps/testing/app.lebodads" target="_blank" rel="noopener noreferrer">Become a tester</a>
 </section>
-<section>
-<h2>3. Sign in to Lebo Dads</h2>
+<section id="install">
+<h2>3. Download Lebo Dads</h2>
+<p>Tap <b>Install</b> in the Play Store. No need to search. Come back for your code below.</p>
+<a class="action" href="https://play.google.com/store/apps/details?id=app.lebodads" target="_blank" rel="noopener noreferrer">Download Lebo Dads</a>
+</section>
+<details>
+<summary>Can’t join or find the app?</summary>
+<p>Open this page in Chrome. Check the profile picture in Google Groups and in the Play Store. Use the same account in both.</p>
+<p><a href="https://groups.google.com/g/lebo-dads-beta-testers/about" target="_blank" rel="noopener noreferrer">Check group membership</a>, then do step 2. If you just joined, wait a few minutes and try step 3 again.</p>
+<a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20Android%20beta%20help">Email Emerson for help</a>
+</details>
+</div>
+<section id="invite-step">
+<h2>4. Sign in to Lebo Dads</h2>
+<p>Copy your code, open the app and tap <b>Sign in</b>. Paste the code and tap <b>Continue with Google</b>. Already a member? Skip the code.</p>
 <div id="invitation" hidden><code id="value"></code><button class="action" id="copy">Copy invite code</button></div>
-<p id="status" role="status">Open the full link from your invitation to get your code.</p>
-<p>In the app, tap <b>Sign in</b>, paste the code into <b>Invite code or link</b> and continue with Google. Returning members can skip the code.</p>
+<p id="status" role="status"><a href="https://lebodads.com/beta#invite-step">Get your beta code</a></p>
 </section>
 <h2>Try a meetup</h2>
 <p>Use fictional profile details. Pick a public place on the map and create or join a meetup. Please stay opted in for at least 14 days and <a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20Android%20feedback">send feedback</a>.</p>

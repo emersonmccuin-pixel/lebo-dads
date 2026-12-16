@@ -17,31 +17,55 @@ nav a,.action{display:block;padding:13px 6px;border-radius:12px;text-decoration:
 code{display:block;user-select:all;text-align:center;overflow-wrap:anywhere;padding:12px 0;background:#f1f5f1;border-radius:10px;margin:12px 0}
 small{display:block;color:#536071;font-size:14px;margin-top:10px}
 footer{padding:4px 4px 24px;font-size:15px}
+*{box-sizing:border-box}
+body{margin:0}
+.steps section{padding:14px 16px;margin:12px 0}
+.steps p{margin:4px 0 10px;font-size:15px}
+.steps>p{margin:14px 2px 8px}
+.steps details{padding:4px 2px}
+.steps summary{font-weight:700;cursor:pointer;padding:8px 0}
+.steps details p{margin:8px 0}
+.steps .action{padding:12px 8px}
+section{scroll-margin-top:12px}
+section:target{outline:3px solid #326641}
+small:empty{display:none}
 </style>
 <main>
 <header><img src="/icon.svg" width="44" height="44" alt="">Lebo Dads<span>US · Ages 18+</span></header>
 <h1>Join the beta</h1>
-<p>Help local dads find places to go and people to meet. Choose your phone to get started.</p>
+<p>Choose your phone to get started.</p>
 <nav aria-label="Phone type"><a href="#android" id="androidLink">Android</a><a href="#iphone" id="iphoneLink">iPhone</a></nav>
 <div id="google" hidden>
+<div class="steps">
+<p>Use the same Google account as your Play Store. Come back here after each step.</p>
 <section>
-<h2>1. Join the tester group</h2>
-<p>Open this page in Chrome with the Google account you use in the Play Store. Tap <b>Join group</b>, confirm, then return here. Already a member? Go to step 2.</p>
-<a class="action" href="https://groups.google.com/g/lebo-dads-beta-testers" target="_blank" rel="noreferrer">Open Google Groups ↗</a>
-<small>Seeing a permissions message? You don’t need access to conversations. Open <a href="https://groups.google.com/g/lebo-dads-beta-testers/about" target="_blank" rel="noreferrer">group details</a> to check your membership. If you can’t join, <a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20Android%20group%20access">ask for help</a>.</small>
+<h2>1. Join the Google Group</h2>
+<p>Tap <b>Join group</b> and confirm. Already joined? Go to step 2.</p>
+<a class="action" href="https://groups.google.com/g/lebo-dads-beta-testers" target="_blank" rel="noopener noreferrer">Join the tester group</a>
 </section>
-<section>
-<h2>2. Get the app on Google Play</h2>
-<p>Choose <b>Become a tester</b> and follow the download link. Please stay opted in for at least 14 days.</p>
-<a class="action" href="https://play.google.com/apps/testing/app.lebodads" target="_blank" rel="noreferrer">Open Google Play testing ↗</a>
-<small>Permission denied or app unavailable? Check the account under your profile picture in Google Groups and Google Play. Both must match the account that joined in step 1. If you just joined, wait a few minutes and reopen the testing link.</small>
+<section id="join-play">
+<h2>2. Become a tester on Google Play</h2>
+<p>Tap <b>Become a tester</b>. When you see <b>You are a tester</b>, go to step 3.</p>
+<a class="action" href="https://play.google.com/apps/testing/app.lebodads" target="_blank" rel="noopener noreferrer">Become a tester</a>
 </section>
-<section>
-<h2>3. Join the test community</h2>
+<section id="install">
+<h2>3. Download Lebo Dads</h2>
+<p>Tap <b>Install</b> in the Play Store. No need to search. Come back for your code below.</p>
+<a class="action" href="https://play.google.com/store/apps/details?id=app.lebodads" target="_blank" rel="noopener noreferrer">Download Lebo Dads</a>
+</section>
+<details>
+<summary>Can’t join or find the app?</summary>
+<p>Open this page in Chrome. Check the profile picture in Google Groups and in the Play Store. Use the same account in both.</p>
+<p><a href="https://groups.google.com/g/lebo-dads-beta-testers/about" target="_blank" rel="noopener noreferrer">Check group membership</a>, then do step 2. If you just joined, wait a few minutes and try step 3 again.</p>
+<a href="mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20Android%20beta%20help">Email Emerson for help</a>
+</details>
+</div>
+<section id="invite-step">
+<h2>4. Sign in to Lebo Dads</h2>
+<p>Copy your code, open the app and tap <b>Sign in</b>. Paste the code and tap <b>Continue with Google</b>. Already a member? Skip the code.</p>
 <div id="invite" hidden><code id="value"></code><button class="action" id="copy">Copy invite code</button></div>
-<small id="notice" role="status">New invitations are unavailable. Please email Emerson below for help.</small>
-<p>In Lebo Dads, tap <b>Sign in</b>, paste the code into <b>Invite code or link</b> and continue with Google. Returning members can skip the code.</p>
-<small>Use fictional profile details and public meeting places. This community is for testing only.</small>
+<small id="notice" role="status">Need a code? <a id="codeSource" href="https://lebodads.com/beta#invite-step">Get your beta code</a></small>
+<small>Please stay in the test for at least 14 days. Use fictional details and public meeting places.</small>
 </section>
 </div>
 <div id="apple" hidden>
@@ -64,15 +88,20 @@ document.title = 'Join the beta | Lebo Dads';
 const byId = id => document.getElementById(id);
 function showPhone() {
   const choice = location.hash.slice(1) || location.pathname.slice(1);
-  const apple = choice === 'iphone' || (choice !== 'android' && /iPhone|iPad|iPod/.test(navigator.userAgent));
+  const apple = choice === 'iphone' || (!['android','join-play','install','invite-step'].includes(choice) && /iPhone|iPad|iPod/.test(navigator.userAgent));
   byId('apple').hidden = !apple;
   byId('google').hidden = apple;
+  if (['join-play','install','invite-step'].includes(choice)) byId(choice).scrollIntoView();
   byId(apple ? 'iphoneLink' : 'androidLink').setAttribute('aria-current','true');
   byId(apple ? 'androidLink' : 'iphoneLink').removeAttribute('aria-current');
 }
 showPhone();
 addEventListener('hashchange',showPhone);
 const code = 'ANDROID_TEST_INVITE';
+if (['lebodads.com','www.lebodads.com'].includes(location.hostname)) {
+  byId('codeSource').href = 'mailto:emersonmccuin@gmail.com?subject=Lebo%20Dads%20beta%20code';
+  byId('codeSource').textContent = 'Request a new code from Emerson';
+}
 if (/^[a-f0-9]{24}$/.test(code) && Date.now() < Date.parse('2027-02-14T14:43:21Z')) {
   byId('invite').hidden = false;
   byId('value').textContent = code;
