@@ -186,6 +186,8 @@ jobs:
           printf '%s' "$FIREBASE" > android/app/google-services.json
           jq -e --arg id "$LEBO_APP_ID" 'any(.client[]; .client_info.android_client_info.package_name == $id)' android/app/google-services.json
       - run: npm run mobile:sync
+      - name: Use Play launcher name and URL scheme
+        run: install -Dm644 android/app/src/play/res/values/strings.xml android/app/src/release/res/values/strings.xml
       - run: chmod +x android/gradlew && cd android && ./gradlew bundleRelease
       - name: Sign Android App Bundle with upload key
         env:
