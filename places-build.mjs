@@ -1,8 +1,12 @@
 // Turns Overture Maps place rows into the app's places list, and pulls those rows (DuckDB reads Overture's files on S3).
-export const OVERTURE_SQL = (release, B) => `SELECT id, names.primary AS name, basic_category AS basic, taxonomy.primary AS cat, taxonomy.hierarchy AS hier, confidence,
+export const OVERTURE_SQL = (release, B) => {
+  if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(String(release || ''))) throw new Error('Invalid Overture release format');
+  for (const k of ['w', 'e', 's', 'n']) if (!Number.isFinite(B?.[k])) throw new Error('Invalid bounding box');
+  return `SELECT id, names.primary AS name, basic_category AS basic, taxonomy.primary AS cat, taxonomy.hierarchy AS hier, confidence,
     websites, phones, socials, brand.names.primary AS brand, addresses, operating_status, ST_X(geometry) AS lon, ST_Y(geometry) AS lat
   FROM read_parquet('s3://overturemaps-us-west-2/release/${release}/theme=places/type=place/*', hive_partitioning=1)
   WHERE bbox.xmin BETWEEN ${B.w} AND ${B.e} AND bbox.ymin BETWEEN ${B.s} AND ${B.n}`;
+};
 export const latestRelease = async () => (await (await fetch('https://stac.overturemaps.org/catalog.json', { signal: AbortSignal.timeout(30e3) })).json()).latest;
 export async function pullOverture(release, B, extDir) {
   const { DuckDBInstance } = await import('@duckdb/node-api');

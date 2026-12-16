@@ -4,6 +4,10 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Show your position on the map and help you find meetup spots. Your location is not shared with other members.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a profile photo or share a picture in a plan or message with other dads.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile photo or share a picture in a plan or message with other dads.</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -66,7 +70,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleDarkContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<true/>
+	<false/>
 </dict>
 </plist>

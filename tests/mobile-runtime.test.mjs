@@ -29,6 +29,17 @@ test('native fetch uses string URLs and login requests only identity access',asy
  });
  assert.deepEqual(calls.slice(before).map(c=>new URL(c.input).pathname),['/api/native/auth/challenge']);
  assert.equal(saved.has('lebo-session'),false);
+ const retryStart=calls.length;
+ context.SocialLogin.login=async({options})=>{
+   assert.equal(options.nonce,'abc');
+   return {result:{idToken:'second-account-test-token'}};
+ };
+ const invite='0123456789abcdef01234567';
+ await context.LEBO_NATIVE.login('google',invite);
+ assert.deepEqual(calls.slice(retryStart).map(c=>new URL(c.input).pathname),['/api/native/auth/challenge','/api/native/auth/google']);
+ assert.deepEqual(JSON.parse(calls.at(-1).options.body),{nonce:'abc',invite,idToken:'second-account-test-token'});
+ assert.equal(saved.get('lebo-session'),'a'.repeat(64));
+ await context.LEBO_NATIVE.clearSession();
  context.SocialLogin.login=async()=>{throw Error('Cancelled');};
  await assert.rejects(context.LEBO_NATIVE.login('google'),/^Error: Cancelled$/);
 });

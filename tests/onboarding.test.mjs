@@ -23,6 +23,15 @@ try{
  await call('/api/dm/'+dm.id,b,'POST',{body:'Hello neighbor'});assert.equal((await call('/api/me',b)).me.checklist.hello,true);
  me=(await call('/api/me',b,'PATCH',{alsoHoods:['South Park Twp.'],onboarded:true,checklistDismissed:true})).me;
  assert.deepEqual(me.alsoHoods,['South Park Twp.']);assert.equal(me.onboarded,true);assert.equal(me.checklist.dismissed,true);
+ // Two onboarded accounts can still have an empty directory. Check both viewpoints.
+ const listed=async(viewer,id)=>(await call('/api/people',viewer)).people.some(p=>p.id===id);
+ await call('/api/me',b,'PATCH',{discoverable:false});
+ assert.equal(await listed(a,b.id),false,'a hidden invitee stays out of search');
+ await call('/api/me',b,'PATCH',{discoverable:true});
+ assert.equal(await listed(a,b.id),true,'the organizer sees the opted-in invitee');
+ assert.equal(await listed(b,b.id),false,'people never see themselves in search');
+ await call('/api/me',b,'PATCH',{discoverable:me.discoverable});
+ console.log('Verified directory visibility with an organizer and an invited account.');
  const thread=await call('/api/board',a,'POST',{cat:'question',title:'Local onboarding test',body:'In-app notification check',visibility:'members'});
  let inbox;for(let i=0;i<30;i++){inbox=await call('/api/notifications',b);if(inbox.items.some(n=>n.link.thread===thread.id))break;await new Promise(r=>setTimeout(r,50));}
  assert.ok(inbox.items.some(n=>n.link.thread===thread.id),'broad push off preserves eligible in-app notifications');

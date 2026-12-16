@@ -32,3 +32,6 @@ build/
 release/
 mobile/native-build.json
 playwright-report/
+
+output/
+.codex-attachments/

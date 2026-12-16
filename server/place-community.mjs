@@ -1,9 +1,10 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 export async function createPlaceCommunity(q,{MAP,X,Y,PLACES,body,send,fail,limited,onAHouse}) {
-  await q(`CREATE TABLE IF NOT EXISTS community_places(id SERIAL PRIMARY KEY,user_id INT NOT NULL REFERENCES users(id),name TEXT NOT NULL,category TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',website TEXT NOT NULL DEFAULT '',x DOUBLE PRECISION NOT NULL,y DOUBLE PRECISION NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
-  await q(`CREATE TABLE IF NOT EXISTS place_ratings(place_key TEXT NOT NULL,user_id INT NOT NULL REFERENCES users(id),stars INT NOT NULL CHECK(stars BETWEEN 1 AND 5),PRIMARY KEY(place_key,user_id))`);
-  await q(`CREATE TABLE IF NOT EXISTS favorite_places(place_key TEXT NOT NULL,user_id INT NOT NULL REFERENCES users(id),PRIMARY KEY(place_key,user_id))`);
+  await q(`CREATE TABLE IF NOT EXISTS community_places(id SERIAL PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE SET NULL,name TEXT NOT NULL,category TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',website TEXT NOT NULL DEFAULT '',x DOUBLE PRECISION NOT NULL,y DOUBLE PRECISION NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await q(`ALTER TABLE community_places ALTER COLUMN user_id DROP NOT NULL`).catch(() => {});
+  await q(`CREATE TABLE IF NOT EXISTS place_ratings(place_key TEXT NOT NULL,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,stars INT NOT NULL CHECK(stars BETWEEN 1 AND 5),PRIMARY KEY(place_key,user_id))`);
+  await q(`CREATE TABLE IF NOT EXISTS favorite_places(place_key TEXT NOT NULL,user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,PRIMARY KEY(place_key,user_id))`);
   await q(`ALTER TABLE favorite_places ADD COLUMN IF NOT EXISTS label TEXT NOT NULL DEFAULT ''`);
   const clean=v=>String(v||'').trim(), norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,''),catalog=new Map();
   function add(p){const key='map:'+createHash('sha256').update(norm(p.name)+':'+Math.round(p.x)+':'+Math.round(p.y)).digest('hex').slice(0,24); const row={...p,key};catalog.set(key,row);return row;}

@@ -31,12 +31,19 @@ export async function boot(config) {
   async function media(path) {
     if(!blobs.has(path)) {
       const started=epoch;
-      blobs.set(path,(async()=>{
+      if(blobs.size>=80){
+        const oldestKey=blobs.keys().next().value;
+        const oldestPromise=blobs.get(oldestKey);
+        blobs.delete(oldestKey);
+        Promise.resolve(oldestPromise).then(u=>{if(u)URL.revokeObjectURL(u);}).catch(()=>{});
+      }
+      const p=(async()=>{
         const r=await originalFetch(new URL(path,endpoint).href,{headers:headersFor(),credentials:'omit'});
-        if(!r.ok)return '';
-        const data=await r.blob(); if(started!==epoch)return '';
+        if(!r.ok){blobs.delete(path);return '';}
+        const data=await r.blob(); if(started!==epoch){blobs.delete(path);return '';}
         return URL.createObjectURL(data);
-      })().catch(()=>''));
+      })().catch(()=>{blobs.delete(path);return '';});
+      blobs.set(path,p);
     }
     return blobs.get(path);
   }
@@ -85,6 +92,7 @@ export async function boot(config) {
       const route=typeof raw==='string'?JSON.parse(raw):raw;
       if(!route || typeof route!=='object')return;
       const clean={}; for(const key of ['dm','thread','post'])if(Number.isSafeInteger(+route[key])&&+route[key]>0)clean[key]=+route[key];
+      if(typeof route.town==='string'&&/^[\w:.-]{1,120}$/.test(route.town))clean.town=route.town;
       if(['notifs','messages','board','happening','you','explore','friends'].includes(route.tab))clean.tab=route.tab;
       if(!Object.keys(clean).length)return; pendingRoute=clean; flushRoute();
     }catch{}
@@ -190,7 +198,14 @@ export async function boot(config) {
         for(const provider of ['google','apple']){
           if(!available[provider] || (provider==='apple' && platform!=='ios'))continue;
           if(provider==='google' && (!config.googleWebClientId || (platform==='ios'&&!config.googleIosClientId)))continue;
-          const b=document.createElement('button');b.className='btn';b.textContent=provider==='apple'?'Sign in with Apple':'Continue with Google';b.type='button';b.onclick=()=>finish(login(provider,invite()));container.append(b);
+          const b=document.createElement('button');b.className='btn';b.type='button';
+          if(provider==='apple'){
+            b.style.cssText='background:#000;color:#fff;border-color:#000;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-weight:600';
+            b.innerHTML='<svg width="16" height="16" viewBox="0 0 170 170" fill="currentColor" aria-hidden="true"><path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.13-1.9-14.34-6.08-3.69-3.03-7.61-7.82-11.77-14.37-5.93-9.36-10.72-20.19-14.38-32.47-3.66-12.28-5.49-23.59-5.49-33.92 0-12.56 3.14-23.09 9.42-31.59 4.91-6.77 11.17-12.01 18.77-15.72 7.6-3.71 15.77-5.67 24.51-5.88 3.91 0 9.05 1.22 15.42 3.63 6.37 2.41 10.46 3.63 12.26 3.63 1.34 0 5.87-1.43 13.57-4.29 7.7-2.86 14.19-4.05 19.47-3.57 14.42 1.16 25.27 6.84 32.54 17.04-12.89 7.82-19.22 18.77-19 32.85.22 10.97 4.13 20.1 11.74 27.38 5.26 5.01 11.41 8.15 18.45 9.43-1.48 4.46-3.09 8.75-4.82 12.88zM119.22 31.01c0 8.59-3.14 16.61-9.4 24.06-7.55 8.81-16.69 13.89-26.6 13.09-.13-1.05-.21-2.16-.21-3.33 0-8.24 3.59-17.06 10.77-25.02 3.43-3.93 7.79-7.2 13.08-9.81 5.29-2.61 10.29-4.05 15.01-4.31.19 1.79.28 3.56.28 5.32z"/></svg><span>Sign in with Apple</span>';
+          }else{
+            b.textContent='Continue with Google';
+          }
+          b.onclick=()=>finish(login(provider,invite()));container.append(b);
         }
         if(!container.children.length){const p=document.createElement('p');p.className='fine';p.textContent='Mobile sign-in is not configured for this preview yet.';container.append(p);}
       }catch{container.textContent='Cannot reach sign-in. Check your connection and retry.';}

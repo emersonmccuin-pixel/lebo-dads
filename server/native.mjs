@@ -42,17 +42,37 @@ export function retryOutcome(status, attempt) {
   return 'failed';
 }
 
+let apnsTokenCache = { sig: '', jwt: '', exp: 0 };
+const apnsClients = new Map();
+async function apnsJwt(kid, team, pem) {
+  const sig = `${kid}:${team}:${pem.slice(0, 32)}:${pem.length}`;
+  const now = Date.now();
+  if (apnsTokenCache.sig === sig && now < apnsTokenCache.exp) return apnsTokenCache.jwt;
+  const key = await importPKCS8(pem.replace(/\\n/g, '\n'), 'ES256');
+  const jwt = await new SignJWT({}).setProtectedHeader({ alg: 'ES256', kid }).setIssuer(team).setIssuedAt().sign(key);
+  apnsTokenCache = { sig, jwt, exp: now + 45 * 60e3 };
+  return jwt;
+}
+function apnsClientFor(env) {
+  const host = env === 'sandbox' ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com';
+  const existing = apnsClients.get(host);
+  if (existing && !existing.closed && !existing.destroyed) return existing;
+  const client = connect(host);
+  const drop = () => { if (apnsClients.get(host) === client) apnsClients.delete(host); };
+  client.on('close', drop);
+  client.on('error', drop);
+  apnsClients.set(host, client);
+  return client;
+}
 async function apns(device, payload) {
   const { APNS_KEY_ID: kid, APNS_TEAM_ID: team, APNS_PRIVATE_KEY: pem, APNS_TOPIC: topic } = process.env;
   if (!kid || !team || !pem || !topic) return { status: 503, code: 'APNS_NOT_CONFIGURED' };
-  const key = await importPKCS8(pem.replace(/\\n/g, '\n'), 'ES256');
-  const jwt = await new SignJWT({}).setProtectedHeader({ alg: 'ES256', kid }).setIssuer(team).setIssuedAt().sign(key);
+  const jwt = await apnsJwt(kid, team, pem);
   return new Promise(resolve => {
-    const client = connect(device.environment === 'sandbox' ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com');
+    const client = apnsClientFor(device.environment);
     let done = false;
-    const finish = result => { if (done) return; done = true; clearTimeout(timer); client.destroy(); resolve(result); };
-    const timer = setTimeout(() => finish({ status: 0, code: 'TIMEOUT' }), 15000);
-    client.on('error', () => finish({ status: 0, code: 'NETWORK_ERROR' }));
+    const finish = result => { if (done) return; done = true; clearTimeout(timer); resolve(result); };
+    const timer = setTimeout(() => { try { req.close(); } catch {} finish({ status: 0, code: 'TIMEOUT' }); }, 15000);
     const req = client.request({ ':method': 'POST', ':path': `/3/device/${device.token}`, authorization: `bearer ${jwt}`, 'apns-topic': topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600) });
     let status = 0, body = '';
     req.on('response', h => { status = Number(h[':status']); });

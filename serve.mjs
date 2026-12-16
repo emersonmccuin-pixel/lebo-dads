@@ -83,11 +83,12 @@ const unseal = s => { if (!s) return null; try { const b = Buffer.from(s.slice(3
 const sha = s => createHash('sha256').update(String(s)).digest('hex');
 
 // ---------- database ----------
-let q;
+let q, pgPool = null;
 if (process.env.DATABASE_URL) {
   const { default: pg } = await import('pg');
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
-  q = (text, params = []) => pool.query(text, params).then(r => r.rows);
+  pgPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 15, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 });
+  pgPool.on('error', err => console.error('pg pool error', err));
+  q = (text, params = []) => pgPool.query(text, params).then(r => r.rows);
 } else {
   const { PGlite } = await import('@electric-sql/pglite');
   const db = new PGlite();
@@ -327,9 +328,10 @@ const decodeEnt = t => String(t || '').replace(/&#(\d+);/g, (_, n) => String.fro
 const plain = (h, n = 280) => { const t = decodeEnt(String(h || '').replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
   return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
 const titleCase = t => String(t || '').toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(Of|And|At|To|The)\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase()).replace(/\bMt\b/g, 'Mt.').replace(/\bSt\b/g, 'St.');
-// a local New York wall-clock time ("2026-12-05 12:00:00") as a real moment
+// a local New York wall-clock time ("2026-12-05 12:00:00") as a real moment (DST-safe)
+const nyOffsetMs = d => new Date(d.toLocaleString('en-US', { timeZone: NY })) - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }));
 const nyToDate = str => { const [d, t = '00:00:00'] = String(str).split(' '), g = new Date(d + 'T' + t + 'Z');
-  const off = new Date(g.toLocaleString('en-US', { timeZone: NY })) - new Date(g.toLocaleString('en-US', { timeZone: 'UTC' })); return new Date(g - off); };
+  const first = new Date(g - nyOffsetMs(g)); return new Date(g - nyOffsetMs(first)); };
 const nyParts = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: NY, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
   return { ymd: p.year + p.month + p.day, iso: `${p.year}-${p.month}-${p.day}` }; };
 
@@ -703,12 +705,19 @@ async function playFacts(uid) {
   if (uid) for (const r of await q(`SELECT spot, item, has FROM play_facts WHERE user_id = $1`, [uid])) (mine[r.spot] ||= {})[r.item] = r.has;
   return { items: PLAY_ITEMS, facts, mine };
 }
-const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' }); res.end(JSON.stringify(obj)); };
 const fail = (res, code, msg) => send(res, code, { error: msg });
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(p => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 const secure = req => (req.headers['x-forwarded-proto'] || '').includes('https');
 const setSession = (req, res, token, maxAge) => res.setHeader('Set-Cookie', `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure(req) ? '; Secure' : ''}`);
-async function body(req) { let b = ''; for await (const ch of req) { b += ch; if (b.length > 100000) throw new Error('too large'); } return b ? JSON.parse(b) : {}; }
+async function body(req) {
+  const chunks = []; let total = 0;
+  for await (const ch of req) { const buf = Buffer.isBuffer(ch) ? ch : Buffer.from(ch); total += buf.length; if (total > 100000) throw Object.assign(new Error('Request payload too large.'), { code: 413 }); chunks.push(buf); }
+  if (!total) return {};
+  let parsed; try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw Object.assign(new Error('Invalid JSON body.'), { code: 400 }); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw Object.assign(new Error('Invalid request body.'), { code: 400 });
+  return parsed;
+}
 const str = (v, max) => String(v ?? '').replace(/[\u0000-\u001f​-‏‪-‮]/g, ' ').trim().slice(0, max);
 const pair = (u, v) => u < v ? [u, v] : [v, u];
 async function currentUser(req) {
@@ -797,6 +806,7 @@ async function meetingPlace(place,uid) {
   if (place?.home) throw Object.assign(new Error('Choose a public meeting spot, not a home.'),{code:400});
   if (place?.key && PLACES.has(place.key)) { const p=PLACES.get(place.key); return {x:p.x,y:p.y,label:p.label}; }
   if (typeof place?.x!=='number' || typeof place?.y!=='number' || !Number.isFinite(place.x) || !Number.isFinite(place.y) || !inMap(place.x,place.y)) throw Object.assign(new Error('Pick a listed place or drop a meeting pin within the map.'),{code:400});
+  if (onAHouse(place.x, place.y)) throw Object.assign(new Error('Choose a public meeting spot, not a private home.'),{code:400});
   const label=str(place.label,60); if (label.length<3 || label==='Dropped pin') throw Object.assign(new Error('Give the meeting spot a short name so people can find you.'),{code:400});
   return {x:place.x,y:place.y,label};
 }
@@ -1101,6 +1111,10 @@ async function api(req, res, url) {
   if (url === '/api/me' && m === 'DELETE') {
     try { await native.revokeUser(u.id); } catch (e) { return fail(res, 502, e.message || 'Could not revoke Sign in with Apple access. Please retry.'); }
     for (const r of await q(`SELECT id FROM images WHERE user_id = $1`, [u.id])) await rmImg(r.id);
+    await q(`DELETE FROM favorite_places WHERE user_id = $1`, [u.id]);
+    await q(`DELETE FROM place_ratings WHERE user_id = $1`, [u.id]);
+    await q(`DELETE FROM community_places WHERE user_id = $1 AND status <> 'approved'`, [u.id]);
+    await q(`UPDATE community_places SET user_id = NULL WHERE user_id = $1`, [u.id]);
     const hid = u.household_id; await q(`DELETE FROM users WHERE id = $1`, [u.id]);
     if (hid && !(await q(`SELECT 1 FROM users WHERE household_id = $1`, [hid])).length) await q(`DELETE FROM households WHERE id = $1`, [hid]);
     setSession(req, res, '', 0); return send(res, 200, { ok: true });
@@ -1402,10 +1416,14 @@ async function api(req, res, url) {
   }
 
   // ---- notifications ----
-  if (url === '/api/notifications' || url === '/api/notifications/unread') {
-    for (const n of await q(`SELECT id,link,kind FROM notifications WHERE user_id=$1`,[u.id])) { const link=obj(n.link); if((link.post && !await canReceivePlan(link,u.id,n.kind)) || (link.thread && !await visibleThread(+link.thread,u.id))) await q(`DELETE FROM notifications WHERE id=$1 AND user_id=$2`,[n.id,u.id]); }
-  }
   if (url === '/api/notifications' && m === 'GET') {
+    const recent = await q(`SELECT id,link,kind FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 60`, [u.id]);
+    const stale = [];
+    for (const n of recent) {
+      const link = obj(n.link);
+      if ((link.post && !await canReceivePlan(link, u.id, n.kind)) || (link.thread && !await visibleThread(+link.thread, u.id))) stale.push(n.id);
+    }
+    if (stale.length) await q(`DELETE FROM notifications WHERE user_id=$1 AND id = ANY($2::int[])`, [u.id, stale]);
     const rows = await q(`SELECT n.*, x.display_name, x.avatar FROM notifications n LEFT JOIN users x ON x.id = n.actor_id WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT 60`, [u.id]);
     return send(res, 200, { unread: rows.filter(r => !r.read).length, items: rows.map(r => { let link = {}; try { link = JSON.parse(r.link); } catch {}
       return { id: r.id, kind: r.kind, title: r.title, body: r.body, link, at: r.created_at, read: r.read, actor: r.actor_id ? { name: r.display_name, avatar: r.avatar } : null }; }) });
@@ -1742,7 +1760,17 @@ async function api(req, res, url) {
   }
   if (url === '/api/report' && m === 'POST') {
     if (limited(req, 'report', 10)) return fail(res, 429, 'Slow down.');
-    const b = await body(req); await q(`INSERT INTO reports (reporter, post_id, user_id, thread_id, reply_id, reason) VALUES ($1, $2, $3, $4, $5, $6)`, [u.id, +b.postId || null, +b.userId || null, +b.threadId || null, +b.replyId || null, str(b.reason, 300) || 'No reason given']);
+    const b = await body(req);
+    const postId = Number.isInteger(+b.postId) && +b.postId > 0 ? +b.postId : null;
+    const userId = Number.isInteger(+b.userId) && +b.userId > 0 ? +b.userId : null;
+    const threadId = Number.isInteger(+b.threadId) && +b.threadId > 0 ? +b.threadId : null;
+    const replyId = Number.isInteger(+b.replyId) && +b.replyId > 0 ? +b.replyId : null;
+    if (!postId && !userId && !threadId && !replyId) return fail(res, 400, 'Specify what you are reporting.');
+    if (postId && !await visiblePost(postId, u.id)) return fail(res, 404, 'Plan not found.');
+    if (threadId && !await visibleThread(threadId, u.id)) return fail(res, 404, 'Post not found.');
+    if (userId && !(await q(`SELECT 1 FROM users WHERE id = $1`, [userId])).length) return fail(res, 404, 'Member not found.');
+    if (replyId && !(await q(`SELECT 1 FROM replies WHERE id = $1`, [replyId])).length) return fail(res, 404, 'Reply not found.');
+    await q(`INSERT INTO reports (reporter, post_id, user_id, thread_id, reply_id, reason) VALUES ($1, $2, $3, $4, $5, $6)`, [u.id, postId, userId, threadId, replyId, str(b.reason, 300) || 'No reason given']);
     return send(res, 200, { ok: true });
   }
 
@@ -1823,7 +1851,7 @@ async function serveImage(req, res, id) {
   const deny = () => { res.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end('Not found'); };
   if (!/^[a-f0-9]{32}$/.test(id)) return deny();
   const u = await currentUser(req);
-  if(await placeCommunity.route(req,res,url,u))return; if (!u) return deny();
+  if (!u) return deny();
   const img = (await q(`SELECT * FROM images WHERE id = $1`, [id]))[0]; if (!img) return deny();
   const blocked = await blockedEither(u.id); if (blocked.has(img.user_id)) return deny();
   if (img.kind === 'dm') {
@@ -1835,7 +1863,7 @@ async function serveImage(req, res, id) {
   }
   if (img.kind === 'board') {
     if (!img.thread_id) { if (img.user_id !== u.id) return deny(); }
-    else { const fids = await friendIds(u.id);
+    else {
       const ok = await visibleThread(img.thread_id, u.id);
       if (!ok) return deny(); }
   }
@@ -1861,11 +1889,25 @@ function securityHeaders(req, nonce) {
   if (secure(req)) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   return h;
 }
-const head = nonce => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg"><meta name="theme-color" content="#1f2a44"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lebo Dads"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>`;
+const head = nonce => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#1f2a44"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lebo Dads"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>`;
 
 const server = createServer(async (req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
+  let url;
+  try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400, { 'Content-Type': 'text/plain' }); return res.end('Bad request'); }
   try {
+    if (url === '/healthz') { await q('SELECT 1'); return send(res, 200, { ok: true }); }
+    if (url === '/.well-known/apple-app-site-association') {
+      const team = (process.env.APPLE_TEAM_ID || process.env.APNS_TEAM_ID || '').trim();
+      const apps = team ? [`${team}.app.lebodads`, `${team}.app.lebodads.preview`] : [];
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(JSON.stringify({ applinks: { apps: [], details: apps.map(appID => ({ appID, paths: ['/', '/guide', '/beta'] })) } }));
+    }
+    if (url === '/.well-known/assetlinks.json') {
+      const fps = String(process.env.ANDROID_SHA256_FINGERPRINTS || '').split(',').map(s => s.trim()).filter(Boolean);
+      const list = fps.length ? [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'app.lebodads', sha256_cert_fingerprints: fps } }] : [];
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(JSON.stringify(list));
+    }
     if(await mobileReleaseRoute(req,res,url,placesFile))return;
     if ((url.startsWith('/api/') || url.startsWith('/img/')) && nativeCors(req,res)) return;
     if (url.startsWith('/api/')) return await api(req, res, url);
@@ -1890,8 +1932,9 @@ const server = createServer(async (req, res) => {
     if (url === '/icon-192.png') { res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }); return res.end(await readFile('icon-192.png')); }
     if (url === '/manifest.webmanifest' || url === '/icon.svg') { res.writeHead(200, { 'Content-Type': url.endsWith('svg') ? 'image/svg+xml' : 'application/manifest+json', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }); return res.end(await readFile(url.slice(1))); }
     const file = normalize(join('.', url));
-    if (!file.startsWith('data')) throw new Error('not found');
-    const type = TYPES[extname(file)] || 'application/octet-stream', data = file.replace(/\\/g, '/') === 'data/places.json' ? await placesFile() : await readFile(file);
+    const normFile = file.replace(/\\/g, '/');
+    if (normFile !== 'data' && !normFile.startsWith('data/')) throw new Error('not found');
+    const type = TYPES[extname(file)] || 'application/octet-stream', data = normFile === 'data/places.json' ? await placesFile() : await readFile(file);
     const common = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' };
     if (type === 'application/json' && /gzip/.test(req.headers['accept-encoding'] || '')) {
       const gz = gzCache.get(file) || gzCache.set(file, gzipSync(data, { level: 9 })).get(file);
@@ -1907,6 +1950,6 @@ server.listen(process.env.PORT || 5178, process.env.HOST || undefined, () => con
 // Railway stops the old copy with SIGTERM when a new deploy goes live: finish in-flight requests, then exit cleanly
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   console.log(sig, 'received, shutting down');
-  server.close(() => process.exit(0));
+  server.close(() => Promise.resolve(pgPool?.end()).catch(() => {}).finally(() => process.exit(0)));
   setTimeout(() => process.exit(0), 8000).unref();
 });

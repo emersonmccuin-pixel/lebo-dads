@@ -32,6 +32,7 @@ export async function nativeRoutes(req, res, url, { q, native, currentUser, body
     const b=await body(req);
     if (!/^[0-9a-f-]{36}$/.test(b.id || '') || !['ios','android'].includes(b.platform) || !['sandbox','production'].includes(b.environment) || !/^[\w:.-]{20,4096}$/.test(b.token || '')) return fail(res,400,'Invalid device registration.');
     if (limited(req,'native-register-'+user.id,10)) return fail(res,429,'Please wait a minute.');
+    await q(`DELETE FROM native_devices WHERE platform=$1 AND token=$2 AND id<>$3`,[b.platform,b.token,b.id]);
     await q(`INSERT INTO native_devices(id,user_id,session_token,platform,environment,token) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET user_id=$2,session_token=$3,platform=$4,environment=$5,token=$6,updated_at=now()`,[b.id,user.id,session,b.platform,b.environment,b.token]);
     return send(res,200,{ok:true});
   }

@@ -10,6 +10,7 @@
   --ink: #1f2a44;
   --ink-soft: #5b6275;
   --rule: #d8ccb3;
+  --accent: #d2492a;
   --uptown: #d2492a;
   --beverly: #c08a1e;
   --side: #7a4a8c;
@@ -600,7 +601,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .zoom { display: grid; top: 112px !important; right: 10px; }
   .key { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto !important; left: max(12px, env(safe-area-inset-left, 0px)) !important; }
   .sheet { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; border-right: none; border-top: 1.5px solid var(--ink); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 30px -18px rgba(31,42,68,.55); transition: height .3s cubic-bezier(.2, .8, .2, 1); padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
-  .sheet[data-size="peek"] { height: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 96px); }
+  .sheet[data-size="peek"] { height: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 122px); }
   .sheet[data-size="half"] { height: 56%; }
   .sheet[data-size="full"] { height: calc(100% - env(safe-area-inset-top, 0px) - 64px); }
   .grip { all: unset; position: relative; display: grid; place-items: center; height: 30px; width: 100%; flex: none; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
@@ -611,8 +612,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .sheet.dragging .pane { pointer-events: none; }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; padding-top: 0; padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: none; border-top: 1.5px solid var(--ink); height: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
   .tab.on::after { top: -1.5px; bottom: auto; }
-  .pane > .scroll { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 4px 40px; }
-  #pane-explore .scroll { padding-top: 6px; }
+  .pane > .scroll { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 4px 68px; }
+  #pane-explore .scroll { padding-top: 2px; }
+  #pane-explore .places { margin-top: 2px; }
   h1 { font-size: 44px; }
   .pop { max-width: 230px; }
   .modal { place-items: end center; padding: 0; }
@@ -793,7 +795,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .notif.is-read { opacity: .82; }
 .notif-row { display: grid; gap: 0; }
 .notif-tools { display: flex; justify-content: flex-end; gap: 14px; padding: 4px 6px 2px; }
-.notif-tools .link { font-size: 12px; }
+.notif-tools .link { font-size: 13px; min-height: 36px; display: inline-flex; align-items: center; padding: 4px 6px; }
+.btn.danger { background: #b5381f; color: #fffdf8; border-color: #b5381f; }
+.link.back { min-height: 44px; display: inline-flex; align-items: center; padding: 4px 8px 4px 0; }
+.pane > .scroll { scrollbar-width: thin; }
 .notif-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 8px 0 10px; }
 .notif .mini-face, .notif .nk { width: 36px; height: 36px; }
 .nk { display: grid; place-items: center; border-radius: 50%; background: var(--paper); font-size: 17px; }
@@ -816,7 +821,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .sseg.seg2 { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
 .sseg button.on { background: var(--ink); color: var(--paper); }
 .sseg button:focus-visible { outline: 2px solid var(--uptown); outline-offset: -3px; }
-@media (max-width: 420px) { .topbar .inbox-btn { width: 40px; height: 40px; } .topbar .acct { width: 40px; height: 40px; } }
+@media (max-width: 420px) { .topbar .inbox-btn { width: 44px; height: 44px; } .topbar .acct { min-width: 44px; height: 44px; } }
 .bug-form { display: grid; gap: 10px; }
 .bug-form #bugPic { justify-self: start; }
 .bug-pre, .bug-dev { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 11px/1.45 ui-monospace, Consolas, monospace; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 6px 0 0; max-height: 220px; overflow: auto; color: var(--ink); }
@@ -1083,7 +1088,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <button class="brand" id="brand" type="button" aria-label="Show the whole township"><span class="brand-mark" aria-hidden="true"></span><span id="brandName">Lebo Dads</span></button>
     <div class="omni">
       <svg class="omni-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
-      <input id="omni" role="combobox" aria-autocomplete="list" aria-controls="omniRes" aria-expanded="false" type="search" placeholder="Search places, streets, neighborhoods" autocomplete="off" aria-label="Search the map">
+      <input id="omni" role="combobox" aria-autocomplete="list" aria-controls="omniRes" aria-expanded="false" type="search" placeholder="Search Mt. Lebanon" autocomplete="off" aria-label="Search the map">
       <ul class="omni-res" id="omniRes" role="listbox" aria-label="Search results" hidden></ul>
     </div>
     <button class="inbox-btn" id="bellBtn" type="button" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b class="badge" id="badgeBell" hidden></b></button>
@@ -1109,7 +1114,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
         <div class="places" id="placesSec">
           <div class="pane-head"><h2>Shops &amp; local places</h2><span class="hoods-n" id="placesN"></span></div>
           <p class="fine" id="placesStatus" role="status"></p><button class="link" id="placesRetry" type="button" hidden>Retry places</button>
-          <div class="place-tools"><input class="search" id="placeQ" type="search" placeholder="Search coffee, restaurants, parks, shops…" autocomplete="off" aria-label="Filter places"><label class="pl-only"><input type="checkbox" id="placeLebo" checked> Mt. Lebanon only</label></div>
+          <div class="place-tools"><input class="search" id="placeQ" type="search" placeholder="Filter places…" autocomplete="off" aria-label="Filter places"><label class="pl-only"><input type="checkbox" id="placeLebo" checked> Mt. Lebanon only</label></div>
           <div class="place-cats" id="placeCats" role="group" aria-label="Place categories"></div>
           <div class="place-box" id="placeBox">
             <ul class="place-list" id="placeList"></ul>
@@ -1191,7 +1196,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <!-- IDEAS (feature requests, opened from the You tab) -->
     <div class="pane" id="pane-ideas" hidden>
       <div class="scroll">
-        <button class="link back" id="ideasBack" type="button">‹ You</button>
+        <button class="link back" id="ideasBack" type="button">‹ Profile</button>
         <div class="pane-head"><h2>Ideas for the app</h2><button class="btn" id="newIdea" type="button">+ Suggest</button></div>
         <p class="fine">Suggest features and vote on what matters most. The organizer marks what's planned and done.</p>
         <form class="idea-form card" id="ideaForm" hidden>
@@ -1207,7 +1212,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <!-- BUGS (opened from the You tab) -->
     <div class="pane" id="pane-bugs" hidden>
       <div class="scroll">
-        <button class="link back" id="bugsBack" type="button">‹ You</button>
+        <button class="link back" id="bugsBack" type="button">‹ Profile</button>
         <div class="pane-head"><h2>Report a bug</h2></div>
         <form class="card bug-form" id="bugForm">
           <input class="search" id="bugTitle" maxlength="120" placeholder="What broke? e.g. Directions button does nothing">
@@ -1424,7 +1429,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       <button class="x" type="button" data-close aria-label="Close welcome">×</button>
       <p class="kicker">Mt. Lebanon, neighborhood by neighborhood</p>
       <h2 id="welcomeTitle">Get to know the dads next door.</h2>
-      <p>Choose neighborhoods in You. Find neighbors in Dads, make plans from Home or explore the Map. Invitations and upcoming plans live in My plans.</p>
+      <p>Choose neighborhoods in Profile. Find neighbors in Dads, make plans from Home or explore the Map. Invitations and upcoming plans live in My plans.</p>
       <p class="fine">You can browse the map and local events without an account. Posting and connecting with members require an invitation and sign-in.</p>
       <label class="welcome-remember"><input id="welcomeRemember" type="checkbox"> Don’t show this again on this browser</label>
       <div class="row-btns"><button class="btn" id="welcomeBrowse" type="button">Explore Lebo</button><button class="btn ghost" id="welcomeEvents" type="button">See what’s happening</button></div>
@@ -1639,7 +1644,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
    <button class="go-opt" type="button" role="radio" data-gvis="me"><span class="go-dot" aria-hidden="true"></span><span><b>Go privately</b><small>Only you see this in My plans.</small></span></button>
   </div>
   <div id="goNoteBox" hidden><label class="ev-sr" for="goNote">Add a note (optional)</label><textarea id="goNote" class="search" rows="2" maxlength="300" placeholder="Add a note (optional): bringing the kids, meet by the tree?"></textarea></div>
-  <p class="fine" id="goSignInNote" hidden>Sign in to tell other dads. “Just me” works without an account.</p>
+  <p class="fine" id="goSignInNote" hidden>Sign in to tell other dads. “Go privately” works without an account.</p>
   <p class="err" id="goErr" hidden role="alert"></p>
   <button class="btn wide" id="goSubmit" type="button">Choose who to tell</button>
   <button class="link danger go-leave" id="goLeave" type="button" hidden>I’m not going anymore</button>
@@ -1735,9 +1740,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <div class="modal" id="hoodChoiceModal" hidden role="dialog" aria-modal="true" aria-labelledby="hoodChoiceTitle"><div class="modal-card"><button class="x" id="hoodChoiceClose" type="button" aria-label="Close neighborhood finder">×</button><h2 id="hoodChoiceTitle">Find your neighborhood</h2><p class="fine">Choose by location, so you don’t have to guess the name.</p><label class="lab" for="hoodLookupAddress">Look up an address (optional)</label><input class="search" id="hoodLookupAddress" placeholder="House number and street" autocomplete="off"><ul class="results" id="hoodLookupResults" hidden></ul><p class="fine">This lookup does not save your address or put your house on the map.</p><button class="btn ghost wide" id="hoodChooseMap" type="button">Choose on the map</button><p class="fine">Tap anywhere inside your neighborhood—not necessarily your house.</p><p id="hoodChosenName" role="status">No neighborhood selected.</p><p class="err" id="hoodChoiceError" hidden></p><div class="row-btns"><button class="btn" id="hoodConfirm" type="button" disabled>Confirm neighborhood</button><button class="link" id="hoodChoiceCancel" type="button">Cancel</button></div></div></div>
 <div class="modal" id="addPlaceModal" hidden role="dialog" aria-modal="true" aria-labelledby="addPlaceTitle"><div class="modal-card"><button class="x" type="button" data-close aria-label="Close">×</button><h2 id="addPlaceTitle">Add a place</h2><p class="fine">Suggest a public place in Lebo or the South Hills. An organizer checks it before it appears on everyone's map.</p><div class="stack"><label for="addPlaceName">Place name</label><input class="search" id="addPlaceName" maxlength="100" placeholder="e.g. a favorite playground"><label for="addPlaceCategory">Kind of place</label><select class="search" id="addPlaceCategory"><option>Playground</option><option>Park or trail</option><option>Food &amp; drink</option><option>Sports &amp; games</option><option>Family activity</option><option>Other</option></select><label for="addPlaceAddress">Address or nearby street</label><input class="search" id="addPlaceAddress" autocomplete="off" maxlength="200" placeholder="Start typing a local address"><ul class="results" id="addPlaceResults" hidden></ul><button class="btn ghost" id="addPlacePin" type="button">Choose location on map</button><p class="fine" id="addPlaceLocation">Choose an address suggestion or a map pin.</p><label for="addPlaceWebsite">Website (optional)</label><input class="search" id="addPlaceWebsite" type="url" maxlength="500" placeholder="https://"><p class="err" id="addPlaceError" hidden role="alert"></p><button class="btn" id="submitMapPlace" type="button">Submit place for review</button></div><div id="addPlaceSuccess" class="stack" hidden></div></div></div>
 <div class="modal" id="placeListModal" hidden role="dialog" aria-modal="true" aria-labelledby="placeListTitle"><div class="modal-card"><button class="x" type="button" data-close aria-label="Close">×</button><h2 id="placeListTitle">Places</h2><div class="stack" id="personalPlaceList"></div></div></div>
+<div class="modal" id="appDialogModal" hidden role="dialog" aria-modal="true" aria-labelledby="appDialogTitle"><div class="modal-card"><button class="x" type="button" id="appDialogClose" aria-label="Close">×</button><h2 id="appDialogTitle">Confirm</h2><p id="appDialogMsg" class="fine" style="font-size:14px;color:var(--ink)"></p><div id="appDialogInputWrap" hidden style="margin-top:10px"><input class="search" id="appDialogInput" type="text" autocomplete="off"></div><div class="row-btns" style="margin-top:14px"><button class="btn" id="appDialogOk" type="button">Continue</button><button class="link" id="appDialogCancel" type="button">Cancel</button></div></div></div>
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo"><button class="x" type="button" id="lbClose" aria-label="Close">×</button><img id="lbImg" alt=""></div>
   <input type="file" id="filePick" accept="image/*" hidden>
-  <div class="drop-hint" id="dropHint" hidden>Tap the map to choose your meeting spot. <button class="link" id="dropCancel" type="button">Back to event</button></div>
+  <div class="drop-hint" id="dropHint" hidden>Tap the map to choose your meeting spot. <button class="link" id="dropCancel" type="button">Back to plan</button></div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
@@ -2257,21 +2263,26 @@ function paintRaisedLebo(g, s, px, sat) {
   g.restore();
   g.save(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(35,43,38,.72)'; g.lineWidth = px(1.3); g.stroke(P.rings); g.restore();
 }
-const markMoved = () => { lastMove = performance.now(); };
+const markMoved = () => { lastMove = performance.now(); if (typeof scheduleLoop === 'function') scheduleLoop(true); };
+function baseNeedsRepaint() {
+  if (!base || baseStale) return true;
+  if (Math.abs(base.s - view.s) > 1e-6) return true;
+  return Math.abs(view.cx - base.cx) * view.s > vw * PAD * 0.72 || Math.abs(view.cy - base.cy) * view.s > vh * PAD * 0.72;
+}
 
 function draw(settled) {
   const leboOnly = typeof HOOD_CHOICE !== 'undefined' && HOOD_CHOICE.picking;
   const sig = BASE_LAYERS.map(showLayer).join() + ',' + leboOnly; if (sig !== baseLayerSig) { baseLayerSig = sig; baseStale = true; }
-  if (!base || baseStale || (settled && (base.s !== view.s || base.cx !== view.cx || base.cy !== view.cy))) renderBase();
+  if (!base || baseStale || (settled && baseNeedsRepaint())) renderBase();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = leboOnly ? '#f3ecdd' : '#ebe2cf'; ctx.fillRect(0, 0, vw, vh);
   // slide/scale the pre-painted sheet into place
   const k = view.s / base.s, left = base.cx - (base.w / 2) / base.s, top = base.cy - (base.h / 2) / base.s;
   ctx.imageSmoothingEnabled = true; ctx.drawImage(sheet, sx(left), sy(top), base.w * k, base.h * k);
   drawRoute();
-  labels();
+  labels(settled);
   if(!HOOD_CHOICE.picking){
-  drawPlaces();
+  drawPlaces(settled);
   if (curTab !== 'explore') drawDads();
   }
   drawCurrentLocation();
@@ -2300,7 +2311,7 @@ function neighborLabels(fits) {
   }
   ctx.restore();
 }
-function labels() {
+function labels(settled = true) {
   const s = view.s, leboOnly = typeof HOOD_CHOICE !== 'undefined' && HOOD_CHOICE.picking, placed = [], fits = b => !placed.some(p => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]) && (placed.push(b), true);
   if (!leboOnly) neighborLabels(fits);
   hoodLabels(fits);
@@ -2315,8 +2326,8 @@ function labels() {
       const w = ctx.measureText(a.n).width; if (!fits([x - w / 2, y - 8, x + w / 2, y + 8])) continue; ctx.fillStyle = '#244d2b'; halo(a.n, x, y);
     }
   }
-  // road names along the road
-  if (s > .28) {
+  // road names along the road (skip during active drag so touch panning stays 60fps)
+  if (settled && s > .28) {
     const fs = s > .9 ? 11 : 10; ctx.font = `600 ${fs}px "Work Sans", sans-serif`; ctx.fillStyle = '#1f2a44'; ctx.letterSpacing = '1.2px';
     for (const L of roadLabels) {
       if (leboOnly && (L.x < tb[0] || L.x > tb[2] || L.y < tb[1] || L.y > tb[3])) continue;
@@ -2329,8 +2340,16 @@ function labels() {
     ctx.letterSpacing = '0px';
   }
   // big neighbourhood word
-  if (s < .25 && !leboOnly) { ctx.font = '400 34px "Young Serif", Georgia, serif'; ctx.fillStyle = 'rgba(31,42,68,.85)'; ctx.textAlign = 'center'; ctx.letterSpacing = '6px';
-    halo('MT. LEBANON', sx((tb[0] + tb[2]) / 2), Math.max(96, sy(tb[1]) - 26)); ctx.letterSpacing = '0px'; }
+  if (s < .25 && !leboOnly) {
+    const narrow = vw <= 430;
+    ctx.font = `400 ${narrow ? 24 : 34}px "Young Serif", Georgia, serif`;
+    ctx.fillStyle = 'rgba(31,42,68,.82)';
+    ctx.textAlign = 'center';
+    ctx.letterSpacing = narrow ? '3px' : '6px';
+    const titleX = Math.min(sx((tb[0] + tb[2]) / 2), vw - (narrow ? 140 : 120));
+    halo('MT. LEBANON', Math.max(narrow ? 112 : 140, titleX), Math.max(96, sy(tb[1]) - 26));
+    ctx.letterSpacing = '0px';
+  }
 }
 function compass() { const x = vw - 46, y = vh - 70; ctx.save(); ctx.translate(x, y); ctx.strokeStyle = '#1f2a44'; ctx.fillStyle = '#1f2a44'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(5, 0); ctx.lineTo(0, -4); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
@@ -2441,21 +2460,29 @@ pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefaul
 // ---- sections drive the map ----
 function activate(s, flyTo) { s.el.open = true; if (active === s && !flyTo) return; active = s; SECTIONS.forEach(x => x.chip.classList.toggle('on', x === s)); if (flyTo) fit(s.bb, false, 1.6); dirty = true; }
 // ---- interaction ----
-const ptrs = new Map(); let pinch = null, moved = 0, downPos = null;
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); anim = null; moved = 0; downPos = [e.offsetX, e.offsetY]; cv.classList.add('drag');
+const ptrs = new Map(); let pinch = null, moved = 0, downPos = null, panVel = null, lastPanAt = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); anim = null; panVel = null; moved = 0; downPos = [e.offsetX, e.offsetY]; lastPanAt = performance.now(); cv.classList.add('drag');
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, wx: wx((a[0] + b[0]) / 2), wy: wy((a[1] + b[1]) / 2) }; } });
 cv.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) { hoverCursor(e); return; }
   const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
   if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const s = Math.max(.012, Math.min(6, pinch.s * d / pinch.d)); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    view.s = s; view.cx = pinch.wx - (mx - vw / 2) / s; view.cy = pinch.wy - (my - vh / 2) / s; clampHoodPickView(view); moved = 99; dirty = true; markMoved(); return; }
-  const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy); view.cx -= dx / view.s; view.cy -= dy / view.s; clampHoodPickView(view); dirty = true; markMoved();
+    view.s = s; view.cx = pinch.wx - (mx - vw / 2) / s; view.cy = pinch.wy - (my - vh / 2) / s; clampHoodPickView(view); moved = 99; panVel = null; dirty = true; markMoved(); return; }
+  const now = performance.now(), dt = Math.max(8, now - lastPanAt); lastPanAt = now;
+  const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+  view.cx -= dx / view.s; view.cy -= dy / view.s; clampHoodPickView(view);
+  const vx = (dx / dt) * 16, vy = (dy / dt) * 16;
+  panVel = panVel ? { x: panVel.x * 0.45 + vx * 0.55, y: panVel.y * 0.45 + vy * 0.55, t: now } : { x: vx, y: vy, t: now };
+  dirty = true; markMoved();
 });
 // A finger tap also fires a "click" right after; if the tap opened a sheet, that click would land on its backdrop and close it.
 let swallowClickUntil = 0;
 document.addEventListener('click', e => { if (Date.now() < swallowClickUntil && e.target !== cv) { e.preventDefault(); e.stopPropagation(); } swallowClickUntil = 0; }, true);
 const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; cv.classList.remove('drag');
-  if (moved < 6 && downPos && e.type === 'pointerup') { if (e.pointerType !== 'mouse') swallowClickUntil = Date.now() + 600; click(downPos[0], downPos[1]); } downPos = null; };
+  if (moved < 6 && downPos && e.type === 'pointerup') { panVel = null; if (e.pointerType !== 'mouse') swallowClickUntil = Date.now() + 600; click(downPos[0], downPos[1]); }
+  else if (panVel && (performance.now() - panVel.t > 90 || Math.hypot(panVel.x, panVel.y) < 1.5)) { panVel = null; }
+  else if (panVel) { markMoved(); }
+  downPos = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; const f = Math.exp(-e.deltaY * .0015), s = Math.max(.012, Math.min(6, view.s * f)); const mx = e.offsetX, my = e.offsetY, ax = wx(mx), ay = wy(my);
   view.s = s; view.cx = ax - (mx - vw / 2) / s; view.cy = ay - (my - vh / 2) / s; clampHoodPickView(view); dirty = true; markMoved(); }, { passive: false });
@@ -2505,7 +2532,7 @@ function watchLiveLocation(){
   GEO.point={x:X(c.longitude),y:Y(c.latitude),accuracy:Number.isFinite(c.accuracy)?Math.max(0,c.accuracy):0,at:position.timestamp||Date.now(),label:'My current location',kind:'current'};
   document.getElementById('locateMe').dataset.state='on';document.getElementById('locateMe').setAttribute('aria-busy','false');dirty=true;
   const next=GEO.pending;GEO.pending=null;if(next)next(GEO.point);
- },error=>{if(epoch!==GEO.epoch)return;stopLiveLocation();toast(error.code===1?(window.LEBO_NATIVE?'Location is off. In Android Settings, open Apps → Lebo Dads → Permissions → Location.':'Location is off. Allow it in your browser’s site settings, then try again.'):error.code===3?'Your location is taking too long. Try again where your device has a clearer signal.':'Your device could not find its location. Try again.');},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+ },error=>{if(epoch!==GEO.epoch)return;stopLiveLocation();toast(error.code===1?(window.LEBO_NATIVE?.platform==='ios'?'Location is off. In iPhone Settings, open Privacy & Security → Location Services → Lebo Dads.':window.LEBO_NATIVE?'Location is off. In Android Settings, open Apps → Lebo Dads → Permissions → Location.':'Location is off. Allow it in your browser’s site settings, then try again.'):error.code===3?'Your location is taking too long. Try again where your device has a clearer signal.':'Your device could not find its location. Try again.');},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 }
 function requestCurrentLocation(done){
  if(!navigator.geolocation){toast('Location is not available in this browser.');return;}
@@ -3691,7 +3718,7 @@ async function refresh() {
   if (!DADS.me) return; const userId = DADS.me.id, request = ++refreshRequest;
   try { const [f, p] = await Promise.all([apiCall('/api/friends'), apiCall('/api/posts')]); if (request !== refreshRequest || DADS.me?.id !== userId) return; Object.assign(DADS, f); DADS.posts = p.posts; neighborhood.lastRefresh=Date.now(); DADS.feedError=''; DADS.feedLoaded=true; renderAll(); loadLocalTopic(); dirty = true;
     if(Date.now()-neighborhood.lastStats>30000){
-      neighborhood.lastStats=Date.now();loadStats();boardUnread();dmUnread();notifUnread();
+      neighborhood.lastStats=Date.now();loadStats();dmUnread();notifUnread();
     } }
   catch (e) { if (request !== refreshRequest || DADS.me?.id !== userId) return; if (e.status === 401) signedOut('Your session expired. Sign in again to continue.'); else { DADS.feedError='Could not refresh plans. Previously loaded plans may be out of date.'; renderFeed(); toast(DADS.feedError); } }
 }
@@ -3737,7 +3764,7 @@ async function postAction(p, a) {
   const key=p.id+':'+a;if(postPending.has(key))return;postPending.add(key);
   try {
     if(a==='go'){await apiCall(`/api/posts/${p.id}/rsvp`,{method:'POST',body:{going:!p.imGoing}});await refresh();await syncAccountPlans();toast(p.imGoing?'You left the plan.':'You joined the plan.');}
-    if(a==='rep'){const reason=prompt('What should the organizer know about this plan?');if(reason===null)return;await apiCall('/api/report',{method:'POST',body:{postId:p.id,reason:reason||'Plan reported'}});toast('Reported to the organizer.');}
+    if(a==='rep'){const reason=await appPrompt('What should the organizer know about this plan?','',{title:'Report plan',okLabel:'Report',placeholder:'Optional details…'});if(reason===null)return;await apiCall('/api/report',{method:'POST',body:{postId:p.id,reason:reason||'Plan reported'}});toast('Reported to the organizer.');}
   } catch(e){toast(e.message);throw e;} finally {postPending.delete(key);}
 }
 function walkTo(t) {
@@ -3751,6 +3778,38 @@ function person(name, sub, avatar, id) { const li = document.createElement('li')
     li.addEventListener('click', e => { if (!e.target.closest('button, a, input, .more-acts')) openProfile(id); });
     li.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); openProfile(id); } }); }
   return li; }
+function appDialog({ title = 'Confirm', message = '', okLabel = 'Continue', cancelLabel = 'Cancel', danger = false, input = false, defaultValue = '', placeholder = '', readOnly = false } = {}) {
+  return new Promise(resolve => {
+    let settled = false;
+    const modal = $d('appDialogModal'), okBtn = $d('appDialogOk'), cancelBtn = $d('appDialogCancel'), closeBtn = $d('appDialogClose'), wrap = $d('appDialogInputWrap'), inp = $d('appDialogInput');
+    $d('appDialogTitle').textContent = title;
+    $d('appDialogMsg').textContent = message;
+    okBtn.textContent = okLabel;
+    okBtn.className = danger ? 'btn danger' : 'btn';
+    cancelBtn.textContent = cancelLabel;
+    cancelBtn.hidden = !cancelLabel;
+    wrap.hidden = !input;
+    inp.value = defaultValue || '';
+    inp.placeholder = placeholder || '';
+    inp.readOnly = !!readOnly;
+    const finish = val => {
+      if (settled) return; settled = true;
+      okBtn.onclick = cancelBtn.onclick = closeBtn.onclick = null;
+      inp.onkeydown = null;
+      if (!modal.hidden) closeModal('appDialogModal');
+      resolve(val);
+    };
+    okBtn.onclick = () => finish(input ? inp.value : true);
+    cancelBtn.onclick = closeBtn.onclick = () => finish(input ? null : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish(inp.value); } };
+    openModal('appDialogModal');
+    if (input) { setTimeout(() => { inp.focus(); if (readOnly) inp.select(); }, 30); }
+    const checkClosed = () => { if (!settled && modal.hidden) finish(input ? null : false); else if (!settled) setTimeout(checkClosed, 150); };
+    setTimeout(checkClosed, 150);
+  });
+}
+const appConfirm = (message, opts = {}) => appDialog({ title: opts.title || 'Please confirm', message, okLabel: opts.okLabel || 'Confirm', danger: !!opts.danger });
+const appPrompt = (message, defaultValue = '', opts = {}) => appDialog({ title: opts.title || 'Add details', message, okLabel: opts.okLabel || 'Submit', input: true, defaultValue, placeholder: opts.placeholder || '', readOnly: !!opts.readOnly, cancelLabel: opts.cancelLabel !== undefined ? opts.cancelLabel : 'Cancel' });
 async function safeCommunity(fn, button) { return busy(button, async () => { try { return await fn(); } catch (err) { toast(err.message || 'That did not save. Please try again.'); } }); }
 function dadsPanel(friends){
  $d('friendsPanel').hidden=!friends;$d('findPanel').hidden=friends;
@@ -3857,8 +3916,8 @@ function renderFriends() {
     { const mbtn = document.createElement('button'); mbtn.className = 'link'; mbtn.type = 'button'; mbtn.textContent = 'More'; li.appendChild(mbtn);
       mbtn.onclick = () => { const box = li.querySelector('.more-acts'); if (box) return box.remove(); const d = document.createElement('div'); d.className = 'more-acts';
         d.innerHTML = '<button class="btn ghost" type="button">Unfriend</button><button class="btn ghost" type="button">Block</button><span class="fine">Blocking hides you from each other everywhere.</span>'; li.appendChild(d);
-        d.children[0].onclick = () => safeCommunity(async () => { await apiCall('/api/friends/remove', { method: 'POST', body: { userId: f.id } }); toast(`Removed ${f.name}.`); refresh(); });
-        d.children[1].onclick = () => safeCommunity(async () => { await apiCall('/api/block', { method: 'POST', body: { userId: f.id } }); toast(`Blocked ${f.name}.`); refresh(); }); }; }
+        d.children[0].onclick = () => safeCommunity(async () => { if (!await appConfirm(`Remove ${f.name} as a friend?`, { title: 'Remove friend', okLabel: 'Remove', danger: true })) return; await apiCall('/api/friends/remove', { method: 'POST', body: { userId: f.id } }); toast(`Removed ${f.name}.`); refresh(); });
+        d.children[1].onclick = () => safeCommunity(async () => { if (!await appConfirm(`Block ${f.name}? You'll be hidden from each other everywhere.`, { title: 'Block member', okLabel: 'Block', danger: true })) return; await apiCall('/api/block', { method: 'POST', body: { userId: f.id } }); toast(`Blocked ${f.name}.`); refresh(); }); }; }
     fl.appendChild(li); }
   const out=$d('frOutgoing');out.replaceChildren();
   if(DADS.outgoing.length)out.innerHTML='<h3>Sent requests</h3>';
@@ -4418,7 +4477,7 @@ async function openChat(id, quiet, before = null) {
     const li = document.createElement('li'); li.className = 'msg' + (m2.mine ? ' mine' : '');
     li.innerHTML = `${m2.share ? shareCardHTML(m2.share) : ''}${m2.body || m2.images?.length || !m2.share ? `<div class="bubble">${m2.body ? esc(m2.body) : ''}${galleryHTML(m2.images)}</div>` : ''}<div class="msg-meta"><span>${new Date(m2.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${m2 === lastMine && d.theirRead >= m2.id ? '<span>Seen</span>' : ''}${m2.mine ? '' : '<button class="link" type="button" data-rep>Report</button>'}</div>`;
     for (const sb of li.querySelectorAll('[data-share]')) sb.onclick = () => openShared(m2.share, sb.dataset.share);
-    const rb = li.querySelector('[data-rep]'); if (rb) rb.onclick = () => safeCommunity(async () => { await apiCall(`/api/dm/messages/${m2.id}/report`, { method: 'POST', body: {} }); toast('Reported. The organizer will see only this message.'); }, rb);
+    const rb = li.querySelector('[data-rep]'); if (rb) rb.onclick = () => safeCommunity(async () => { if (!await appConfirm('Report this message to the organizer? Only this message will be shared for review.', { title: 'Report message', okLabel: 'Report', danger: true })) return; await apiCall(`/api/dm/messages/${m2.id}/report`, { method: 'POST', body: {} }); toast('Reported. The organizer will see only this message.'); }, rb);
     ul.appendChild(li); }
   if (!d.messages.length) ul.innerHTML = `<li class="dads-empty">Say hi to ${esc(d.with.name)}.${d.about ? ' This chat is about their Board post.' : ''}</li>`;
   if (before) sc.scrollTop = oldTop + sc.scrollHeight - oldHeight; else if (fresh || atBottom) sc.scrollTop = sc.scrollHeight;
@@ -4491,7 +4550,6 @@ async function openProfile(id) {
     ${sec('Into', p.interests, INT_L)}${sec('Up for', p.openTo, OPEN_L)}
     ${prompts}
     ${p.mutual.length ? `<div class="prof-sec"><h3>${p.mutual.length} mutual friend${p.mutual.length === 1 ? '' : 's'}</h3><div class="mutuals">${p.mutual.map(f => `<button class="mutual" type="button" data-uid="${f.id}"><span class="mini-face">${f.avatar ? `<img src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(f.name))}</span>${esc(f.name)}</button>`).join('')}</div></div>` : ''}
-    ${p.threads ? `<p class="fine" style="margin-top:12px">${p.threads} Board post${p.threads === 1 ? '' : 's'}</p>` : ''}
     ${p.status !== 'self' ? '<div class="prof-more"><button class="link" type="button" data-pa="report">Report</button><button class="link danger" type="button" data-pa="block">Block</button>' + (p.status === 'friends' && !p.household ? '<button class="link" type="button" data-pa="unfriend">Unfriend</button>' : '') + '</div>' : ''}`;
   body.querySelectorAll('[data-go-plan]').forEach(b => b.onclick = () => { const x = p.plans[+b.dataset.goPlan], e = x.townId ? townWithGoers(x.townId) : null; if (e) openEvent(e); else openPlanDetail(x.id); });
   const acts = $d('profActs'), btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = () => safeCommunity(fn, b); acts.appendChild(b); return b; };
@@ -4505,9 +4563,9 @@ async function openProfile(id) {
   body.querySelectorAll('.mutual').forEach(b => b.onclick = () => openProfile(+b.dataset.uid));
   body.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => safeCommunity(async () => {
     const a = b.dataset.pa;
-    if (a === 'report') { await apiCall('/api/report', { method: 'POST', body: { userId: id, reason: 'Reported from their profile' } }); toast('Thanks. The organizer will take a look.'); }
-    if (a === 'block' && confirm(`Block ${p.name}? You'll be hidden from each other everywhere.`)) { await apiCall('/api/block', { method: 'POST', body: { userId: id } }); toast(`Blocked ${p.name}.`); closeModal('profileModal'); refresh(); }
-    if (a === 'unfriend' && confirm(`Remove ${p.name} as a friend?`)) { await apiCall('/api/friends/remove', { method: 'POST', body: { userId: id } }); toast(`Removed ${p.name}.`); again(); } }, b));
+    if (a === 'report') { const reason = await appPrompt(`What should the organizer know about ${p.name}?`, '', { title: 'Report member', okLabel: 'Report', placeholder: 'Optional details…' }); if (reason === null) return; await apiCall('/api/report', { method: 'POST', body: { userId: id, reason: reason || 'Reported from their profile' } }); toast('Thanks. The organizer will take a look.'); }
+    if (a === 'block' && await appConfirm(`Block ${p.name}? You'll be hidden from each other everywhere.`, { title: 'Block member', okLabel: 'Block', danger: true })) { await apiCall('/api/block', { method: 'POST', body: { userId: id } }); toast(`Blocked ${p.name}.`); closeModal('profileModal'); refresh(); }
+    if (a === 'unfriend' && await appConfirm(`Remove ${p.name} as a friend?`, { title: 'Remove friend', okLabel: 'Remove', danger: true })) { await apiCall('/api/friends/remove', { method: 'POST', body: { userId: id } }); toast(`Removed ${p.name}.`); again(); } }, b));
 }
 
 // ---- places (Overture Maps: shops, restaurants, gyms, services) ----
@@ -4545,10 +4603,15 @@ function renderPlaceCats() {
     box.appendChild(b);
   }
 }
+let plCacheKey = '', plCacheList = [];
 function placeList() {
   const t = norm(PL.q);
-  return PL.all.filter(p => plIn(p, PL.sel) && (!PL.lebo || p.lebo) && (!t || t.split(/\s+/).every(w => p.key.includes(w))))
+  const key = `${PL.all.length}|${PL.sel}|${PL.lebo ? 1 : 0}|${t}`;
+  if (key === plCacheKey) return plCacheList;
+  plCacheKey = key;
+  plCacheList = PL.all.filter(p => plIn(p, PL.sel) && (!PL.lebo || p.lebo) && (!t || t.split(/\s+/).every(w => p.key.includes(w))))
     .sort((a, b) => a.n.localeCompare(b.n));
+  return plCacheList;
 }
 function renderPlaces() {
   $d('placeBox').hidden = false; const ul = $d('placeList'); ul.innerHTML = ''; const list = placeList();
@@ -4566,11 +4629,17 @@ function shownPlaces() {
   if (openIt?.place) return [openIt.place];
   return [];
 }
-function drawPlaces() {
+function safeHttpUrl(u) {
+  if (typeof u !== 'string') return '';
+  const t = u.trim();
+  return /^https?:\/\//i.test(t) ? t : '';
+}
+function drawPlaces(settled = true) {
   PL.labelHits = [];
+  PL.clusterHits = [];
   const list = shownPlaces(); if (!list.length) return;
   const filtered = (PL.sel && PL.sel !== 'all') || !!PL.q.trim();
-  const baseR = view.s > 1.35 ? 9.5 : view.s > 0.65 ? 8 : filtered ? 8 : 6.5;
+  const baseR = view.s > 1.35 ? 9 : view.s > 0.75 ? 7.5 : filtered ? 7 : 6;
   const selected = openIt?.place || null;
   const inView = [];
   for (const p of list) {
@@ -4579,42 +4648,102 @@ function drawPlaces() {
     inView.push({ p, x, y });
   }
   ctx.save();
-  // 1. Draw vibrant, high-contrast pins for every visible place
-  for (const { p, x, y } of inView) {
-    const isSel = selected === p, r = isSel ? 12 : baseR, col = plCol(p.g);
-    ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.fillStyle = isSel ? '#1f2a44' : 'rgba(31,42,68,.38)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
+  // 1. Cluster dense pins when zoomed out so the map stays calm and readable
+  const shouldCluster = inView.length > 35 && ((!filtered && view.s < 1.15) || (filtered && view.s < 0.55));
+  const singles = [];
+  const clusters = [];
+  if (shouldCluster) {
+    const cell = view.s < 0.45 ? 64 : view.s < 0.8 ? 50 : 40;
+    const buckets = new Map();
+    for (const item of inView) {
+      if (item.p === selected) { singles.push(item); continue; }
+      const gx = Math.floor(item.x / cell), gy = Math.floor(item.y / cell), k = gx + ',' + gy;
+      let b = buckets.get(k);
+      if (!b) { b = { items: [], sx: 0, sy: 0, wx: 0, wy: 0 }; buckets.set(k, b); }
+      b.items.push(item); b.sx += item.x; b.sy += item.y; b.wx += item.p.x; b.wy += item.p.y;
+    }
+    const raw = [];
+    for (const b of buckets.values()) {
+      if (b.items.length === 1) { singles.push(b.items[0]); continue; }
+      const n = b.items.length;
+      raw.push({ x: b.sx / n, y: b.sy / n, wx: b.wx / n, wy: b.wy / n, count: n, items: b.items });
+    }
+    // Merge adjacent cluster badges whose circles would overlap
+    for (const c of raw.sort((a, b) => b.count - a.count)) {
+      const r = c.count >= 40 ? 18 : c.count >= 12 ? 15.5 : 13.5;
+      const hit = clusters.find(o => {
+        const or = o.count >= 40 ? 18 : o.count >= 12 ? 15.5 : 13.5;
+        return Math.hypot(o.x - c.x, o.y - c.y) < r + or + 6;
+      });
+      if (hit) {
+        const tot = hit.count + c.count;
+        hit.x = (hit.x * hit.count + c.x * c.count) / tot;
+        hit.y = (hit.y * hit.count + c.y * c.count) / tot;
+        hit.wx = (hit.wx * hit.count + c.wx * c.count) / tot;
+        hit.wy = (hit.wy * hit.count + c.wy * c.count) / tot;
+        hit.count = tot;
+      } else clusters.push(c);
+    }
+  } else {
+    singles.push(...inView);
+  }
+  // Draw individual pins
+  for (const { p, x, y } of singles) {
+    const isSel = selected === p, r = isSel ? 11.5 : baseR, col = plCol(p.g);
+    ctx.beginPath(); ctx.arc(x, y, r + 2.5, 0, Math.PI * 2); ctx.fillStyle = isSel ? '#1f2a44' : 'rgba(31,42,68,.28)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
     if (r >= 7.5) {
-      ctx.beginPath(); ctx.arc(x, y, isSel ? 4 : 2.3, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, isSel ? 3.8 : 2.1, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
     }
   }
-  // 2. Draw crisp, non-overlapping name tags right beside pins
+  // Draw clean cluster badges
+  if (clusters.length) {
+    ctx.font = '700 11.5px "Work Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const c of clusters) {
+      const r = c.count >= 40 ? 18 : c.count >= 12 ? 15.5 : 13.5;
+      ctx.beginPath(); ctx.arc(c.x, c.y, r + 2.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(31,42,68,.22)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(c.x, c.y, r + 1.5, 0, Math.PI * 2); ctx.fillStyle = '#fffdf8'; ctx.fill();
+      ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fillStyle = '#1f2a44'; ctx.fill();
+      ctx.fillStyle = '#fffdf8';
+      ctx.fillText(String(c.count), c.x, c.y + 0.5);
+      PL.clusterHits.push({ cx: c.wx, cy: c.wy, x: c.x, y: c.y, r: r + 5 });
+    }
+  }
+  // 2. Draw calm, well-spaced name tags once settled (skip full label layout while dragging for 60fps pan)
+  if (!settled) { ctx.restore(); return; }
   const box = visibleMapBox(), occupied = [];
+  // Keep right-side zoom/options rail and top MT. LEBANON title clear of labels
+  occupied.push([vw - 64, 96, vw, 340]);
+  if (view.s < 0.25) occupied.push([0, 74, vw, 126]);
+  for (const c of clusters) occupied.push([c.x - 18, c.y - 18, c.x + 18, c.y + 18]);
   const overlaps = b => occupied.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
-  // Reserve tiny pin cores so labels don't cover higher-priority dots nearby
-  const ordered = [...inView].sort((a, b) => (b.p === selected) - (a.p === selected) || (PL_RANK[a.p.g] ?? 12) - (PL_RANK[b.p.g] ?? 12) || a.p.n.localeCompare(b.p.n));
+  const labelPool = shouldCluster ? singles : inView;
+  const ordered = [...labelPool].sort((a, b) => (b.p === selected) - (a.p === selected) || (PL_RANK[a.p.g] ?? 12) - (PL_RANK[b.p.g] ?? 12) || a.p.n.localeCompare(b.p.n));
   ctx.font = '600 11.5px "Work Sans", sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  const maxLabels = filtered ? 80 : view.s > 1.1 ? 65 : view.s > 0.55 ? 36 : 20;
+  const maxLabels = filtered ? (view.s > 0.9 ? 28 : 14) : view.s > 1.25 ? 24 : view.s > 0.75 ? 12 : 5;
+  const pad = filtered ? 6 : view.s > 1.1 ? 8 : 14;
   let labeled = 0;
   for (const { p, x, y } of ordered) {
     if (labeled >= maxLabels && p !== selected) break;
     if (y < box.top + 8 || y > box.bottom - 8 || x < 8 || x > vw - 12) continue;
-    const isSel = p === selected, r = isSel ? 12 : baseR, col = plCol(p.g);
-    const label = p.n.length > 24 ? p.n.slice(0, 23) + '…' : p.n;
-    const tw = ctx.measureText(label).width, pw = Math.ceil(tw + 14), ph = 21;
+    const isSel = p === selected, r = isSel ? 11.5 : baseR, col = plCol(p.g);
+    const label = p.n.length > 22 ? p.n.slice(0, 21) + '…' : p.n;
+    const tw = p._tw ?? (p._tw = ctx.measureText(label).width), pw = Math.ceil(tw + 14), ph = 21;
     const candidates = [
       [x + r + 5, y - ph / 2],
       [x - r - 5 - pw, y - ph / 2],
       [x - pw / 2, y - r - ph - 5],
       [x - pw / 2, y + r + 5]
     ];
-    const minX = 6, maxX = vw - 52, minY = box.top + 4, maxY = box.bottom - 4;
+    const minX = 6, maxX = vw - 66, minY = box.top + 6, maxY = box.bottom - 6;
     let pick = null;
     for (const [lx, ly] of candidates) {
-      const rect = [lx - 3, ly - 2, lx + pw + 3, ly + ph + 2];
+      const rect = [lx - pad, ly - Math.round(pad * 0.7), lx + pw + pad, ly + ph + Math.round(pad * 0.7)];
       if (!isSel && (lx < minX || lx + pw > maxX || ly < minY || ly + ph > maxY)) continue;
       if (!isSel && overlaps(rect)) continue;
       pick = [lx, ly, rect];
@@ -4623,9 +4752,9 @@ function drawPlaces() {
     if (!pick) continue;
     const [lx, ly, rect] = pick;
     occupied.push(rect, [x - r - 2, y - r - 2, x + r + 2, y + r + 2]);
-    ctx.fillStyle = isSel ? col : 'rgba(255, 253, 248, 0.96)';
+    ctx.fillStyle = isSel ? col : 'rgba(255, 253, 248, 0.95)';
     ctx.strokeStyle = isSel ? '#1f2a44' : col;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(lx, ly, pw, ph, 10); else ctx.rect(lx, ly, pw, ph);
     ctx.fill(); ctx.stroke();
@@ -4648,6 +4777,12 @@ function placeAt(mx, my) {
   return best;
 }
 function placeHit(mx, my) {
+  for (const c of (PL.clusterHits || [])) {
+    if (Math.hypot(mx - c.x, my - c.y) <= c.r) {
+      focusMapPoint(c.cx, c.cy, Math.min(2.4, Math.max(view.s * 2.1, 1.35)));
+      return true;
+    }
+  }
   const hit = placeAt(mx, my);
   if (hit) { openPlace(hit); return true; }
   return false;
@@ -4655,10 +4790,11 @@ function placeHit(mx, my) {
 function openPlace(p) {
   const trigger = document.activeElement; closeSpot(); if (!pop.contains(trigger)) popReturnFocus = trigger; openIt = { x: p.x, y: p.y, dy: 12, n: p.n, d: p.c, place: p, isPlace: true };
   pop.style.setProperty('--c', plCol(p.g)); $d('popK').textContent = p.c; $d('popT').textContent = p.n; $d('popM').textContent = p.a || '';
-  const a = $d('popA'); if (p.w) { a.href = p.w; a.textContent = p.w.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 40); a.hidden = false; } else a.hidden = true;
+  const a = $d('popA'), safeW = safeHttpUrl(p.w); if (safeW) { a.href = safeW; a.textContent = safeW.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 40); a.hidden = false; } else a.hidden = true;
   const acts = $d('popActs'); acts.innerHTML = '';
   if (p.p) { const c = document.createElement('a'); c.className = 'btn ghost'; c.href = 'tel:' + p.p.replace(/\D/g, ''); c.textContent = 'Call'; acts.appendChild(c); }
-  if (p.s) { const c = document.createElement('a'); c.className = 'btn ghost'; c.href = p.s; c.target = '_blank'; c.rel = 'noopener'; c.textContent = /instagram/.test(p.s) ? 'Instagram' : 'Facebook'; acts.appendChild(c); }
+  const safeS = safeHttpUrl(p.s);
+  if (safeS) { const c = document.createElement('a'); c.className = 'btn ghost'; c.href = safeS; c.target = '_blank'; c.rel = 'noopener'; c.textContent = /instagram/.test(safeS) ? 'Instagram' : 'Facebook'; acts.appendChild(c); }
   showPlaceCommunity(p);pop.hidden = false; pop.setAttribute('tabindex', '-1'); pop.focus({ preventScroll: true }); dirty = true;
 }
 $d('placesRetry').onclick = loadPlaces;
@@ -4800,9 +4936,11 @@ function renderSavedPlans(){
     const empty=document.createElement('li');empty.className='dads-empty';
     empty.textContent=mode==='past'?'No past plans yet.':mode==='hosted'?'You’re not hosting anything yet.':'Nothing planned yet.';
     if(mode!=='past'){
-      if(mode!=='hosted')empty.append(localButton('Find a plan',()=>showTab('happening'),'btn wide'));
-      if(me)empty.append(localButton('Make a plan',()=>startPlan(),'btn ghost wide'));
-      else empty.append(localButton('Sign in with an invitation',openAuth,'btn ghost wide'));
+      const btns=document.createElement('div');btns.style.cssText='display:grid;gap:10px;margin-top:12px';
+      if(mode!=='hosted')btns.append(localButton('Find a plan',()=>showTab('happening'),'btn wide'));
+      if(me)btns.append(localButton('Make a plan',()=>startPlan(),'btn ghost wide'));
+      else btns.append(localButton('Sign in with an invitation',openAuth,'btn ghost wide'));
+      empty.append(btns);
     }
     ul.append(empty);
   }
@@ -4825,7 +4963,7 @@ async function sharePlan(p){
  const url=`${window.LEBO_NATIVE?.publicUrl||location.origin}/#go=${encodeURIComponent(JSON.stringify({post:p.id}))}`;
  const text=`${p.title}\n${when(p)}\nJoin in on ${DADS.cfg.appName||'Lebo Dads'}:`;
  if(navigator.share){try{await navigator.share({title:p.title,text,url});return;}catch(e){if(e?.name==='AbortError')return;}}
- try{await navigator.clipboard.writeText(text+' '+url);toast('Plan link copied. Paste it in a text or group chat.');}catch{prompt('Copy this link to share the plan:',url);}
+ try{await navigator.clipboard.writeText(text+' '+url);toast('Plan link copied. Paste it in a text or group chat.');}catch{await appPrompt('Copy this link to share the plan:',url,{title:'Share plan link',okLabel:'Done',cancelLabel:'',readOnly:true});}
 }
 async function refreshPlanDetail(){const id=PLAN.id,req=++PLAN.request;const d=await apiCall(`/api/posts/${id}`);if(req===PLAN.request&&PLAN.id===id){PLAN.data=d;renderPlanDetail();}}
 $d('planCommentsEarlier').onclick=()=>busy($d('planCommentsEarlier'),async()=>{
@@ -4996,10 +5134,11 @@ function openArrival(item,p){
           try{await apiCall(url,{method:'DELETE',body:{}});await update()}catch(err){if(current())status.textContent=err.message}
         });
       }else{
-        addLocalCard(extras,'Send my location once to '+p.author.name,'One location, visible only to the host for up to 15 minutes.',ev=>{
+        addLocalCard(extras,'Send my location once to '+p.author.name,'One location, visible only to the host for up to 15 minutes.',async ev=>{
           if(!geo)return warn();
-          if(!confirm('Send your current position once to '+p.author.name+'? It expires in 15 minutes or when the plan ends.'))return;
-          const button=ev.currentTarget;button.disabled=true;
+          const button=ev.currentTarget;
+          if(!await appConfirm('Send your current position once to '+p.author.name+'? It expires in 15 minutes or when the plan ends.',{title:'Share location once',okLabel:'Send location'}))return;
+          button.disabled=true;
           stopWatch();status.textContent='Finding your position…';
           geo.getCurrentPosition(async({coords:c})=>{
             if(!current())return;
@@ -5087,7 +5226,7 @@ function renderPlanDetail() {
     for (const c of d.comments || []) { const row = document.createElement('div'); row.className = 'ev-msg' + (c.mine ? ' mine' : '');
       row.innerHTML = `${c.mine ? '' : faceHTML(c.author?.name, c.author?.avatar, c.author?.id)}<div class="ev-bubble">${c.mine ? '' : `<b>${esc(c.author?.name || 'Member')}</b>`}${esc(c.body)}</div>`;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ev-msg-act'; b.textContent = c.mine ? 'Delete' : 'Report';
-      b.onclick = () => busy(b, async () => { try { if (c.mine) { if (!confirm('Delete this message?')) return; await apiCall(`/api/posts/${p.id}/comments/${c.id}`, { method: 'DELETE', body: {} }); } else { const reason = prompt('What should the organizer know about this message?'); if (reason === null) return; await apiCall(`/api/posts/${p.id}/comments/${c.id}/report`, { method: 'POST', body: { reason } }); toast('Message reported.'); } await refreshPlanDetail(); } catch (err) { toast(err.message); } });
+      b.onclick = () => busy(b, async () => { try { if (c.mine) { if (!await appConfirm('Delete this message?', { title: 'Delete message', okLabel: 'Delete', danger: true })) return; await apiCall(`/api/posts/${p.id}/comments/${c.id}`, { method: 'DELETE', body: {} }); } else { const reason = await appPrompt('What should the organizer know about this message?', '', { title: 'Report message', okLabel: 'Report', placeholder: 'Optional details…' }); if (reason === null) return; await apiCall(`/api/posts/${p.id}/comments/${c.id}/report`, { method: 'POST', body: { reason } }); toast('Message reported.'); } await refreshPlanDetail(); } catch (err) { toast(err.message); } });
       if (c.mine) row.prepend(b); else row.append(b); box.append(row); }
     if (!box.children.length) box.innerHTML = '<p class="fine">No messages yet. Say hi or share a meeting detail.</p>';
     $d('planCommentForm').hidden = !live;
@@ -5164,7 +5303,7 @@ async function shareEventLink(e) {
   const url = `${window.LEBO_NATIVE?.publicUrl || location.origin}/#go=${encodeURIComponent(JSON.stringify({ town: e.id }))}`;
   const text = `${e.title}\n${evDayLong(e.start)}${e.allDay ? '' : ' · ' + evWhen(e)}${e.place ? ' · ' + e.place : ''}\nOn ${DADS.cfg.appName || 'Lebo Dads'}:`;
   if (navigator.share) { try { await navigator.share({ title: e.title, text, url }); return; } catch (err) { if (err?.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied. Paste it in a text or group chat.'); } catch { prompt('Copy this link to share the event:', url); }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied. Paste it in a text or group chat.'); } catch { await appPrompt('Copy this link to share the event:', url, { title: 'Share event link', okLabel: 'Done', cancelLabel: '', readOnly: true }); }
 }
 // ---- who should know you're going (first time, or "Change") ----
 async function openGoing(e, change = false) {
@@ -5413,11 +5552,8 @@ const PREF_L = [
   ['joins','People joining','When someone joins a plan you host','scope'],
   ['dm','Private messages','When someone messages you','scope'],
   ['friends','Friend requests','Requests and acceptances'],
-  ['replies','Replies','On neighborhood posts you started or replied to','scope'],
   ['events','New plans','Nearby includes places in your neighborhoods','scope'],
-  ['board','New neighborhood posts','Questions, recommendations and more','scope'],
   ['pushEvents','Phone alerts for new plans','Turn off to keep new plans in the app only'],
-  ['pushBoard','Phone alerts for neighborhood posts','Turn off to keep new posts in the app only'],
   ['quiet','Quiet hours','Pause phone alerts. You can still see updates here.']];
 const NT = { prefs: null, pushKey: '', devices: 0 };
 // a shared calendar-event link; events may still be loading when the app opens
@@ -5574,7 +5710,7 @@ const BUG_ST = { new: ['New', '#b5462f'], looking: ['Looking into it', '#c08a1e'
 const bugPics = photoSet('bugPics', 3, 'bug');
 $d('bugPic').addEventListener('click', () => bugPics.add());
 function bugDevice() {
-  return { app: 'web', when: new Date().toString().slice(0, 33), screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
+  return { app: window.LEBO_NATIVE ? window.LEBO_NATIVE.platform : 'web', when: new Date().toString().slice(0, 33), screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
     browser: navigator.userAgent, installed: matchMedia('(display-mode: standalone)').matches ? 'yes (home screen app)' : 'no', online: navigator.onLine ? 'yes' : 'no',
     screenWas: BUGS.from || curTab, chatOpen: DM.open ? 'yes' : 'no' };
 }
@@ -5598,7 +5734,7 @@ function bugItem(bg, admin) {
     ${bg.note ? `<div class="onote">Organizer: ${esc(bg.note)}</div>` : ''}
     ${admin && (dev || bg.errors) ? `<details class="fine"><summary>Device and errors</summary><pre class="bug-dev">${esc(dev)}${bg.errors ? '\n\nRecent errors:\n' + esc(bg.errors) : '\n\nNo errors captured.'}</pre></details>` : ''}
     ${admin ? `<div class="admin-row"><select class="search" data-st aria-label="Status">${Object.entries(BUG_ST).map(([k, [l]]) => `<option value="${k}"${k === bg.status ? ' selected' : ''}>${l}</option>`).join('')}</select><input class="search" data-note maxlength="500" placeholder="Reply to reporter (optional)" value="${esc(bg.note)}"></div>` : ''}</div>`;
-  li.querySelector('[data-del]').onclick = () => safeCommunity(async () => { if (!confirm(admin ? 'Delete this bug report?' : 'Withdraw this bug report?')) return; await apiCall('/api/bugs/' + bg.id, { method: 'DELETE', body: {} }); loadBugs(); });
+  li.querySelector('[data-del]').onclick = () => safeCommunity(async () => { if (!await appConfirm(admin ? 'Delete this bug report?' : 'Withdraw this bug report?', { title: admin ? 'Delete bug report' : 'Withdraw bug report', okLabel: admin ? 'Delete' : 'Withdraw', danger: true })) return; await apiCall('/api/bugs/' + bg.id, { method: 'DELETE', body: {} }); loadBugs(); });
   const st = li.querySelector('[data-st]'); if (st) st.onchange = () => safeCommunity(async () => { await apiCall('/api/bugs/' + bg.id, { method: 'PATCH', body: { status: st.value } }); toast('Status updated.'); loadBugs(); });
   const nt = li.querySelector('[data-note]'); if (nt) nt.onchange = () => safeCommunity(async () => { await apiCall('/api/bugs/' + bg.id, { method: 'PATCH', body: { note: nt.value } }); toast('Reply saved. They\'ll see it on their report.'); loadBugs(); });
   return li;
@@ -5670,14 +5806,14 @@ async function openThread(id) {
   art.onclick = e => safeCommunity(async () => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'edit') { editCommunityText(t.title, t.body, 'Edit post', async (title, body) => { await apiCall('/api/board/' + t.id, { method: 'PATCH', body: { title, body } }); await openThread(t.id); }); }
     if (a === 'status') { await apiCall('/api/board/' + t.id, { method: 'PATCH', body: { status: t.status === 'done' ? 'open' : 'done' } }); openThread(t.id); }
-    if (a === 'del') { if (!confirm('Remove this Board post and its replies?')) return; await apiCall('/api/board/' + t.id, { method: 'DELETE', body: {} }); toast('Post removed.'); closeThread(); }
-    if (a === 'rep') { await apiCall('/api/report', { method: 'POST', body: { threadId: t.id, reason: 'Reported from the board' } }); toast('Thanks. The organizer will take a look.'); }
+    if (a === 'del') { if (!await appConfirm('Remove this post and its replies?', { title: 'Remove post', okLabel: 'Remove', danger: true })) return; await apiCall('/api/board/' + t.id, { method: 'DELETE', body: {} }); toast('Post removed.'); closeThread(); }
+    if (a === 'rep') { const reason = await appPrompt('What should the organizer know about this post?', '', { title: 'Report post', okLabel: 'Report', placeholder: 'Optional details…' }); if (reason === null) return; await apiCall('/api/report', { method: 'POST', body: { threadId: t.id, reason: reason || 'Reported post' } }); toast('Thanks. The organizer will take a look.'); }
     if (a === 'dm') startChat(t.author.id, t.id); });
   const ul = $d('replyList'); ul.innerHTML = '';
   if (!d.replies.length) ul.innerHTML = '<li class="dads-empty">No replies yet.</li>';
   for (const r of d.replies) { const li = document.createElement('li'); li.className = 'reply';
     li.innerHTML = `<span class="mini-face">${r.author.avatar ? `<img src="${esc(r.author.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initial(r.author.name))}</span><span><b>${esc(r.author.name)}</b>${r.op ? '<span class="op">Posted</span>' : ''} <span class="rm">${ago(r.createdAt)}${r.editedAt ? ' · edited' : ''}</span>${r.body ? `<div class="rb">${esc(r.body)}</div>` : ''}${galleryHTML(r.images)}<div class="reply-actions">${r.mine ? '<button class="link" type="button" data-a="redit">Edit</button>' : ''}${r.mine || DADS.me.isAdmin ? '<button class="link danger" type="button" data-a="rdel">Delete</button>' : '<button class="link" type="button" data-a="rrep">Report</button>'}${t.mine && !r.mine ? ' <button class="link" type="button" data-a="rdm">Message</button>' : ''}</div></span>`;
-    li.onclick = e => safeCommunity(async () => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'redit') { editCommunityText(null, r.body, 'Edit reply', async (_, body) => { await apiCall('/api/board/replies/' + r.id, { method: 'PATCH', body: { body } }); await openThread(t.id); }); } if (a === 'rdel') { if (!confirm('Delete this reply?')) return; await apiCall('/api/board/replies/' + r.id, { method: 'DELETE', body: {} }); openThread(t.id); } if (a === 'rrep') { await apiCall('/api/report', { method: 'POST', body: { replyId: r.id, reason: 'Reported reply' } }); toast('Thanks. The organizer will take a look.'); } if (a === 'rdm') startChat(r.author.id, t.id); });
+    li.onclick = e => safeCommunity(async () => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'redit') { editCommunityText(null, r.body, 'Edit reply', async (_, body) => { await apiCall('/api/board/replies/' + r.id, { method: 'PATCH', body: { body } }); await openThread(t.id); }); } if (a === 'rdel') { if (!await appConfirm('Delete this reply?', { title: 'Delete reply', okLabel: 'Delete', danger: true })) return; await apiCall('/api/board/replies/' + r.id, { method: 'DELETE', body: {} }); openThread(t.id); } if (a === 'rrep') { const reason = await appPrompt('What should the organizer know about this reply?', '', { title: 'Report reply', okLabel: 'Report', placeholder: 'Optional details…' }); if (reason === null) return; await apiCall('/api/report', { method: 'POST', body: { replyId: r.id, reason: reason || 'Reported reply' } }); toast('Thanks. The organizer will take a look.'); } if (a === 'rdm') startChat(r.author.id, t.id); });
     ul.appendChild(li); }
   $d('replyIn').placeholder = t.cat === 'free' && !t.mine ? 'e.g. I\'d love this if it\'s still around' : 'Write a reply';
 }
@@ -5752,7 +5888,7 @@ dirty = true; showHome(false); refreshHomeBtn();
 document.getElementById('loading').hidden = !mapUnavailable;
 if (mapUnavailable || buildingsUnavailable || elevationUnavailable) {
   const notice = document.createElement('div'); notice.className = 'map-recovery'; notice.setAttribute('role', 'status');
-  notice.append(document.createTextNode(mapUnavailable ? 'The map is unavailable. You can still use plans, Board and Dads. ' : buildingsUnavailable ? 'Addresses are temporarily unavailable. ' : 'Terrain data is unavailable; walking times may be less accurate. '));
+  notice.append(document.createTextNode(mapUnavailable ? 'The map is unavailable. You can still use plans and Dads. ' : buildingsUnavailable ? 'Addresses are temporarily unavailable. ' : 'Terrain data is unavailable; walking times may be less accurate. '));
   const retry = document.createElement('button'); retry.className = 'link'; retry.type = 'button'; retry.textContent = 'Retry map'; retry.onclick = () => location.reload(); notice.append(retry);
   document.querySelector('#pane-happening .scroll').prepend(notice);
   if (mapUnavailable) { const loading = document.getElementById('loading'); loading.textContent = 'Map unavailable — use Retry map in Home.'; loading.style.pointerEvents = 'none'; }
@@ -5760,14 +5896,28 @@ if (mapUnavailable || buildingsUnavailable || elevationUnavailable) {
 
 $d('app').dataset.screen=curTab;if(curTab!=='explore'){setMapView(false);if(phone())sheetEl.dataset.size='full'}
 window.LEBO_NATIVE?.ready()?.catch(error=>console.error('Mobile readiness:',error.message));
-(function loop() {
+let loopTimer = null;
+function scheduleLoop(fast) {
+  if (document.hidden) return;
+  if (fast) { if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; } requestAnimationFrame(loop); }
+  else if (!loopTimer) { loopTimer = setTimeout(() => { loopTimer = null; requestAnimationFrame(loop); }, 120); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { dirty = true; scheduleLoop(true); } });
+function loop() {
   if (anim) { anim.t = Math.min(1, anim.t + .045); const k = 1 - Math.pow(1 - anim.t, 3), f = anim.from, t = anim.to;
     const ls = Math.log(f.s) + (Math.log(t.s) - Math.log(f.s)) * k; view = { cx: f.cx + (t.cx - f.cx) * k, cy: f.cy + (t.cy - f.cy) * k, s: Math.exp(ls) }; dirty = true; if (anim.t >= 1) anim = null; }
+  else if (panVel && !ptrs.size) {
+    view.cx -= panVel.x / view.s; view.cy -= panVel.y / view.s; clampHoodPickView(view);
+    panVel.x *= 0.88; panVel.y *= 0.88; dirty = true; markMoved();
+    if (Math.hypot(panVel.x, panVel.y) < 0.35) panVel = null;
+  }
   if (anim) markMoved();
-  const settled = !anim && !ptrs.size && performance.now() - lastMove > 160;
-  // while moving, slide the cached sheet; once still, repaint it sharp at the new view
-  if (dirty || (settled && base && (base.s !== view.s || base.cx !== view.cx || base.cy !== view.cy))) { dirty = false; draw(settled); }
-  requestAnimationFrame(loop);
-})();
+  const settled = !anim && !panVel && !ptrs.size && performance.now() - lastMove > 140;
+  // while moving, slide the cached sheet; once still, only repaint if zoomed or near the buffer edge
+  const needsBase = settled && baseNeedsRepaint();
+  if (dirty || needsBase) { dirty = false; draw(settled); }
+  scheduleLoop(Boolean(anim || panVel || ptrs.size || dirty || !settled));
+}
+scheduleLoop(true);
 })().catch(err => { const l = document.getElementById('loading'); l.hidden = false; l.textContent = 'The map could not load: ' + err.message; console.error(err); });
 </script>
