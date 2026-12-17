@@ -5,7 +5,7 @@ on:
       target:
         description: Release action
         type: choice
-        options: [validate, beta, play-beta, store-candidate, production]
+        options: [validate, beta, play-beta, beta-all, store-candidate, production]
         default: validate
       approved_sha:
         description: Full tested main commit required for production
@@ -69,7 +69,7 @@ jobs:
           retention-days: 7
   ios-testflight:
     needs: deploy-staging
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'beta' || (inputs.target == 'store-candidate' && inputs.approved_sha == github.sha)) && vars.BETA_DATA_VERIFIED == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'beta' || inputs.target == 'beta-all' || (inputs.target == 'store-candidate' && inputs.approved_sha == github.sha)) && vars.BETA_DATA_VERIFIED == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -132,10 +132,14 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
       - run: npm ci
       - name: Restore existing preview identity
         if: github.event_name != 'pull_request'
@@ -161,7 +165,7 @@ jobs:
           retention-days: 14
   play-bundle:
     needs: deploy-staging
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'play-beta' || (inputs.target == 'store-candidate' && inputs.approved_sha == github.sha))
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'play-beta' || inputs.target == 'beta-all' || (inputs.target == 'store-candidate' && inputs.approved_sha == github.sha))
     runs-on: ubuntu-24.04
     environment: ${{ inputs.target == 'store-candidate' && 'production' || 'staging' }}
     env:
@@ -174,10 +178,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
       - run: npm ci
       - name: Check Firebase package
         env:
