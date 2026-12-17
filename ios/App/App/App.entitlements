@@ -3,9 +3,4 @@
 <plist version="1.0"><dict>
   <key>aps-environment</key><string>$(LEBO_APNS_ENVIRONMENT)</string>
   <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
-  <key>com.apple.developer.associated-domains</key>
-  <array>
-    <string>applinks:lebodads.com</string>
-    <string>applinks:www.lebodads.com</string>
-  </array>
 </dict></plist>
