@@ -216,6 +216,15 @@ jobs:
           path: lebo-*.aab
           if-no-files-found: error
           retention-days: 14
+      - name: Upload beta bundle to Google Play
+        if: (inputs.target == 'play-beta' || inputs.target == 'beta-all') && secrets.PLAY_SERVICE_ACCOUNT_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.lebodads
+          releaseFiles: lebo-*.aab
+          track: ${{ vars.PLAY_BETA_TRACK || 'alpha' }}
+          status: completed
   deploy-staging:
     needs: [validate, android, ios]
     if: vars.BETA_DATA_VERIFIED == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target != 'validate')) && github.ref == 'refs/heads/main'
