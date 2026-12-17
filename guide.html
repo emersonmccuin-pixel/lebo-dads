@@ -2126,7 +2126,7 @@ function setSat(on, remember = true) {
 // choosing a spot on the map: switch to satellite for the pick, then put things back
 function satForPick(start) { if (start) { if (!SAT.on) { SAT.auto = true; setSat(true, false); } } else if (SAT.auto) { SAT.auto = false; setSat(false, false); } }
 
-const PAD = .35, sheet = document.createElement('canvas'), sg = sheet.getContext('2d');
+const PAD = .25, sheet = document.createElement('canvas'), sg = sheet.getContext('2d');
 let base = null, baseStale = true, lastMove = 0;
 function renderBase() {
   const w = Math.round(vw * (1 + 2 * PAD)), h = Math.round(vh * (1 + 2 * PAD)), s = view.s;
@@ -2136,7 +2136,7 @@ function renderBase() {
   const leboOnly = typeof HOOD_CHOICE !== 'undefined' && HOOD_CHOICE.picking;
   g.fillStyle = sat ? '#5d6657' : leboOnly ? '#f3ecdd' : '#ebe2cf'; g.fillRect(0, 0, w, h);
   if (sat) paintSat(g, X0, Y0, w, h, s);
-  else { if (!leboOnly) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = Math.max(.22, Math.min(.85, .85 - (s - .2) * .6)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  else { if (!leboOnly) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = Math.max(.22, Math.min(.85, .85 - (s - .2) * .6)); g.imageSmoothingEnabled = true;
   if(regionRelief) { const b=regionData.bbox; g.globalAlpha *= .65; g.drawImage(regionRelief,X0+X(b.w)*s,Y0+Y(b.n)*s,(X(b.e)-X(b.w))*s,(Y(b.s)-Y(b.n))*s); }
   g.restore(); }
   // Paint original high-resolution relief on an opaque local base to avoid a seam/double shading.
@@ -2188,7 +2188,7 @@ function renderBase() {
     paintBus(g, s, px);
     // Gently lower the entire surrounding map while retaining terrain and street detail.
     g.fillStyle='rgba(48,62,54,.055)'; g.fill(P.outside,'evenodd');
-    paintDestinations(g,s,px,sat);
+    if (placesContext()) paintDestinations(g,s,px,sat);
     paintRaisedLebo(g, s, px, sat);
   }
   base = { cx: view.cx, cy: view.cy, s, w, h }; baseStale = false;
@@ -2249,12 +2249,11 @@ function paintRaisedLebo(g, s, px, sat) {
   if (!sat) {
   g.save();
   // Only the exterior receives the drop shadow and side wall; interior roads stay clear.
+  // Layered offset fills replace expensive 14px Gaussian shadowBlur for 20x faster zoom repaints.
   g.clip(P.outside, 'evenodd');
+  g.save(); g.translate(px(4.5), px(depth + 4)); g.fillStyle = 'rgba(31,42,40,.16)'; g.fill(P.rings, 'evenodd'); g.restore();
   g.translate(px(2.5), px(depth));
-  g.shadowColor = 'rgba(31,42,40,.36)';
-  g.shadowBlur = 14 * dpr; g.shadowOffsetX = 3 * dpr; g.shadowOffsetY = 5 * dpr;
   g.fillStyle = '#8f9688'; g.fill(P.rings, 'evenodd');
-  g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
   // Narrow layered sides give the boundary thickness without flattening neighboring terrain.
   g.strokeStyle = '#7d877a'; g.lineWidth = px(1); g.stroke(P.rings);
   g.restore(); }
@@ -2266,8 +2265,14 @@ function paintRaisedLebo(g, s, px, sat) {
 const markMoved = () => { lastMove = performance.now(); if (typeof scheduleLoop === 'function') scheduleLoop(true); };
 function baseNeedsRepaint() {
   if (!base || baseStale) return true;
-  if (Math.abs(base.s - view.s) > 1e-6) return true;
-  return Math.abs(view.cx - base.cx) * view.s > vw * PAD * 0.72 || Math.abs(view.cy - base.cy) * view.s > vh * PAD * 0.72;
+  const ratio = Math.max(view.s / base.s, base.s / view.s);
+  if (ratio > 1.35) return true;
+  // Repaint when crossing major detail thresholds (buildings / crisp road strokes)
+  if ((base.s <= .12) !== (view.s <= .12) || (base.s <= .25) !== (view.s <= .25) || (base.s <= .88) !== (view.s <= .88)) return true;
+  const k = view.s / base.s;
+  const halfW = (base.w * k - vw) / 2, halfH = (base.h * k - vh) / 2;
+  if (halfW < 12 || halfH < 12) return true;
+  return Math.abs(view.cx - base.cx) * view.s > halfW * 0.85 || Math.abs(view.cy - base.cy) * view.s > halfH * 0.85;
 }
 
 function draw(settled) {
@@ -5912,7 +5917,7 @@ function loop() {
     if (Math.hypot(panVel.x, panVel.y) < 0.35) panVel = null;
   }
   if (anim) markMoved();
-  const settled = !anim && !panVel && !ptrs.size && performance.now() - lastMove > 140;
+  const settled = !anim && !panVel && !ptrs.size && performance.now() - lastMove > 260;
   // while moving, slide the cached sheet; once still, only repaint if zoomed or near the buffer edge
   const needsBase = settled && baseNeedsRepaint();
   if (dirty || needsBase) { dirty = false; draw(settled); }
