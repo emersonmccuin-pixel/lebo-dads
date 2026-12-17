@@ -806,7 +806,6 @@ async function meetingPlace(place,uid) {
   if (place?.home) throw Object.assign(new Error('Choose a public meeting spot, not a home.'),{code:400});
   if (place?.key && PLACES.has(place.key)) { const p=PLACES.get(place.key); return {x:p.x,y:p.y,label:p.label}; }
   if (typeof place?.x!=='number' || typeof place?.y!=='number' || !Number.isFinite(place.x) || !Number.isFinite(place.y) || !inMap(place.x,place.y)) throw Object.assign(new Error('Pick a listed place or drop a meeting pin within the map.'),{code:400});
-  if (onAHouse(place.x, place.y)) throw Object.assign(new Error('Choose a public meeting spot, not a private home.'),{code:400});
   const label=str(place.label,60); if (label.length<3 || label==='Dropped pin') throw Object.assign(new Error('Give the meeting spot a short name so people can find you.'),{code:400});
   return {x:place.x,y:place.y,label};
 }
